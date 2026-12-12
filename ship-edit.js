@@ -143,6 +143,21 @@ function moveSection(ship, id, i, d, side) {
   if (g === 'wings') { add('position', d[0] * k); return true; }
   return false;
 }
+// One point of one section of a body. The game stores a body as sections with a width, a height and a middle, so the point cannot leave its ring on its own:
+// the ring is stretched towards the point and its middle follows, the opposite side stays where it is (exact for the left / right / top / bottom points).
+// d = model units [L, F, A]; along the ship the whole section moves (a ring cannot be pulled apart lengthways).
+function movePoint(ship, id, i, u, d, side) {
+  const p = partOf(ship, id), [g] = split(id); if (!p || g !== 'bodies') return moveSection(ship, id, i, d, side);
+  const k = 1 / (0.01 * (Number(ship.scale) || 1)), ss = p.section_segments;
+  const n = typeof ss === 'number' ? ss : Array.isArray(ss) ? ss.length : 8;
+  const ang = Array.isArray(ss) ? (Number(ss[u]) || 0) * Math.PI / 180 : u / n * 2 * Math.PI, s = ang + Math.PI / 2, a = Math.cos(s), b = Math.sin(s);
+  const add = (path, dv) => setAt(p, path, i, r2((Number(getAt(p, path, i)) || 0) + dv));
+  const dx = d[1] * k * (side || 1), dz = d[2] * k;
+  add('position.y', d[0] * k);
+  if (Math.abs(a) > .2 && dx) { add('position.x', dx / 2); const w = Number(getAt(p, 'width', i)) || 0; setAt(p, 'width', i, r2(Math.max(.5, w + Math.sign(a) * dx / (2 * Math.abs(a))))); }
+  if (Math.abs(b) > .2 && dz) { add('position.z', dz / 2); const h = Number(getAt(p, 'height', i)) || 0; setAt(p, 'height', i, r2(Math.max(.5, h + Math.sign(b) * dz / (2 * Math.abs(b))))); }
+  return true;
+}
 function scaleSection(ship, id, i, f) {
   const p = partOf(ship, id), F = p && factors(f); if (!p || !(F.x > 0 && F.y > 0 && F.z > 0)) return false;
   const [g] = split(id), mulAt = (path, k) => { const v = getAt(p, path, i); if (typeof v === 'number') setAt(p, path, i, r2(v * k)); };
@@ -501,5 +516,5 @@ function toFBX(model, ship) {
   return cat(out);
 }
 
-return { evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
+return { movePoint, evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
 });
