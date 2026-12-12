@@ -17,7 +17,7 @@ function parts(ship) {
   const out = [];
   for (const g of Object.keys(GROUPS)) for (const key of Object.keys((ship && ship[g]) || {})) {
     const p = ship[g][key] || {};
-    out.push({ id: g + '.' + key, group: g, key, kind: GROUPS[g], laser: !!p.laser, propeller: !!p.propeller, mirrored: isMirrored(g, p), grp: typeof p.group === 'string' ? p.group : '' });
+    out.push({ id: g + '.' + key, group: g, key, kind: GROUPS[g], laser: !!p.laser, propeller: !!p.propeller, mirrored: isMirrored(g, p), grp: typeof p.group === 'string' ? p.group : '', parent: typeof p.parent === 'string' && partOf(ship, p.parent) && p.parent !== g + '.' + key ? p.parent : '' });
   }
   return out;
 }
@@ -193,6 +193,33 @@ function array(ship, ids, count, off) {
   }
   return made;
 }
+// ---------- parent and children: a part that follows another (this Studio's own `parent` key holding the parent's id; the game ignores it) ----------
+const parentOf = (ship, id) => { const p = partOf(ship, id), q = p && typeof p.parent === 'string' ? p.parent : ''; return q && q !== id && partOf(ship, q) ? q : ''; };
+const childrenOf = (ship, id) => parts(ship).filter(p => p.parent === id).map(p => p.id);
+function descendants(ship, id) {
+  const out = [], seen = new Set([id]), todo = [id];
+  while (todo.length) for (const c of childrenOf(ship, todo.pop())) if (!seen.has(c)) { seen.add(c); out.push(c); todo.push(c); }
+  return out;
+}
+// the parts together with everything that follows them
+function withDescendants(ship, ids) { const out = new Set(); for (const i of ids) { if (!partOf(ship, i)) continue; out.add(i); descendants(ship, i).forEach(d => out.add(d)); } return [...out]; }
+// make `parent` the parent of each id (not of itself, and never of one of its own ancestors: that would be a loop); returns how many were set
+function setParent(ship, ids, parent) {
+  if (!partOf(ship, parent)) return 0; let n = 0;
+  for (const i of ids) { if (i === parent || !partOf(ship, i) || descendants(ship, i).includes(parent)) continue; partOf(ship, i).parent = parent; n++; }
+  return n;
+}
+function clearParent(ship, ids) { let n = 0; for (const i of ids) { const p = partOf(ship, i); if (p && p.parent !== undefined) { delete p.parent; n++; } } return n; }
+// turn the positions of several parts about a centre c (data units) by deg degrees, the way a body's own angle turns (mirrored parts keep their place)
+function rotateOffsets(ship, ids, c, deg) {
+  const a = deg * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a);
+  for (const id of ids) {
+    const p = partOf(ship, id); if (!p || isMirrored(split(id)[0], p)) continue;
+    const o = p.offset = Object.assign({ x: 0, y: 0, z: 0 }, p.offset), F = (Number(o.x) || 0) - c.x, L = (Number(o.y) || 0) - c.y;
+    o.x = r2(c.x + cs * F + sn * L); o.y = r2(c.y + cs * L - sn * F);
+  }
+}
+
 // ---------- groups: parts that belong together (this Studio's own `group` key; the game ignores it) ----------
 const cleanName = n => String(n).trim().replace(/[^\w$ -]/g, '_').slice(0, 40);
 function groupNames(ship) { return [...new Set(parts(ship).map(p => p.grp).filter(Boolean))]; }
@@ -213,12 +240,19 @@ const members = (ship, name) => parts(ship).filter(p => p.grp === name).map(p =>
 // the ids to act on when `ids` are picked: every member of the group of each one
 function expand(ship, ids) { const out = new Set(); for (const i of ids) { const p = partOf(ship, i); if (!p) continue; if (p.group) members(ship, p.group).forEach(m => out.add(m)); else out.add(i); } return [...out]; }
 
-function remove(ship, id) { const [g, k] = split(id); if (!ship[g] || ship[g][k] === undefined) return false; delete ship[g][k]; if (!Object.keys(ship[g]).length) delete ship[g]; return true; }
+function remove(ship, id) {
+  const [g, k] = split(id); if (!ship[g] || ship[g][k] === undefined) return false;
+  delete ship[g][k]; if (!Object.keys(ship[g]).length) delete ship[g];
+  for (const q of parts(ship)) if (partOf(ship, q.id).parent === id) delete partOf(ship, q.id).parent;                // the children of a deleted part become free parts
+  return true;
+}
 function rename(ship, id, name) {
   const [g, k] = split(id); name = String(name).trim().replace(/[^\w$]/g, '_');
   if (!name || name === k || !ship[g] || ship[g][k] === undefined || ship[g][name] !== undefined) return null;
   const out = {}; for (const key of Object.keys(ship[g])) out[key === k ? name : key] = ship[g][key];   // keeps the order
-  ship[g] = out; return g + '.' + name;
+  ship[g] = out;
+  const nid = g + '.' + name; for (const q of parts(ship)) if (partOf(ship, q.id).parent === id) partOf(ship, q.id).parent = nid;       // children follow the new name
+  return nid;
 }
 
 // ---------- the fields of the properties panel ----------
@@ -380,5 +414,5 @@ function toFBX(model, ship) {
   return cat(out);
 }
 
-return { scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
+return { parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
 });
