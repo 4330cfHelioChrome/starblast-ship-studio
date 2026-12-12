@@ -35,6 +35,7 @@ test('every guide translation has the same sections, keys, pictures and links as
     const t = fs.readFileSync(f, 'utf8');
     assert.equal(ids(t), ids(en), f + ': sections'); assert.equal(img(t), img(en), f + ': pictures');
     assert.ok(Math.abs(kbd(t) - kbd(en)) <= 3, f + ': key labels ' + kbd(t) + ' vs ' + kbd(en));
+    assert.ok(t.includes('<body><div class="gwrap">') && t.includes('</style></head>') && t.trim().endsWith('</html>'), f + ': page frame');
     assert.ok(en.includes('href="' + f + '"') && t.includes('href="guide.html"'), f + ': language links');
   }
 });
