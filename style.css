@@ -369,8 +369,9 @@ body.has-fab { padding-bottom: 96px; }
 
 /* the code with a copy behind it, so find results can be painted */
 .codewrap { position: relative; width: 100%; background: var(--bg); }
-#codeMirror { position: absolute; left: 0; top: 0; width: 100%; height: 100%; box-sizing: border-box; margin: 0; padding: 10px; border: 1px solid transparent; overflow: hidden; pointer-events: none;
+#codeMirror, #codeColor { position: absolute; left: 0; top: 0; width: 100%; height: 100%; box-sizing: border-box; margin: 0; padding: 10px; border: 1px solid transparent; overflow: hidden; pointer-events: none;
   font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; color: transparent; }
+#codeColor { color: var(--text); z-index: 0; }
 #codeMirror mark { background: rgba(255, 213, 79, .28); color: transparent; padding: 0; }
 #codeMirror mark.cur { background: rgba(255, 213, 79, .75); }
 .codewrap #codeText { position: relative; display: block; background: transparent; box-sizing: border-box; }
@@ -399,3 +400,13 @@ body.has-fab { padding-bottom: 96px; }
   .studio #modelCv { height: clamp(220px, 46vh, 420px); }
   .studio .codewrap { min-height: clamp(260px, 56vh, 480px); }
 }
+
+/* code colours (close to VS Code Dark+) and the suggestion list */
+.codewrap #codeText { color: transparent; caret-color: var(--text); z-index: 1; }
+.codewrap #codeText::selection { background: rgba(80, 140, 255, .35); }
+.tk-k { color: #9cdcfe; } .tk-n { color: #b5cea8; } .tk-s { color: #ce9178; } .tk-w { color: #569cd6; } .tk-c { color: #6a9955; font-style: italic; } .tk-b { color: #d4b86a; }
+.aclist { position: absolute; z-index: 5; margin: 0; padding: 2px 0; list-style: none; min-width: 150px; max-height: 190px; overflow: auto; background: var(--panel); border: 1px solid var(--line2);
+  font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
+.aclist li { padding: 2px 12px; cursor: pointer; color: var(--text); }
+.aclist li[aria-selected] { background: #04395e; }
+@media (pointer: coarse) { .aclist li { padding: 8px 14px; } }
