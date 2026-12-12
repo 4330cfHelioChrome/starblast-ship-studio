@@ -2,28 +2,54 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="A ship editor for Starblast.io: edit ship editor code and watch the 3D model, colors and cannon fire follow as you type.">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css"><script src="model.js"></script><script src="parse.js"></script><script src="textures.js"></script><script src="editor.js"></script></head><body>
+<link rel="stylesheet" href="style.css"><script src="model.js"></script><script src="parse.js"></script><script src="textures.js"></script><script src="editor.js"></script><script src="ship-edit.js"></script><script src="workspace.js"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1><span class="mastr"><a class="sitelink" href="https://4330cfheliochrome.github.io/starblast-ship-index/" title="Browse and compare every ship: the Starblast Ship Index">Ship Index <span aria-hidden="true">↗</span></a><a class="sitelink" href="https://4330cfheliochrome.github.io/starblast-sector-index/" title="Which sectors are open right now: the Starblast Sector Index">Sector Index <span aria-hidden="true">↗</span></a></span></header>
   <div class="studiobar">
     <button type="button" class="dbtn" id="openBtn" title="Open ship editor code or a modding script">Open code</button>
     <button type="button" class="dbtn ghost" id="newBtn" title="Start again from the example ship">New ship</button>
+    <span class="menuwrap"><button type="button" class="dbtn ghost" id="exportBtn" aria-haspopup="menu" aria-expanded="false" title="Save the ship as modding code, a picture or a 3D file">Export ▾</button>
+      <div id="exportMenu" class="menu" role="menu" hidden>
+        <button type="button" role="menuitem" data-export="mod">Modding code (.js)</button>
+        <button type="button" role="menuitem" data-export="png">Image (PNG)</button>
+        <button type="button" role="menuitem" data-export="pngt">Image, transparent (PNG)</button>
+        <button type="button" role="menuitem" data-export="obj">3D model (OBJ)</button>
+        <button type="button" role="menuitem" data-export="fbx">3D model (FBX)</button>
+        <button type="button" role="menuitem" data-export="code">Ship editor code (.txt)</button>
+      </div></span>
     <span class="grow"></span>
     <button type="button" class="info" id="aboutBtn" aria-expanded="false" aria-controls="aboutBox" title="About this page" aria-label="About this page"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v4"/><circle cx="8" cy="4.7" r=".4" fill="currentColor"/></svg></button>
   </div>
   <div id="aboutBox" class="aboutbox" hidden>
     <p><b>Edit the code, see the ship.</b> The model, the colors and the cannon fire update about a third of a second after you stop typing, and the camera stays where you put it. <b>Ctrl+F</b> finds and replaces in the code.</p>
+    <p><b>Workspace.</b> The list on the left shows every body, wing and ring. Click a part there or in the 3D view to select it (Shift+click adds, Ctrl+click toggles, Ctrl+A selects all, Alt+A none). Like Blender: <b>G</b> moves, <b>R</b> turns, <b>S</b> scales; press <b>X / Y / Z</b> to lock an axis, type a number, then Enter (or click) to apply and Esc to cancel; hold Ctrl to snap. The Move / Rotate / Scale tools (W / E / T) show handles you can drag. <b>Shift+D</b> copies, <b>X</b> deletes, <b>H</b> hides, <b>F2</b> renames, <b>Ctrl+Z</b> undoes. The Properties tab edits everything else: shape, texture, cannon, booster. Changes made here rewrite the code box (comments are not kept). <b>Export</b> saves modding code, a PNG, or an OBJ / FBX model.</p>
     <p><b>Open code</b> takes ship editor code (CoffeeScript or JavaScript that sets <code>model</code>), a ship object (JSON) or a modding script (it lists the ships in it). Your work is saved in this browser only; nothing is uploaded.</p>
     <p>The preview is approximate: the shape follows the ship editor, the textures are new drawings in the same style, and the cannon motion is illustrative. To use a ship in the game, copy or download the code and load it in the <a href="https://starblast.io/shipeditor/" target="_blank" rel="noopener">official ship editor</a>.</p>
   </div>
   <div class="dtabs studiotabs" role="tablist" aria-label="Preview or code">
-    <button type="button" role="tab" id="tabModel" aria-selected="true" data-pane="model">3D model</button>
-    <button type="button" role="tab" id="tabCode" aria-selected="false" data-pane="code">Code</button>
+    <button type="button" role="tab" aria-selected="false" data-pane="work">Workspace</button>
+    <button type="button" role="tab" aria-selected="true" data-pane="model">3D model</button>
+    <button type="button" role="tab" aria-selected="false" data-pane="props">Properties</button>
+    <button type="button" role="tab" aria-selected="false" data-pane="code">Code</button>
   </div>
   <main class="studio">
+    <section id="paneWork" class="dpane" role="tabpanel" aria-label="Workspace" hidden>
+      <h2 class="shiptitle">Workspace</h2>
+      <div class="wsbar">
+        <button type="button" data-add="body" title="Add a body">+ Body</button><button type="button" data-add="wing" title="Add a wing">+ Wing</button><button type="button" data-add="torus" title="Add a ring">+ Ring</button>
+        <button type="button" id="wsDup" title="Duplicate (Shift+D)">Copy</button><button type="button" id="wsDel" title="Delete (X)">Delete</button>
+      </div>
+      <input id="wsFilter" type="search" class="wsfilter" placeholder="Filter parts" aria-label="Filter parts" autocomplete="off">
+      <div id="wsTree" class="wstree" role="tree" aria-label="All parts of the ship" tabindex="0"></div>
+      <p class="dim wshint">Click selects · Shift+click adds · Ctrl+click toggles · Ctrl+A all · Alt+A none · H hide · F2 rename</p>
+    </section>
     <section id="paneModel" class="dpane" role="tabpanel" aria-label="3D model">
       <h2 class="shiptitle" id="codeTitle">Ship</h2>
-      <div class="cvwrap"><canvas id="modelCv" aria-label="3D preview of the ship; drag to rotate, scroll or pinch to zoom" tabindex="0"></canvas><p id="modelEmpty" class="cvempty" hidden>No 3D data in this code</p></div>
+      <div class="tools" id="tools" role="toolbar" aria-label="Tools">
+        <button type="button" data-tool="select" aria-pressed="true" title="Select (Q)">Select</button><button type="button" data-tool="move" aria-pressed="false" title="Move (W). Or press G">Move</button><button type="button" data-tool="rotate" aria-pressed="false" title="Rotate (E). Or press R">Rotate</button><button type="button" data-tool="scale" aria-pressed="false" title="Scale (T). Or press S">Scale</button>
+        <span class="grow"></span><button type="button" id="undoBtn" title="Undo (Ctrl+Z)">Undo</button><button type="button" id="redoBtn" title="Redo (Ctrl+Shift+Z)">Redo</button>
+      </div>
+      <div class="cvwrap"><canvas id="modelCv" aria-label="3D preview of the ship; click a part to select it, drag to rotate, scroll or pinch to zoom" tabindex="0"></canvas><canvas id="selCv" aria-hidden="true"></canvas><div id="opLine" class="opline" role="status" hidden></div><p id="modelEmpty" class="cvempty" hidden>No 3D data in this code</p></div>
       <div class="vbar"><span class="dim">Drag to rotate · scroll or pinch to zoom</span>
         <span class="vbtns"><button type="button" data-view="top">Top</button><button type="button" data-view="side">Side</button><button type="button" data-view="front">Front</button><button type="button" data-view="iso">3D</button><button type="button" id="fireBtn" aria-pressed="false" hidden>Fire</button></span></div>
       <p class="dim gunnote" id="gunInfo" hidden></p>
@@ -35,6 +61,13 @@
       </div>
       <p class="dim vnote">Approximate preview: the shape follows the ship editor; the textures are new drawings in the same style, not the game's own.</p>
     </section>
+    <div class="sidecol">
+      <div class="dtabs sidetabs" role="tablist" aria-label="Properties or code">
+        <button type="button" role="tab" aria-selected="true" data-pane="props">Properties</button><button type="button" role="tab" aria-selected="false" data-pane="code">Code</button>
+      </div>
+      <section id="paneProps" class="dpane" role="tabpanel" aria-label="Properties">
+        <div id="props" class="props"></div>
+      </section>
     <section id="paneCode" class="dpane" role="tabpanel" aria-label="Ship code" hidden>
       <div class="codebar">
         <button type="button" id="findBtn" class="dbtn ghost" title="Find and replace in the code (Ctrl+F)">Find / Replace</button>
@@ -56,6 +89,7 @@
       <div class="codewrap"><pre id="codeMirror" aria-hidden="true"></pre><pre id="codeColor" aria-hidden="true"></pre><textarea id="codeText" spellcheck="false" wrap="off" aria-label="Ship editor code"></textarea><ul id="acList" class="aclist" role="listbox" hidden></ul></div>
       <p class="dim gunnote" id="codeStatus" role="status"></p>
     </section>
+    </div>
   </main>
   <footer>
     <span>Unofficial Starblast.io tool · Made by <a href="https://github.com/4330cfHelioChrome" target="_blank" rel="noopener">4330cfHelioChrome</a> · <a href="https://4330cfheliochrome.github.io/starblast-ship-index/">Starblast Ship Index</a> · <a href="https://4330cfheliochrome.github.io/starblast-sector-index/">Starblast Sector Index</a></span>
@@ -189,7 +223,7 @@ const viewer = (() => {
 
   /* shots: the ship's cannons fire forever at their own rate and speed. Stateless: the shot number k of a gun left at k * period,
      so the picture at time t follows from t alone (speed and sideways error are hashed from k). */
-  let firing = false;
+  let firing = false, bgA = 1;
   const hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }, hashf = hash;
   // Look taken from the wiki's ship pictures: a shot is a small bright pill (white core, ship-color edge, about a seventh of the ship long)
   // inside a round, faint halo of the ship color (laser type 2, as on the Pulse-Fighter, is still one shot). It flies at a constant speed (the recording of the real game shows no
@@ -344,7 +378,7 @@ const viewer = (() => {
   }
   function drawGL() {
     const { w, h, d } = size();
-    gl.viewport(0, 0, w, h); gl.clearColor(0.027, 0.031, 0.039, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.viewport(0, 0, w, h); gl.clearColor(0.027 * bgA, 0.031 * bgA, 0.039 * bgA, bgA); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     if (!model || !model.bounds || !model.faces.length) return empty(w, h, d);
     if (!prog) initGL();
     if (!buf) upload();
@@ -483,7 +517,8 @@ const viewer = (() => {
     if (!dlg.open || !model || !(firing || (model.flames || []).length)) { animOn = false; return; }
     now = t; tick(t); draw(); requestAnimationFrame(loop);
   };
-  const draw = () => { gl ? drawGL() : draw2D(); };
+  let afterDraw = null;
+  const draw = () => { gl ? drawGL() : draw2D(); if (afterDraw) afterDraw(); };
   const redraw = () => {
     requestAnimationFrame(t => { now = t; draw(); });
     if (!animOn && dlg.open && model && (firing || (model.flames || []).length)) { animOn = true; requestAnimationFrame(loop); }
@@ -491,11 +526,15 @@ const viewer = (() => {
   // one finger / mouse drag turns the ship; two fingers pinch to zoom (and a double tap resets the view)
   const ptrs = new Map(); let pinch = 0, lastTap = 0;
   const gap = () => { const [a, b] = [...ptrs.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+  let hook = null, hooked = null;                            // the workspace can take a pointer first (gizmo handles, picking parts)
   cv.addEventListener('pointerdown', e => {
+    if (hook && ptrs.size === 0 && hook.down(e)) { hooked = e.pointerId; cv.setPointerCapture(e.pointerId); return; }
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); cv.setPointerCapture(e.pointerId);
     if (ptrs.size === 2) { pinch = gap(); drag = null; } else if (ptrs.size === 1) drag = { x: e.clientX, y: e.clientY };
   });
   cv.addEventListener('pointermove', e => {
+    if (hook && hooked === e.pointerId) { hook.move(e); return; }
+    if (hook && !ptrs.size && hook.hover) hook.hover(e);
     if (!ptrs.has(e.pointerId)) return;
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (ptrs.size >= 2) { const g = gap(); zoom = Math.max(.4, Math.min(6, zoom * g / pinch)); pinch = g; redraw(); return; }
@@ -510,9 +549,11 @@ const viewer = (() => {
       const t = performance.now(); if (t - lastTap < 320) { zoom = 1; view('iso'); lastTap = 0; } else lastTap = t;
     }
   };
-  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  const endHooked = e => { if (hooked === e.pointerId) { hooked = null; hook.up(e); return true; } return false; };
+  cv.addEventListener('pointerup', e => { if (!endHooked(e)) end(e); }); cv.addEventListener('pointercancel', e => { if (!endHooked(e)) end(e); });
+  cv.addEventListener('pointerleave', () => { if (hook && hook.leave) hook.leave(); });
   cv.addEventListener('wheel', e => { e.preventDefault(); zoom = Math.max(.4, Math.min(6, zoom * Math.exp(-e.deltaY * 0.0015))); redraw(); }, { passive: false });
-  cv.addEventListener('dblclick', () => { zoom = 1; view('iso'); });
+  cv.addEventListener('dblclick', () => { if (hook && hook.dbl) return; zoom = 1; view('iso'); });
   function view(name) {
     ({ top: () => { yaw = 0; pitch = 0; }, side: () => { yaw = Math.PI / 2; pitch = Math.PI / 2; }, front: () => { yaw = Math.PI; pitch = Math.PI / 2; }, iso: () => { yaw = -0.5; pitch = 0.9; } })[name]();
     redraw();
@@ -531,7 +572,19 @@ const viewer = (() => {
   $('swatches').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setHue(+b.dataset.h); });
   try { const h = parseInt(localStorage.getItem('ship-studio:hue'), 10); if (Number.isFinite(h)) setHue(h, false); else setHue(hue, false); } catch (e) { setHue(hue, false); }
   const fire = on => { firing = on; redraw(); };
-  return { show(m, keep = false) { load(m); if (keep) redraw(); else { zoom = 1; view('iso'); } }, view, redraw, fire, isFiring: () => firing, webgl: !!gl };   // keep: an edit of the code keeps the angle, the zoom and Fire
+  // screen position (CSS pixels in the canvas, y down) and depth (smaller = nearer) of a model vertex [L, F, A]
+  const toScreen = v => {
+    const r = cv.getBoundingClientRect(), W = r.width, H = r.height, sc = Math.min(W, H) * .5 / radius * zoom, M = rot(), q = scene(v);
+    return { x: W / 2 + sc * (M[0] * q[0] + M[3] * q[1] + M[6] * q[2]), y: H / 2 - sc * (M[1] * q[0] + M[4] * q[1] + M[7] * q[2]), d: -(M[2] * q[0] + M[5] * q[1] + M[8] * q[2]) };
+  };
+  // a picture of the 3D view as a PNG (optionally with a see-through background)
+  const snapshot = (transparent, done) => {
+    if (!gl || !model) return done(null);
+    bgA = transparent ? 0 : 1; drawGL();
+    cv.toBlob(b => { bgA = 1; redraw(); done(b); }, 'image/png');
+  };
+  return { show(m, keep = false) { load(m); if (keep) redraw(); else { zoom = 1; view('iso'); } }, view, redraw, fire, isFiring: () => firing, webgl: !!gl,
+    toScreen, snapshot, canvas: cv, model: () => model, setHook: h => { hook = h; }, setAfterDraw: f => { afterDraw = f; }, scale: () => Math.min(cv.clientWidth, cv.clientHeight) * .5 / radius * zoom };   // keep: an edit of the code keeps the angle, the zoom and Fire
 })();
 
 document.querySelectorAll('.vbtns button[data-view]').forEach(b => b.onclick = () => viewer.view(b.dataset.view));
@@ -547,12 +600,20 @@ function setGuns(m, keep = false) {
 $('fireBtn').onclick = () => { const on = $('fireBtn').getAttribute('aria-pressed') !== 'true'; $('fireBtn').setAttribute('aria-pressed', String(on)); viewer.fire(on); };
 
 $('fireBtn').onclick = () => { const on = $('fireBtn').getAttribute('aria-pressed') !== 'true'; $('fireBtn').setAttribute('aria-pressed', String(on)); viewer.fire(on); };
-// narrow screens: the 3D model and the code are two tabs; wide screens show both side by side (the stylesheet decides)
+// narrow screens: Workspace, 3D model, Properties and Code are four tabs; wide screens show the workspace, the model and one of Properties / Code
+let curPane = 'model', sidePane = 'props';
+const wideQ = matchMedia('(min-width: 1000px)');
 function pane(name) {
-  $('paneModel').hidden = name !== 'model'; $('paneCode').hidden = name !== 'code';
-  $('tabModel').setAttribute('aria-selected', String(name === 'model')); $('tabCode').setAttribute('aria-selected', String(name === 'code'));
-  if (name === 'model') viewer.redraw();
+  curPane = name; if (name === 'props' || name === 'code') sidePane = name;
+  const wide = wideQ.matches;
+  for (const n of ['work', 'model', 'props', 'code']) {
+    const el = $('pane' + n[0].toUpperCase() + n.slice(1)), show = wide ? (n === 'work' || n === 'model' || n === sidePane) : n === name;
+    el.hidden = !show; el.classList.toggle('off', !show);
+  }
+  document.querySelectorAll('.dtabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.pane === (b.closest('.sidetabs') ? sidePane : name))));
+  if (name === 'model' || wide) viewer.redraw();
 }
+wideQ.addEventListener('change', () => pane(curPane));
 document.querySelectorAll('.dtabs button').forEach(b => b.onclick = () => pane(b.dataset.pane));
 
 /* colours, Tab / Enter indentation and key suggestions in the code box (helpers live in editor.js) */
@@ -721,7 +782,7 @@ async function applyCode(keep) {
     st.textContent = 'Reading…';
     const r = await readPasted(text); if (seq !== applySeq) return;
     const entry = r.ships[0], ship = { ...entry.ship }; delete ship.typespec;
-    const m = ShipModel.build(ship);
+    const m = Workspace.build(ship); Workspace.loaded(ship);
     $('codeTitle').textContent = entry.name; viewer.show(m, keep); $('modelEmpty').hidden = m.faces.length > 0; setGuns(m, keep);
     st.textContent = (m.vertices.length ? `${m.vertices.length} vertices · ${m.faces.length} faces · ` : '') + `${text.split('\n').length} lines of code`;
   } catch (e) { if (seq === applySeq) st.textContent = 'Not applied: ' + e.message; }
@@ -771,5 +832,11 @@ $('aboutBtn').onclick = () => { const b = $('aboutBtn'), box = $('aboutBox'); bo
 // start with the code from last time, or the example ship
 let first = STARTER;
 try { const t = localStorage.getItem(STORE); if (t && t.trim()) first = t; } catch (e) {}
+async function shipToCode(ship) {                       // the editor's CoffeeScript for a ship object (comments in the old code are not kept)
+  await Promise.all([loadScript('vendor/json5.min.js'), loadScript('vendor/js2coffee.js')]);
+  return ShipParse.compactCoffee('return ' + js2coffee.build('model=' + JSON5.stringify(ship)).code);
+}
+Workspace.init({ viewer, getCode: () => $('codeText').value, setCode, toCode: shipToCode, status: t => { $('codeStatus').textContent = t; } });
+pane('model');
 $('codeText').value = first; applyCode(false);
 </script></body></html>
