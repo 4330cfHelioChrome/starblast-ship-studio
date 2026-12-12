@@ -182,20 +182,20 @@ const Workspace = (() => {
   }
 
   /* ---------- options: pivot, snap target, proportional and mirror editing ---------- */
-  let pivot = 'median', snapMode = 'grid', propOn = false, propR = 2, mirOn = false;
+  let pivot = 'median', snapMode = 'grid', propOn = false, propR = 2, mirOn = false, wrapOn = false;
   const OPTKEY = 'ship-studio:opts';
   let qualNow = 'auto';
-  function saveOpts(q) { if (q) qualNow = q; try { localStorage.setItem(OPTKEY, JSON.stringify({ pivot, snapMode, propR, mirOn, qual: qualNow })); } catch (e) {} }
+  function saveOpts(q) { if (q) qualNow = q; try { localStorage.setItem(OPTKEY, JSON.stringify({ pivot, snapMode, propR, mirOn, wrapOn, qual: qualNow })); } catch (e) {} }
   function initOpts() {
     let qual = 'auto';
-    try { const o = JSON.parse(localStorage.getItem(OPTKEY) || '{}'); if (o.pivot) pivot = o.pivot; if (o.snapMode) snapMode = o.snapMode; if (o.propR) propR = o.propR; mirOn = !!o.mirOn; if (o.qual) qual = o.qual; } catch (e) {}
+    try { const o = JSON.parse(localStorage.getItem(OPTKEY) || '{}'); if (o.pivot) pivot = o.pivot; if (o.snapMode) snapMode = o.snapMode; if (o.propR) propR = o.propR; mirOn = !!o.mirOn; wrapOn = !!o.wrapOn; if (o.qual) qual = o.qual; } catch (e) {}
     propOn = false; qualNow = qual;                                           // proportional editing always starts off
     $('qualSel').value = qual; viewer.setQuality(qual); $('qualSel').onchange = e => { qual = e.target.value; viewer.setQuality(qual); saveOpts(qual); };
-    const set = () => { $('pivotSel').value = pivot; $('snapTo').value = snapMode; $('propOn').checked = propOn; $('propR').value = String(propR); $('mirOn').checked = mirOn; };
+    const set = () => { $('pivotSel').value = pivot; $('snapTo').value = snapMode; $('propOn').checked = propOn; $('propR').value = String(propR); $('mirOn').checked = mirOn; $('wrapOn').checked = wrapOn; };
     set();
     $('pivotSel').onchange = e => { pivot = e.target.value; saveOpts(); viewer.redraw(); }; $('snapTo').onchange = e => { snapMode = e.target.value; saveOpts(); };
     $('propOn').onchange = e => { propOn = e.target.checked; saveOpts(); viewer.redraw(); }; $('propR').onchange = e => { propR = +e.target.value; saveOpts(); };
-    $('mirOn').onchange = e => { mirOn = e.target.checked; saveOpts(); };
+    $('mirOn').onchange = e => { mirOn = e.target.checked; saveOpts(); }; $('wrapOn').onchange = e => { wrapOn = e.target.checked; saveOpts(); };
     const pb = () => $('propBtn').setAttribute('aria-pressed', String(propOn)); pb();
     window.__setProp = () => { propOn = !propOn; set(); pb(); saveOpts(); viewer.toast('Proportional editing ' + (propOn ? 'on' : 'off') + (edit ? '' : ' (it works on the rings in Edit mode)')); };
     $('propBtn').onclick = () => window.__setProp(); $('propOn').addEventListener('change', pb);
@@ -1169,6 +1169,7 @@ const Workspace = (() => {
   const opPt = e => { if (lock && op && vp) { vp.x += e.movementX; vp.y += e.movementY; return { x: vp.x, y: vp.y }; } return rel(e); };
   function lockPointer() {
     vp = { x: op.m0.x, y: op.m0.y };
+    if (!wrapOn) return;                                                      // (the browser shows its own "press Esc" notice while the pointer is locked, so wrapping is opt-in)
     try { const r = viewer.canvas.requestPointerLock && viewer.canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (er) {}
   }
   document.addEventListener('pointerlockchange', () => {
