@@ -1290,6 +1290,56 @@ const Workspace = (() => {
   }
 
   /* ---------- panel sizes: drag the gap between the Workspace, the 3D view and Properties / Code (wide screens) ---------- */
+  /* ---------- floating windows: tear the Workspace, the 3D view or the Properties / Code column off, move and resize it, dock it back ---------- */
+  function initFloat() {
+    const main = document.querySelector('main.studio'), KEY = 'ship-studio:float';
+    const UNITS = [{ k: 'work', el: $('paneWork'), title: 'Workspace', grip: '.shiptitle', col: 'var(--wcol)' }, { k: 'model', el: $('paneModel'), title: '3D model', grip: '.shiptitle', col: 'minmax(0, 1fr)' },
+      { k: 'side', el: document.querySelector('.sidecol'), title: 'Properties / Code', grip: '.sidetabs', col: 'var(--pcol, minmax(0, 0.9fr))' }];
+    const wide = () => matchMedia('(min-width: 1000px)').matches;
+    let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {}
+    let top = 40; const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+    const clamp = (u, r) => { const w = Math.min(Math.max(260, r.w), innerWidth - 8), h = Math.min(Math.max(160, r.h), innerHeight - 8); return { w, h, x: Math.max(4 - w + 80, Math.min(innerWidth - 80, r.x)), y: Math.max(4, Math.min(innerHeight - 40, r.y)) }; };
+    function layout() {                                                       // the docked ones share the grid; splitters rest while something floats
+      const any = UNITS.some(u => st[u.k] && wide()), docked = UNITS.filter(u => !(st[u.k] && wide()));
+      main.classList.toggle('hasfloat', any); main.classList.toggle('allfloat', any && !docked.length);
+      if (any) main.style.gridTemplateColumns = docked.map(u => u.col).join(' ') || '1fr'; else main.style.removeProperty('grid-template-columns');
+    }
+    function paint(u) {
+      const on = !!st[u.k] && wide(), e = u.el; e.classList.toggle('fl', on);
+      if (on) { const r = clamp(u, st[u.k]); st[u.k] = r; Object.assign(e.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' }); if (!e.style.zIndex) e.style.zIndex = ++top; }
+      else for (const p of ['left', 'top', 'width', 'height', 'zIndex']) e.style[p] = '';
+    }
+    const all = () => { UNITS.forEach(paint); layout(); viewer.redraw(); };
+    function undock(u, at) {
+      const r = u.el.getBoundingClientRect(); st[u.k] = clamp(u, { x: at ? at.x : r.left + 24, y: at ? at.y : r.top + 24, w: Math.min(r.width, 640), h: Math.min(r.height, 620) });
+      u.el.style.zIndex = ++top; all(); save();
+    }
+    function dock(u) { st[u.k] = null; delete st[u.k]; all(); save(); }
+    function drag(u, e, grab) {                                               // move a floating window by its title bar
+      e.preventDefault(); document.body.classList.add('resizing'); const el = u.el;
+      const mv = ev => { const r = clamp(u, { ...st[u.k], x: ev.clientX - grab.x, y: ev.clientY - grab.y }); st[u.k] = r; el.style.left = r.x + 'px'; el.style.top = r.y + 'px'; };
+      const up = () => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.body.classList.remove('resizing'); save(); viewer.redraw(); };
+      document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up);
+    }
+    for (const u of UNITS) {
+      const e = u.el; e.classList.add('fu');
+      const head = document.createElement('div'); head.className = 'fhead'; head.innerHTML = `<span>${u.title}</span><button type="button" class="fdock" title="Put this window back in the page">Dock</button>`; e.prepend(head);
+      const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'fbtn'; btn.title = 'Detach this window: move and resize it anywhere (or drag its title away)'; btn.setAttribute('aria-label', 'Detach ' + u.title); btn.textContent = '⧉'; e.appendChild(btn);
+      btn.onclick = () => undock(u); head.querySelector('.fdock').onclick = () => dock(u);
+      head.addEventListener('pointerdown', ev => { if (ev.button !== 0 || ev.target.closest('button')) return; const r = e.getBoundingClientRect(); e.style.zIndex = ++top; drag(u, ev, { x: ev.clientX - r.left, y: ev.clientY - r.top }); });
+      head.addEventListener('dblclick', () => dock(u));
+      e.addEventListener('pointerdown', () => { if (e.classList.contains('fl')) e.style.zIndex = ++top; }, true);
+      const grip = e.querySelector(u.grip);                                     // drag the title of a docked window away to tear it off
+      if (grip) grip.addEventListener('pointerdown', ev => {
+        if (ev.button !== 0 || !wide() || e.classList.contains('fl') || (u.k === 'side' && ev.target.closest('button'))) return; const sx = ev.clientX, sy = ev.clientY, r = e.getBoundingClientRect(); let torn = false;
+        const mv = m => { if (torn || Math.hypot(m.clientX - sx, m.clientY - sy) < 10) return; torn = true; cleanup(); undock(u, { x: r.left + (m.clientX - sx), y: r.top + (m.clientY - sy) }); drag(u, m, { x: sx - r.left, y: sy - r.top }); };
+        const cleanup = () => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', cleanup); };
+        document.addEventListener('pointermove', mv); document.addEventListener('pointerup', cleanup);
+      });
+      if (window.ResizeObserver) new ResizeObserver(() => { if (!e.classList.contains('fl')) return; const b = e.getBoundingClientRect(); if (st[u.k]) { st[u.k].w = Math.round(b.width); st[u.k].h = Math.round(b.height); } clearTimeout(e._sv); e._sv = setTimeout(save, 400); viewer.redraw(); }).observe(e);
+    }
+    window.addEventListener('resize', all); all();
+  }
   function initSplitters() {
     const main = document.querySelector('main.studio'), work = $('paneWork'), model = $('paneModel');
     const DEF = { w: 250, p: null }, KEY = 'ship-studio:cols';
@@ -1356,7 +1406,7 @@ const Workspace = (() => {
   /* ---------- wiring ---------- */
   function init(a) {
     api = a; viewer = a.viewer;
-    bindTree(); bindProps(); bindViewport(); bindExport(); initSplitters(); initWsMenus();
+    bindTree(); bindProps(); bindViewport(); bindExport(); initSplitters(); initFloat(); initWsMenus();
     viewer.onAtlas(() => { paintTex(); if (pop) pop.querySelectorAll('.tcell').forEach(b => { b.querySelector('.sw').style.cssText = swStyle(+b.dataset.n, 70, 18); }); });
     document.querySelectorAll('#tools [data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
     document.querySelectorAll('#upgSeg [data-u]').forEach(b => b.onclick = () => {
