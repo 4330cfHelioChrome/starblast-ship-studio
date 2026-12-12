@@ -36,7 +36,7 @@
     <div class="aboutgrid">
       <section><h4>Select</h4><p>Click a part in the 3D view or the Workspace. <kbd>Shift</kbd>+click adds, <kbd>Ctrl</kbd>+click toggles, <kbd>Ctrl+A</kbd> all, <kbd>Alt+A</kbd> none. <kbd>Alt</kbd>+click picks one section of a part.</p></section>
       <section><h4>Move, turn, scale</h4><p><kbd>G</kbd> <kbd>R</kbd> <kbd>S</kbd> like Blender, or <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> for the Select / Move / Rotate / Scale tools with handles. <kbd>X</kbd> <kbd>Y</kbd> <kbd>Z</kbd> locks an axis, <kbd>Shift</kbd>+axis leaves one out, type a number, <kbd>Enter</kbd> applies, <kbd>Esc</kbd> cancels. <kbd>Shift+Tab</kbd> snaps, <kbd>[</kbd> <kbd>]</kbd> change the snap step.</p></section>
-      <section><h4>Camera</h4><p>Drag turns, <kbd>Shift</kbd>+drag or right drag moves, the wheel zooms (<kbd>Ctrl</kbd>+wheel sets the zoom speed). Click a ball of the compass or press the number pad (<kbd>1</kbd> front, <kbd>3</kbd> right, <kbd>7</kbd> top, <kbd>Ctrl</kbd> for the other side, <kbd>5</kbd> perspective on / off).</p></section>
+      <section><h4>Camera</h4><p>Right drag turns, <kbd>Shift</kbd>+right drag moves, a left drag selects with a box, the wheel zooms (<kbd>Ctrl</kbd>+wheel sets the zoom speed). Click a ball of the compass or press the number pad (<kbd>1</kbd> front, <kbd>3</kbd> right, <kbd>7</kbd> top, <kbd>Ctrl</kbd> for the other side, <kbd>5</kbd> perspective on / off).</p></section>
       <section><h4>Link parts</h4><p><b>Parent:</b> select the children, then the parent last, press <kbd>Ctrl+P</kbd> (or drag a part onto another in the Workspace). The children follow the parent. <kbd>Alt+P</kbd> frees them. <b>Group:</b> <kbd>Ctrl+G</kbd> binds parts so a click picks them all; <kbd>Ctrl+Shift+G</kbd> undoes it.</p></section>
       <section><h4>Shape</h4><p><kbd>Ctrl+R</kbd> loop cut (wheel: more cuts, click: cut). <kbd>Shift+D</kbd> copy, <kbd>Alt+D</kbd> array, <kbd>P</kbd> separate a mirrored part, <kbd>H</kbd> hide, <kbd>Shift+H</kbd> isolate, <kbd>X</kbd> delete, <kbd>F2</kbd> rename, <kbd>Ctrl+Z</kbd> undo.</p></section>
       <section><h4>Save</h4><p><b>Save</b> (<kbd>Ctrl+S</kbd>) downloads ship editor code for the editor's Load ship. <b>Export</b> makes modding code, PNG, OBJ or FBX. Your work is also kept in this browser; nothing is uploaded. The preview is approximate (the game's textures are not used).</p></section>
@@ -670,7 +670,7 @@ const viewer = (() => {
   cv.addEventListener('pointerdown', e => {
     if (hook && ptrs.size === 0 && hook.down(e)) { hooked = e.pointerId; cv.setPointerCapture(e.pointerId); return; }
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); cv.setPointerCapture(e.pointerId);
-    panning = e.pointerType !== 'touch' && (e.button === 2 || ((e.button === 0 || e.button === 1) && e.shiftKey));      // Blender: Shift + middle drag pans; here also Shift + drag and right drag (middle drag turns)
+    panning = e.pointerType !== 'touch' && e.shiftKey && (e.button === 2 || e.button === 1);      // right drag turns; Shift + right (or middle) drag pans; a left drag is a box select (the workspace takes it first)
     if (e.button === 1) e.preventDefault();
     if (ptrs.size === 2) { pinch = gap(); drag = null; } else if (ptrs.size === 1) drag = { x: e.clientX, y: e.clientY };
   });
