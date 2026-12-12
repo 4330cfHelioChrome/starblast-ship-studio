@@ -409,26 +409,30 @@ const viewer = (() => {
     gl.bindBuffer(gl.ARRAY_BUFFER, glb[name]); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.DYNAMIC_DRAW); return glb[name];
   };
   const tileCache = new Map();
+  let lastTex = null, lastUv = null, lastGhost = null;
   function upload() {
     const F0 = model.faces, V = model.vertices, nF = F0.length;
     // edit mode: the faces of the part being edited come first (drawn solid), the rest after them (drawn see-through)
     const F = ghostKey == null ? F0 : F0.filter(f => f.key === ghostKey).concat(F0.filter(f => f.key !== ghostKey));
     nSolid = ghostKey == null ? nF : F0.reduce((a, f) => a + (f.key === ghostKey ? 1 : 0), 0);
-    const pos = new Float32Array(nF * 9), nor = new Float32Array(nF * 9), uv = new Float32Array(nF * 6), tile = new Float32Array(nF * 9);
+    // Only the points and the shading directions change when a part is moved or reshaped; the texture coordinates and tiles stay: when no face changed its
+    // texture or coordinates since the last upload, those two buffers are left as they are (like Blender, which only refreshes the data that changed).
+    const same = lastTex && lastTex.length === nF && lastGhost === ghostKey && glb.uv && glb.tile && F.every((f, k) => f.tex === lastTex[k] && f.uv === lastUv[k]);
+    lastTex = F.map(f => f.tex); lastUv = F.map(f => f.uv); lastGhost = ghostKey;
+    const pos = new Float32Array(nF * 9), nor = new Float32Array(nF * 9), uv = same ? null : new Float32Array(nF * 6), tile = same ? null : new Float32Array(nF * 9);
     const sx = new Float64Array(V.length), sy = new Float64Array(V.length), sz = new Float64Array(V.length);     // the points in scene axes, worked out once
     for (let i = 0; i < V.length; i++) { const v = V[i]; sx[i] = v[1] - mid[0]; sy[i] = -v[0] - mid[1]; sz[i] = v[2] - mid[2]; }
     for (let k = 0; k < nF; k++) {
       const f = F[k], i0 = f.i[0], i1 = f.i[1], i2 = f.i[2];
       const ux = sx[i1] - sx[i0], uy = sy[i1] - sy[i0], uz = sz[i1] - sz[i0], vx = sx[i2] - sx[i0], vy = sy[i2] - sy[i0], vz = sz[i2] - sz[i0];
       let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const nl = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; nx /= nl; ny /= nl; nz /= nl;
-      let t = tileCache.get(f.tex); if (!t) { t = ShipTextures.tile(f.tex); tileCache.set(f.tex, t); }
-      const tz = t.tint * 4 + t.frac, o = k * 9, o2 = k * 6, id = [i0, i1, i2];
+      let t = null, tz = 0; if (!same) { t = tileCache.get(f.tex); if (!t) { t = ShipTextures.tile(f.tex); tileCache.set(f.tex, t); } tz = t.tint * 4 + t.frac; }
+      const o = k * 9, o2 = k * 6, id = [i0, i1, i2];
       for (let c = 0; c < 3; c++) {
-        const j = id[c], q = f.uv ? f.uv[c] : null;
+        const j = id[c];
         pos[o + c * 3] = sx[j]; pos[o + c * 3 + 1] = sy[j]; pos[o + c * 3 + 2] = sz[j];
         nor[o + c * 3] = nx; nor[o + c * 3 + 1] = ny; nor[o + c * 3 + 2] = nz;
-        uv[o2 + c * 2] = q ? q[0] : 0; uv[o2 + c * 2 + 1] = q ? q[1] : .5;
-        tile[o + c * 3] = t.col; tile[o + c * 3 + 1] = t.row; tile[o + c * 3 + 2] = tz;
+        if (!same) { const q = f.uv ? f.uv[c] : null; uv[o2 + c * 2] = q ? q[0] : 0; uv[o2 + c * 2 + 1] = q ? q[1] : .5; tile[o + c * 3] = t.col; tile[o + c * 3 + 1] = t.row; tile[o + c * 3 + 2] = tz; }
       }
     }
     const lp = []; for (const l of model.lasers) lp.push(...scene(l));
@@ -438,7 +442,7 @@ const viewer = (() => {
       const P = q.map(scene), U = [[0, 0], [0, 1], [1, 1], [1, 0]];
       for (const k of [0, 1, 2, 2, 3, 0]) { fp.push(...P[k]); fu.push(...U[k]); }
     }
-    buf = { pos: fill('pos', pos), nor: fill('nor', nor), uv: fill('uv', uv), tile: fill('tile', tile), n: nF * 3, ns: nSolid, lasers: lp.length ? fill('lasers', new Float32Array(lp)) : null, nl: lp.length / 3,
+    buf = { pos: fill('pos', pos), nor: fill('nor', nor), uv: same ? glb.uv : fill('uv', uv), tile: same ? glb.tile : fill('tile', tile), n: nF * 3, ns: nSolid, lasers: lp.length ? fill('lasers', new Float32Array(lp)) : null, nl: lp.length / 3,
       flame: fp.length ? fill('flame', new Float32Array(fp)) : null, flameUv: fu.length ? fill('flameUv', new Float32Array(fu)) : null, nf: fp.length / 3 };
     if (!atlasTex) {                                          // the texture sheet is drawn once, then improved from the wiki's chart
       atlasTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, atlasTex);
@@ -456,8 +460,14 @@ const viewer = (() => {
     const c = Math.cos(yaw), s = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
     return [c, cp * s, -sp * s, -s, cp * c, -sp * c, 0, sp, cp];          // column-major: tilt after turn
   };
+  // The canvas box is read once and reused: asking the browser for it after the page changed makes it work the whole layout out again, which is slow on a busy page.
+  let rectC = null, rectT = 0;
+  const crect = () => { const t = performance.now(); if (!rectC || t - rectT > 150) { rectC = cv.getBoundingClientRect(); rectT = t; } return rectC; };
+  const dirtyRect = () => { rectC = null; };
+  if (window.ResizeObserver) new ResizeObserver(dirtyRect).observe(cv);
+  window.addEventListener('resize', dirtyRect); window.addEventListener('scroll', dirtyRect, true); cv.addEventListener('pointerdown', dirtyRect, true);
   function size() {
-    const r = cv.getBoundingClientRect(), d = (window.devicePixelRatio || 1) * rscale;
+    const r = crect(), d = (window.devicePixelRatio || 1) * rscale;
     const w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d));
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     return { w, h, d };
@@ -681,7 +691,7 @@ const viewer = (() => {
   let toastT = 0;
   const toast = t => { const el = $('opLine'); if (!el || !el.hidden && el.dataset.op) return; el.hidden = false; el.textContent = t; clearTimeout(toastT); toastT = setTimeout(() => { if (!el.dataset.op) el.hidden = true; }, 1300); };
   const zoomAt = (f, x, y) => {                                                         // keep the point under (x, y) where it is
-    const r = cv.getBoundingClientRect(), cx = x - r.left - r.width / 2, cy = y - r.top - r.height / 2, z2 = Math.max(.2, Math.min(30, zoom * f)), k = z2 / zoom;
+    const r = crect(), cx = x - r.left - r.width / 2, cy = y - r.top - r.height / 2, z2 = Math.max(.2, Math.min(30, zoom * f)), k = z2 / zoom;
     pan = [cx - (cx - pan[0]) * k, cy - (cy - pan[1]) * k]; zoom = z2; redraw();
   };
   cv.addEventListener('wheel', e => {
@@ -696,7 +706,7 @@ const viewer = (() => {
     zoomAt(Math.exp(-dy * 0.0015 * zk), e.clientX, e.clientY);
   }, { passive: false });
   cv.addEventListener('keydown', e => {                                                 // with the view focused: arrows move the camera, + / - zoom, Home resets
-    const step = e.shiftKey ? 80 : 30, r = cv.getBoundingClientRect(); let used = true;
+    const step = e.shiftKey ? 80 : 30, r = crect(); let used = true;
     if (e.key === 'ArrowLeft') pan = [pan[0] + step, pan[1]]; else if (e.key === 'ArrowRight') pan = [pan[0] - step, pan[1]];
     else if (e.key === 'ArrowUp') pan = [pan[0], pan[1] + step]; else if (e.key === 'ArrowDown') pan = [pan[0], pan[1] - step];
     else if (e.key === '+' || e.key === '=') zoomAt(1.2, r.left + r.width / 2, r.top + r.height / 2); else if (e.key === '-') zoomAt(1 / 1.2, r.left + r.width / 2, r.top + r.height / 2);
@@ -731,7 +741,7 @@ const viewer = (() => {
   // screen position (CSS pixels in the canvas, y down) and depth (smaller = nearer) of a model vertex [L, F, A]
   // a function that projects model points to the canvas (computes the camera once: use it when projecting many points)
   const projector = () => {
-    const r = cv.getBoundingClientRect(), W = r.width, H = r.height, sc = Math.min(W, H) * .5 / radius * zoom, M = rot(), pe = pers();
+    const r = crect(), W = r.width, H = r.height, sc = Math.min(W, H) * .5 / radius * zoom, M = rot(), pe = pers();
     return v => {
       const q = scene(v), zr = M[2] * q[0] + M[5] * q[1] + M[8] * q[2], den = 1 - pe * zr;
       if (den <= .02) return { x: NaN, y: NaN, d: -zr, w: 0 };                              // behind the camera
@@ -746,7 +756,7 @@ const viewer = (() => {
     bgA = transparent ? 0 : baseA; drawGL();
     cv.toBlob(b => { bgA = baseA; redraw(); done(b); }, 'image/png');
   };
-  return { busy: () => performance.now() < busyUntil, shipColor: () => hsv(hue / 360, .7, 1).map(x => x / 255), setBgAlpha(a) { baseA = bgA = a; redraw(); }, setGhost(k) { ghostKey = k; if (buf) { buf = null; } redraw(); }, show(m, keep = false) {
+  return { rect: crect, dirtyRect, busy: () => performance.now() < busyUntil, shipColor: () => hsv(hue / 360, .7, 1).map(x => x / 255), setBgAlpha(a) { baseA = bgA = a; redraw(); }, setGhost(k) { ghostKey = k; if (buf) { buf = null; } redraw(); }, show(m, keep = false) {
       load(m, keep);                                                   // a new ship is fitted in the view, but the camera (angle, zoom, position, perspective) stays as you had it
       if (keep || shown) redraw(); else { shown = true; zoom = 1; pan = [0, 0]; view('iso'); }
     }, view, redraw, fire, isFiring: () => firing, webgl: !!gl,
@@ -771,6 +781,7 @@ let curPane = 'model', sidePane = 'props';
 const wideQ = matchMedia('(min-width: 1000px)');
 function pane(name) {
   curPane = name; if (name === 'props' || name === 'code') sidePane = name;
+  if (name === 'code') setTimeout(() => { Workspace.flush().then(() => { colorize(); Workspace.codeFocus(true); }); }, 0);                  // (the code text waits while the Code tab is not shown)
   const wide = wideQ.matches;
   for (const n of ['work', 'model', 'props', 'code']) {
     const el = $('pane' + n[0].toUpperCase() + n.slice(1)), show = wide ? (n === 'work' || n === 'model' || n === sidePane) : n === name;
@@ -786,7 +797,9 @@ document.querySelectorAll('.dtabs button').forEach(b => b.onclick = () => pane(b
 const colorize = (() => {
   const ta = $('codeText'), col = $('codeColor'), list = $('acList'), wrap = ta.parentNode;
   const sync = () => { col.scrollTop = ta.scrollTop; col.scrollLeft = ta.scrollLeft; hideList(); };
-  const paint = () => { col.innerHTML = ShipEditor.highlight(ta.value) + '\n'; col.scrollTop = ta.scrollTop; col.scrollLeft = ta.scrollLeft; };
+  const paneOff = () => { const e = $('paneCode'); return e.hidden || e.classList.contains('off'); };
+  let stale = false;
+  const paint = () => { if (paneOff()) { stale = true; return; } stale = false; col.innerHTML = ShipEditor.highlight(ta.value) + '\n'; col.scrollTop = ta.scrollTop; col.scrollLeft = ta.scrollLeft; };
   ta.addEventListener('scroll', sync);
   // apply an edit as typing, so Ctrl+Z still works
   const edit = ed => {
