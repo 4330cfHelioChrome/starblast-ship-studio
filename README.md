@@ -71,7 +71,7 @@ every ship) and the [Starblast Sector Index](https://github.com/4330cfHelioChrom
 - **More editing**: proportional editing (O), mirror editing, bevel (Ctrl+B) in Edit mode; pivot and snap-to-points in Options; Align / Distribute; a Check button for likely problems; reference images are kept in the browser.
 - **Textures out**: Export → Texture map (PNG) and 3D model with textures (OBJ + MTL + PNG, UVs point into the 8 × 8 sheet; tinted tiles are saved in the current ship color); OBJ and FBX now carry those UVs.
 - **Guide with pictures** (guide-img/).
-- **Floating windows**: tear the Workspace, the 3D view or the Properties / Code column off (the ⧉ button or drag the title), move, resize and dock them back; the layout is remembered.
+- **Floating windows** snap into place when dragged to an edge or between docked windows; tear the Workspace, the 3D view or the Properties / Code column off (the ⧉ button or drag the title), move, resize and dock them back; the layout is remembered.
 - **Join (Ctrl+J)** makes the selected bodies (same number of sides) one body; **right-click** a part (or a Workspace row) for a menu of the tools with their keys, including the ring tools in Edit mode.
 - **Reference images**: the Reference button (or dropping an image on the 3D view) shows a picture in the front, side or top view, over or behind the ship, with opacity, size, offset and flip. Pictures stay in the browser. Also B box select, Ctrl+M mirror copy, W subdivide in Edit mode.
 - **Basic shapes**: Shift+A (or + Add) adds a cube, sphere, cylinder or plane as a body. In Edit mode E extrudes the selected rings. During G / R / S the pointer wraps round the view (browser pointer lock; Esc cancels).
