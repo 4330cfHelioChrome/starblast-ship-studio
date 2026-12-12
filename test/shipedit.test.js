@@ -187,3 +187,12 @@ test('loop cut: new sections inside one segment of a body or wing', () => {
   assert.ok(build(s).faces.length > 0);
   const t = ship(); t.tori = { r: {} }; assert.equal(E.cutSegment(t, 'tori.r', 0, 1), false);
 });
+
+test('number boxes calculate: 20 + 60 * 2 is 140', () => {
+  assert.equal(E.evalExpr('20 + 60 * 2'), 140); assert.equal(E.evalExpr('(20 + 60) * 2'), 160); assert.equal(E.evalExpr('-5 + 2'), -3); assert.equal(E.evalExpr('2^3'), 8);
+  assert.equal(E.evalExpr('10 / 4'), 2.5); assert.equal(E.evalExpr('7 % 4'), 3); assert.ok(Number.isNaN(E.evalExpr('2 +'))); assert.ok(Number.isNaN(E.evalExpr('alert(1)'))); assert.ok(Number.isNaN(E.evalExpr('1/0')));
+  assert.equal(E.parseField('num', '20 + 60 * 2'), 140); assert.equal(E.parseField('int', '3 * 2.5'), 8);
+  assert.deepEqual(E.parseField('arr', '10 + 5, 20 * 2, 7'), [15, 40, 7]); assert.deepEqual(E.parseField('arr', '0 3 4'), [0, 3, 4]); assert.deepEqual(E.parseField('arr', '-5, 10'), [-5, 10]);
+  assert.equal(E.parseField('na', '20 + 60 * 2'), 140); assert.deepEqual(E.parseField('na', '1 + 1, 2 * 2'), [2, 4]); assert.equal(E.parseField('na', '12'), 12);
+  assert.throws(() => E.parseField('num', 'abc')); assert.throws(() => E.parseField('num', '2 +'));
+});
