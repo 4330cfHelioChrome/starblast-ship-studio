@@ -66,7 +66,7 @@
 <tr><td>Drag</td><td>Turn the camera (down to the underside as well). <i>Invert up/down</i> swaps the up / down direction.</td></tr>
 <tr><td><kbd>Shift</kbd>+drag, right drag</td><td>Move the camera sideways. Two fingers on a touch screen.</td></tr>
 <tr><td>Wheel</td><td>Zoom towards the mouse. Zooming moves the camera; the <b>field of view</b> (View menu) is a setting of its own. <kbd>Ctrl</kbd>+wheel sets how fast the wheel zooms.</td></tr>
-<tr><td>Compass (top right)</td><td>Six balls, both ends of X, Y and Z. Click one to look along that axis. The hovered ball is highlighted.</td></tr>
+<tr><td>Compass (top right)</td><td>Six balls, both ends of X, Y and Z. Click one to look along that axis; <b>click the selected ball again</b> to look along the same axis from the opposite end (Top ↔ Bottom, Front ↔ Rear, Right ↔ Left). The hovered ball is highlighted.</td></tr>
 <tr><td>Number pad</td><td><kbd>1</kbd> front, <kbd>3</kbd> right, <kbd>7</kbd> top; with <kbd>Ctrl</kbd> the opposite side. <kbd>5</kbd> perspective on / off, <kbd>0</kbd> the angled view, <kbd>4</kbd> <kbd>6</kbd> <kbd>8</kbd> <kbd>2</kbd> turn in steps, <kbd>.</kbd> frames the selection. <kbd>Home</kbd> fits the view.</td></tr>
 </table>
 <p>A view along an axis is <b>orthographic</b> (flat, no perspective) and the grid is drawn on the plane you are looking at. Turning the camera by hand brings perspective and the floor grid back. The buttons under the 3D view switch the <b>Grid</b>, the <b>Axes</b> and <b>X-ray</b> (see through the hull).</p>
@@ -168,6 +168,7 @@
 
 <h2 id="code">The code box</h2>
 <p>The Code tab is a small editor for the ship's CoffeeScript: colors like an editor, <kbd>Tab</kbd> / <kbd>Shift+Tab</kbd> indent, <kbd>Enter</kbd> keeps the indentation, brackets and quotes close themselves, <kbd>Ctrl+Space</kbd> suggests the ship keys that fit the place, <kbd>Ctrl+F</kbd> finds and replaces. <kbd>Esc</kbd> then <kbd>Tab</kbd> leaves the box.</p>
+<p><b>Folding.</b> Every line that ends with <code>:</code> and has more indented lines below it has a small ▾ arrow in the left margin: click it to fold that block into one line (<code>… 13 lines folded</code>), and the ▸ arrow opens it again. <b>Fold parts</b> folds every part (and every <code>specs</code> group) to its name line, <b>Unfold</b> opens everything. Folds are for reading and scrolling: the box keeps the whole code (Save, Copy and Find use all of it), and the first key you type, a paste, or a change made in the Workspace opens everything again.</p>
 
 <h2 id="keys">All shortcuts</h2>
 <table class="keys">
