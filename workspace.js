@@ -67,7 +67,7 @@ const Workspace = (() => {
   /* ---------- selection ---------- */
   function setSel(list, keepSub) {
     const set = []; for (const id of list) if (!set.includes(id) && E.partOf(ship, id)) set.push(id);
-    sel = set; if (!keepSub) subSel = null; if (lastSub && !set.includes(lastSub.id)) lastSub = null; changed();
+    refSel = null; sel = set; if (!keepSub) subSel = null; if (lastSub && !set.includes(lastSub.id)) lastSub = null; changed();
   }
   const toggle = id => setSel(sel.includes(id) ? sel.filter(x => x !== id) : [...sel, id]);
   function changed() { if (edit) editSync(); scheduleCheck(); renderTree(); renderProps(); viewer.redraw(); codeFocus(true); }
@@ -110,75 +110,125 @@ const Workspace = (() => {
     }
   }
 
-  /* ---------- reference images: a drawing behind or over the ship, in the front, side or top view (they stay in this browser, nothing is uploaded) ---------- */
-  const refs = []; let refPanel = null;
+  /* ---------- reference images: pictures to trace, in the Workspace like parts but belonging to nothing: not in the code, not in any export, kept in this browser ---------- */
+  const refs = []; let refSel = null, refKey = '';
   const PLANE_VIEWS = { front: ['+y', '-y'], side: ['+x', '-x'], top: ['+z', '-z'] };
   const REF_VIEW = { front: '-y', side: '+x', top: '+z' };                                 // the camera view a picture is seen from
   const PLANE_AX = { front: [[0, 1, 0], [0, 0, 1]], side: [[1, 0, 0], [0, 0, 1]], top: [[0, 1, 0], [1, 0, 0]] };      // horizontal and vertical direction of the picture, in model axes
+  const PLANE_AXN = { front: ['x', 'z'], side: ['y', 'z'], top: ['x', 'y'] };               // the same, as axis names
+  const refById = id => refs.find(r => String(r.id) === String(id));
+  const refScale = () => 0.01 * (Number(ship && ship.scale) || 1);
+  const refCenter = r => { const [u, v] = PLANE_AX[r.plane], k = refScale(); return [0, 1, 2].map(i => u[i] * r.x * k + v[i] * r.y * k); };
+  const refSeen = r => { const av = viewer.axisView(); return r.show && r.img.naturalWidth && !(r.only && !(av && PLANE_VIEWS[r.plane].includes(av))); };
+  function refCorners(r) {                                                         // the picture's corners in the model: top left, top right, bottom left, bottom right
+    const [u, v] = PLANE_AX[r.plane], ratio = r.img.naturalHeight / r.img.naturalWidth, k = refScale(), hw = r.w / 2 * k, hh = hw * ratio, ox = r.x * k, oy = r.y * k;
+    const at = (su, sv) => [0, 1, 2].map(i => u[i] * (ox + su * hw) + v[i] * (oy + sv * hh));
+    return [at(-1, 1), at(1, 1), at(-1, -1), at(1, -1)];
+  }
   function addRef(file) {
     if (!file || !/^image\//.test(file.type)) return;
     const url = URL.createObjectURL(file), img = new Image(), av = viewer.axisView(), pl = av ? Object.keys(PLANE_VIEWS).find(k => PLANE_VIEWS[k].includes(av)) : 'front';
-    img.onload = () => { const r = { id: Date.now() + Math.random(), blob: file, name: file.name, img, plane: pl || 'front', w: 100, x: 0, y: 0, op: .5, flip: false, only: true, behind: false, show: true }; refs.push(r); refSave(r); refSync(); renderRefs(); viewer.viewAxis(REF_VIEW[r.plane]); viewer.toast(`Reference added: the camera turned to the ${r.plane} view, where it shows (the Reference panel can change that)`); };
+    img.onload = () => {
+      const r = { id: Date.now() + Math.random(), blob: file, name: file.name, img, plane: pl || 'front', w: 100, x: 0, y: 0, op: .5, flip: false, only: true, behind: false, show: true };
+      refs.push(r); refSave(r); refSync(); viewer.viewAxis(REF_VIEW[r.plane]); selectRef(r.id);
+      viewer.toast(`Reference added to the Workspace and shown in the ${r.plane} view. G moves it, S scales it; it is not part of the ship.`);
+    };
     img.onerror = () => { URL.revokeObjectURL(url); viewer.toast('That file is not a picture the browser can read'); };
     img.src = url;
   }
+  function selectRef(id) {                                                         // a reference is picked like a part, but instead of a part
+    refSel = id; sel = []; subSel = null; if (edit) editOff(true); lastKey = ''; refKey = ''; changed();
+  }
   function refSync() {
     const back = refs.some(r => r.behind && r.show), el = $('refCv'); el.hidden = !back;
-    viewer.canvas.style.background = back ? 'transparent' : ''; viewer.setBgAlpha(back ? 0 : 1); $('refBtn').setAttribute('aria-pressed', String(refs.length > 0));
+    viewer.canvas.style.background = back ? 'transparent' : ''; viewer.setBgAlpha(back ? 0 : 1);
     viewer.redraw();
   }
   function drawRefs(g, behind) {
-    const av = viewer.axisView(), k = 0.01 * (Number(ship && ship.scale) || 1);
     for (const r of refs) {
-      if (!r.show || r.behind !== behind || !r.img.naturalWidth) continue;
-      if (r.only && !(av && PLANE_VIEWS[r.plane].includes(av))) continue;
-      const [u, v] = PLANE_AX[r.plane], ratio = r.img.naturalHeight / r.img.naturalWidth, hw = r.w / 2 * k, hh = hw * ratio, ox = r.x * k, oy = r.y * k;
-      const pt = (su, sv) => viewer.toScreen([0, 1, 2].map(i => u[i] * (ox + su * hw) + v[i] * (oy + sv * hh)));
-      let TL = pt(-1, 1), TR = pt(1, 1), BL = pt(-1, -1);
-      if (r.flip) { const t = TL; BL = { x: TR.x + BL.x - TL.x, y: TR.y + BL.y - TL.y }; TL = TR; TR = t; }
+      if (r.behind !== behind || !refSeen(r)) continue;
+      const [TL0, TR0, BL0] = refCorners(r).map(c => viewer.toScreen(c));
+      let TL = TL0, TR = TR0, BL = BL0;
+      if (r.flip) { BL = { x: TR.x + BL.x - TL.x, y: TR.y + BL.y - TL.y }; TL = TR0; TR = TL0; }
       const iw = r.img.naturalWidth, ih = r.img.naturalHeight, a = (TR.x - TL.x) / iw, b = (TR.y - TL.y) / iw, c = (BL.x - TL.x) / ih, d = (BL.y - TL.y) / ih;
       if (Math.abs(a * d - b * c) < 1e-6) continue;
       g.save(); g.globalAlpha = r.op; g.transform(a, b, c, d, TL.x, TL.y); g.drawImage(r.img, 0, 0); g.restore();
     }
+  }
+  function drawRefSel(g) {                                                         // the frame round the selected reference
+    const r = refById(refSel); if (!r || !refSeen(r)) return;
+    const [A, B, C, D] = refCorners(r).map(c => viewer.toScreen(c)); g.save(); g.setLineDash([6, 4]); g.lineWidth = 3; g.strokeStyle = 'rgba(8,10,14,.6)';
+    const path = () => { g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(B.x, B.y); g.lineTo(D.x, D.y); g.lineTo(C.x, C.y); g.closePath(); }; path(); g.stroke(); g.lineWidth = 1.6; g.strokeStyle = '#fff'; path(); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#fff'; for (const q of [A, B, C, D]) g.fillRect(q.x - 3, q.y - 3, 6, 6); g.restore();
+  }
+  function refAt(p) {                                                              // the reference under a point of the view (the last one added is on top)
+    for (let n = refs.length - 1; n >= 0; n--) {
+      const r = refs[n]; if (!refSeen(r)) continue; const [A, B, C] = refCorners(r).map(c => viewer.toScreen(c));
+      const ex = B.x - A.x, ey = B.y - A.y, fx = C.x - A.x, fy = C.y - A.y, det = ex * fy - ey * fx; if (Math.abs(det) < 1e-6) continue;
+      const dx = p.x - A.x, dy = p.y - A.y, s = (dx * fy - dy * fx) / det, t = (ex * dy - ey * dx) / det;
+      if (s >= 0 && s <= 1 && t >= 0 && t <= 1) return r;
+    }
+    return null;
   }
   function paintRefs(w, h, d) {                                                   // the pictures behind the model go on their own canvas under it
     const cv = $('refCv'); if (cv.hidden) return;
     if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
     const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); drawRefs(g, true);
   }
-  function renderRefs() {
-    if (!refPanel) return;
-    refPanel.innerHTML = '<h4>Reference images</h4><p class="note">Add a picture (or drop a file on the 3D view). It shows in the view you choose (front, side or top) like in Blender: the camera turns there by itself; <b>Go to view</b> brings you back to it. <b>Only in its view</b> off shows it in every view. Size is in ship units, X / Y move it. The pictures stay in this browser only (nothing is uploaded).</p><button type="button" class="dbtn" id="refAdd">Add image…</button>' +
-      refs.map((r, i) => `<div class="refrow" data-i="${i}"><div class="rt"><b title="${esc(r.name)}">${esc(r.name)}</b><button type="button" data-a="go" title="Turn the camera to the view this picture is seen from">Go to view</button><button type="button" data-a="show" aria-pressed="${r.show}">${r.show ? 'Shown' : 'Hidden'}</button><button type="button" data-a="del" title="Remove">✕</button></div>
-        <div class="rg"><label>View <select data-k="plane">${['front', 'side', 'top'].map(p => `<option value="${p}"${p === r.plane ? ' selected' : ''}>${p[0].toUpperCase() + p.slice(1)}</option>`).join('')}</select></label>
-        <label>Opacity <input type="range" data-k="op" min="0.05" max="1" step="0.05" value="${r.op}"></label></div>
-        <div class="rg"><label>Size <input type="number" data-k="w" value="${r.w}" step="5" min="1"></label><label>X <input type="number" data-k="x" value="${r.x}" step="5"></label><label>Y <input type="number" data-k="y" value="${r.y}" step="5"></label></div>
-        <div class="rg"><label><input type="checkbox" data-k="flip"${r.flip ? ' checked' : ''}> Flip</label><label><input type="checkbox" data-k="only"${r.only ? ' checked' : ''}> Only in its view</label><label><input type="checkbox" data-k="behind"${r.behind ? ' checked' : ''}> Behind the ship</label></div></div>`).join('');
+  const renderRefs = () => { renderTree(); if (refSel) { refKey = ''; renderProps(); } };
+  function removeRef(id) { const i = refs.findIndex(r => String(r.id) === String(id)); if (i < 0) return; refDB.del(refs[i].id); refs.splice(i, 1); if (String(refSel) === String(id)) { refSel = null; lastKey = ''; } refSync(); changed(); }
+  function refProps(box) {                                                         // Properties of the selected reference
+    const r = refById(refSel); if (!r) { refSel = null; return; }
+    const num = x => String(Math.round(x * 100) / 100), key = 'ref|' + r.id;
+    if (refKey === key && box.querySelector('[data-rk]')) { box.querySelectorAll('input[data-rk]').forEach(i => { if (i === document.activeElement) return; const k = i.dataset.rk; if (i.type === 'checkbox') i.checked = !!r[k]; else if (i.type !== 'range') i.value = num(r[k]); }); return; }
+    refKey = key; lastKey = key;
+    box.innerHTML = `<div class="who"><span class="pname">${esc(r.name)}</span><span class="dim">reference picture</span></div>
+      <p class="note dim hint">For tracing only: it is not a part of the ship, is not in the code and is never exported. G moves it, S scales it (or use the handles).</p>
+      <h3>Picture</h3><div class="grid">
+        <label class="fld wide"><span>Seen from</span><select data-rk="plane">${['front', 'side', 'top'].map(p => `<option value="${p}"${p === r.plane ? ' selected' : ''}>${p[0].toUpperCase() + p.slice(1)} view</option>`).join('')}</select></label>
+        <label class="fld wide"><span>Opacity</span><input type="range" data-rk="op" min="0.05" max="1" step="0.05" value="${r.op}"></label></div>
+      <h3>Transform</h3><div class="grid">
+        <label class="fld"><span>Size</span><input type="text" data-rk="w" value="${num(r.w)}" autocomplete="off" spellcheck="false"></label>
+        <label class="fld"><span>${PLANE_AXN[r.plane][0].toUpperCase()}</span><input type="text" data-rk="x" value="${num(r.x)}" autocomplete="off" spellcheck="false"></label>
+        <label class="fld"><span>${PLANE_AXN[r.plane][1].toUpperCase()}</span><input type="text" data-rk="y" value="${num(r.y)}" autocomplete="off" spellcheck="false"></label></div>
+      <h3>Show</h3><div class="refopts">
+        <label><input type="checkbox" data-rk="show"${r.show ? ' checked' : ''}> Visible</label><label><input type="checkbox" data-rk="flip"${r.flip ? ' checked' : ''}> Flip left / right</label>
+        <label><input type="checkbox" data-rk="only"${r.only ? ' checked' : ''}> Only in its view</label><label><input type="checkbox" data-rk="behind"${r.behind ? ' checked' : ''}> Behind the ship</label></div>
+      <div class="refbtns"><button type="button" class="dbtn ghost" data-ra="go">Go to view</button><button type="button" class="dbtn ghost" data-ra="del">Remove</button></div>`;
   }
-  function toggleRefs(force) {
-    if (!refPanel) {
-      refPanel = document.createElement('div'); refPanel.className = 'refpanel'; refPanel.hidden = true; document.body.appendChild(refPanel);
-      refPanel.addEventListener('click', e => {
-        if (e.target.id === 'refAdd') { $('refFile').click(); return; }
-        const row = e.target.closest('.refrow'), a = e.target.closest('[data-a]'); if (!row || !a) return; const r = refs[+row.dataset.i];
-        if (a.dataset.a === 'go') { viewer.viewAxis(REF_VIEW[r.plane]); return; }
-        if (a.dataset.a === 'del') { refs.splice(+row.dataset.i, 1); refDB.del(r.id); } else { r.show = !r.show; refSave(r); }
-        refSync(); renderRefs();
-      });
-      refPanel.addEventListener('input', e => {
-        const row = e.target.closest('.refrow'), k = e.target.dataset.k; if (!row || !k) return; const r = refs[+row.dataset.i];
-        if (k === 'plane' && e.target.value) setTimeout(() => viewer.viewAxis(REF_VIEW[e.target.value]), 0);
-        r[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.tagName === 'SELECT' ? e.target.value : (parseFloat(e.target.value) || (k === 'w' ? r.w : 0));
-        if (k === 'w' && r.w < 1) r.w = 1; refSave(r); refSync();
-      });
-      $('refFile').onchange = e => { [...e.target.files].forEach(addRef); e.target.value = ''; };
-      document.addEventListener('keydown', e => { if (e.key === 'Escape' && !refPanel.hidden) { refPanel.hidden = true; } });
-      const cvv = viewer.canvas;
-      cvv.addEventListener('dragover', e => { if ([...(e.dataTransfer && e.dataTransfer.items || [])].some(i => i.kind === 'file')) e.preventDefault(); });
-      cvv.addEventListener('drop', e => { const f = [...(e.dataTransfer && e.dataTransfer.files || [])].filter(x => /^image\//.test(x.type)); if (f.length) { e.preventDefault(); f.forEach(addRef); toggleRefs(true); } });
+  function bindRefProps() {
+    const box = $('props');
+    box.addEventListener('input', e => {
+      const k = e.target.dataset && e.target.dataset.rk; if (!k) return; const r = refById(refSel); if (!r) return;
+      if (e.target.tagName === 'SELECT') { r[k] = e.target.value; setTimeout(() => { viewer.viewAxis(REF_VIEW[r.plane]); refKey = ''; renderProps(); }, 0); }
+      else if (e.target.type === 'checkbox') r[k] = e.target.checked;
+      else { const v = k === 'op' ? parseFloat(e.target.value) : E.evalExpr(e.target.value); if (!Number.isFinite(v)) return; r[k] = k === 'w' ? Math.max(1, v) : v; }
+      refSave(r); refSync(); if (k === 'show') renderTree();
+    });
+    box.addEventListener('click', e => { const a = e.target.closest('[data-ra]'); if (!a) return; const r = refById(refSel); if (!r) return; if (a.dataset.ra === 'go') viewer.viewAxis(REF_VIEW[r.plane]); else removeRef(r.id); });
+    const cvv = viewer.canvas;
+    $('refFile').onchange = e => { [...e.target.files].forEach(addRef); e.target.value = ''; };
+    cvv.addEventListener('dragover', e => { if ([...(e.dataTransfer && e.dataTransfer.items || [])].some(i => i.kind === 'file')) e.preventDefault(); });
+    cvv.addEventListener('drop', e => { const f = [...(e.dataTransfer && e.dataTransfer.files || [])].filter(x => /^image\//.test(x.type)); if (f.length) { e.preventDefault(); f.forEach(addRef); } });
+  }
+  function updateRefOp(m) {                                                        // G / S on a reference: only the picture's own x, y and size change
+    const r = op.ref, k = 1 / refScale(), c = op.c, b = op.base0; let txt = '';
+    if (op.type === 'move') {
+      const [a1, a2] = PLANE_AXN[r.plane], dx = m.x - op.m0.x, dy = m.y - op.m0.y, O = viewer.toScreen(c);
+      const sv = a => { const S = viewer.toScreen(add3(c, AX[a], .1)); return [(S.x - O.x) * 10, (S.y - O.y) * 10]; }, s1 = sv(a1), s2 = sv(a2);
+      const grid = t => (snapNow() && snapMode === 'grid' ? Math.round(t * k / snapStep) * snapStep / k : t); let t1 = 0, t2 = 0;
+      if (op.num !== '' && Number.isFinite(parseFloat(op.num))) { const n = parseFloat(op.num) / k; if (op.axis === a2) t2 = n; else t1 = n; }
+      else if (op.axis === a1 || op.axis === a2) { const sc2 = op.axis === a1 ? s1 : s2, l2 = sc2[0] * sc2[0] + sc2[1] * sc2[1] || 1, t = grid((dx * sc2[0] + dy * sc2[1]) / l2); if (op.axis === a1) t1 = t; else t2 = t; }
+      else { const det = s1[0] * s2[1] - s1[1] * s2[0] || 1e-9; t1 = grid((dx * s2[1] - dy * s2[0]) / det); t2 = grid((s1[0] * dy - s1[1] * dx) / det); }
+      r.x = Math.round((b.x + t1 * k) * 100) / 100; r.y = Math.round((b.y + t2 * k) * 100) / 100; txt = `${a1.toUpperCase()}: ${r.x}  ${a2.toUpperCase()}: ${r.y}`;
+    } else {
+      let f; const O = viewer.toScreen(c);
+      if (op.num !== '' && Number.isFinite(parseFloat(op.num))) f = parseFloat(op.num);
+      else { const r0 = Math.hypot(op.m0.x - O.x, op.m0.y - O.y), ref = Math.max(r0, 120), r1 = Math.hypot(m.x - O.x, m.y - O.y); f = Math.max(.05, 1 + (r1 - r0) / ref); if (snapNow()) f = Math.round(f * 10) / 10; }
+      f = Math.max(.01, Math.round(f * 1000) / 1000); r.w = Math.max(1, Math.round(b.w * f * 100) / 100); txt = `×${f}  size ${r.w}`;
     }
-    refPanel.hidden = force === undefined ? !refPanel.hidden : !force;
-    if (!refPanel.hidden) { renderRefs(); const r = $('refBtn').getBoundingClientRect(); refPanel.style.left = Math.max(8, Math.min(innerWidth - refPanel.offsetWidth - 8, r.left)) + 'px'; refPanel.style.top = Math.max(8, r.top - Math.min(refPanel.offsetHeight, innerHeight * .7) - 6) + 'px'; }
+    const line = $('opLine'); line.hidden = false; line.dataset.op = '1'; line.textContent = `${op.type === 'move' ? 'Move' : 'Scale'} reference  ${txt}   (X / Y / Z: one axis · type a number · Enter or click: confirm · Esc: cancel)`;
+    refSync();
   }
 
   /* ---------- options: pivot, snap target, proportional and mirror editing ---------- */
@@ -372,7 +422,7 @@ const Workspace = (() => {
       if (!f) for (const c of kids.get(p.id) || []) h += tree(c, lvl + 1);
       return h;
     };
-    let html = `<div class="wsrow root ${sel.length ? '' : 'sel'}" data-root="1" role="treeitem"><span class="ico">▣</span><span class="nm">${esc((ship && ship.name) || 'Ship')}</span><span class="tag">ship</span></div>`;
+    let html = `<div class="wsrow root ${sel.length || refSel ? '' : 'sel'}" data-root="1" role="treeitem"><span class="ico">▣</span><span class="nm">${esc((ship && ship.name) || 'Ship')}</span><span class="tag">ship</span></div>`;
     for (const gname of E.groupNames(ship || {})) {                                  // groups first: a folder with its parts
       const mem = list.filter(p => p.grp === gname), vis = mem.filter(match); if (!vis.length) continue;
       const all = mem.every(p => sel.includes(p.id)), hid = mem.every(p => hidden.has(p.id)), open = !folded.has(gname);
@@ -388,6 +438,10 @@ const Workspace = (() => {
     }
     for (const p of list) if (!shown.has(p.id) && match(p) && isChild(p)) html += tree(p, 2);           // a child whose parent is in another folder, or a loop: still shown
     if (!list.length) html += '<div class="wsrow group" style="--lvl:1">No parts yet</div>';
+    if (refs.length) {                                                           // reference pictures: listed here, but they belong to no part and to no code
+      html += `<div class="wsrow group" style="--lvl:1">References (${refs.length}) <span class="dim" style="text-transform:none;letter-spacing:0">· not part of the ship</span></div>`;
+      for (const r of refs) html += `<div class="wsrow ref ${String(r.id) === String(refSel) ? 'sel' : ''} ${r.show ? '' : 'hid'}" style="--lvl:2" data-ref="${r.id}" role="treeitem"><span class="ico">▤</span><span class="nm">${esc(r.name)}</span><button type="button" class="eye" data-reye="${r.id}" aria-label="${r.show ? 'Hide' : 'Show'} ${esc(r.name)}" title="${r.show ? 'Hide' : 'Show'}">${r.show ? '●' : '◌'}</button></div>`;
+    }
     box.innerHTML = html;
   }
   function bindTree() {
@@ -410,6 +464,8 @@ const Workspace = (() => {
       mutate(s => { if (!E.setParent(s, ids2, target)) { api.status('Nothing changed: a part cannot become the child of itself or of one of its own children.'); return false; } }, ids2);
     });
     box.addEventListener('click', e => {
+      const reye = e.target.closest('[data-reye]'); if (reye) { const r = refById(reye.dataset.reye); if (r) { r.show = !r.show; refSave(r); refSync(); renderRefs(); } return; }
+      const rrow = e.target.closest('[data-ref]'); if (rrow) { selectRef(rrow.dataset.ref); return; }
       const eye = e.target.closest('[data-eye]'); if (eye) { toggleHide([eye.dataset.eye]); return; }
       const geye = e.target.closest('[data-geye]'); if (geye) { toggleHide(E.members(ship, geye.dataset.geye)); return; }
       const fold = e.target.closest('[data-fold]'); if (fold) { const n = fold.dataset.fold; folded.has(n) ? folded.delete(n) : folded.add(n); renderTree(); return; }
@@ -619,6 +675,7 @@ const Workspace = (() => {
   /* ---------- properties ---------- */
   function renderProps() {
     const box = $('props'); if (!box || !ship) return;
+    if (refSel) { refProps(box); if (refSel) return; }
     const id = active(), kind = id ? kindOf(id) : 'ship', key = kind + '|' + (id || '') + '|' + sel.length + '|' + !!(id && E.partOf(ship, id).laser) + '|' + (subSel ? subSel.sec : '-') + '|' + (lastSub ? lastSub.id : '');
     const src = id ? E.partOf(ship, id) : ship;
     if (key === lastKey && box.querySelector('input')) {                      // same layout: only update the values (keeps the focus while tabbing)
@@ -842,6 +899,7 @@ const Workspace = (() => {
   const rel = e => { const r = viewer.rect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   let boxMemo = null;
   function selBox() {                                                          // the middle of the selected parts, in model coordinates (remembered for the same model and selection)
+    if (refSel) { const r = refById(refSel); return r ? refCenter(r) : null; }
     const m = viewer.model(); if (!m || !sel.length) return null;
     const mk = sel.join('|') + (edit ? '#E' + JSON.stringify([edit.secs, edit.pt]) : '') + (subSel ? '#' + subSel.id + subSel.sec + subSel.side : '');
     if (boxMemo && boxMemo.m === m && boxMemo.k === mk) return boxMemo.v;
@@ -1057,7 +1115,7 @@ const Workspace = (() => {
     const cv = $('selCv'), vr = viewer.rect(), d = window.devicePixelRatio || 1, w = Math.round(vr.width), h = Math.round(vr.height);
     if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
     const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
-    paintRefs(w, h, d); drawRefs(g, false);
+    paintRefs(w, h, d); drawRefs(g, false); drawRefSel(g);
     const m = viewer.model(); if (!m) return;
     const proj = viewer.projector(), P = projected(m);
     const busy = viewer.busy() && m.faces.length > 2500;                              // the camera is being turned on a big ship: the costly parts wait until it stops
@@ -1150,7 +1208,15 @@ const Workspace = (() => {
 
   /* ---------- Blender-style operations: G / R / S, or drag a handle ---------- */
   const snapNow = () => snapOn !== !!(op && op.ctrl);                            // snapping on, or Ctrl held to switch it for a moment
+  function startRefOp(type, axis, from) {
+    const r = refById(refSel); if (!r || op) return false;
+    if (type === 'rotate') { viewer.toast('A reference picture cannot be turned: use Seen from for the view'); return false; }
+    if (!refSeen(r)) { viewer.toast('The picture is not shown in this view: Go to view in Properties'); return false; }
+    op = { ref: r, type, axis, base0: { x: r.x, y: r.y, w: r.w }, c: refCenter(r), m0: from || mouse || { x: viewer.rect().width / 2, y: viewer.rect().height / 2 }, num: '', value: 0, drag: !!from, ids: [], sel: [], base: null };
+    op.last = op.m0; viewer.canvas.classList.add('tool-grab'); updateOp(op.m0); lockPointer(); return true;
+  }
   function startOp(type, axis, from) {
+    if (refSel) return startRefOp(type, axis, from);
     if (!sel.length || op) return false;
     if (edit && edit.pt && type === 'scale') { api.status('One point cannot be scaled: select a ring (click it) to scale.'); return false; }
     if (type === 'rotate' && (subSel || (edit && (edit.secs.length || edit.pt)))) { api.status('A single section cannot be turned: leave it (Alt+click) to turn the whole part.'); return false; }
@@ -1192,6 +1258,7 @@ const Workspace = (() => {
     m = op.eff; op.last = m; opPending = m; if (!opRaf) opRaf = requestAnimationFrame(() => { opRaf = 0; const q = opPending; opPending = null; if (op && q) updateOpNow(q); }); }
   function updateOpNow(m) {
     if (!op) return; op.last = m;
+    if (op.ref) { updateRefOp(m); return; }
     const next = E.cloneFor(op.base, op.touch), O = viewer.toScreen(op.c), k = 1 / (0.01 * (Number(ship.scale) || 1));
     let txt = '';
     if (op.type === 'move') {
@@ -1266,7 +1333,12 @@ const Workspace = (() => {
     const line = $('opLine'); line.hidden = false; line.dataset.op = '1'; line.textContent = `${label()}  ${txt}${op.type === 'move' && !op.axis && op.num === '' ? '' : ''}   (X / Y / Z: one axis · Shift+X / Y / Z: all but that axis · type a number · Enter / click: apply · Esc: cancel)`;
   }
   function endOp(apply) {
-    if (!op) return; if (opPending) { updateOpNow(opPending); opPending = null; } const o = op; op = null; if (document.pointerLockElement) document.exitPointerLock(); viewer.canvas.classList.remove('tool-grab'); $('opLine').hidden = true; delete $('opLine').dataset.op;
+    if (!op) return; if (opPending) { updateOpNow(opPending); opPending = null; } const o = op; op = null;
+    if (o.ref) {                                                                 // a reference: the values were changed as the mouse moved; Esc puts them back
+      if (!apply) { o.ref.x = o.base0.x; o.ref.y = o.base0.y; o.ref.w = o.base0.w; }
+      if (document.pointerLockElement) document.exitPointerLock(); viewer.canvas.classList.remove('tool-grab'); $('opLine').hidden = true; delete $('opLine').dataset.op;
+      refSave(o.ref); refSync(); refKey = ''; renderProps(); return;
+    } if (document.pointerLockElement) document.exitPointerLock(); viewer.canvas.classList.remove('tool-grab'); $('opLine').hidden = true; delete $('opLine').dataset.op;
     if (apply && o.next && JSON.stringify(o.next) !== JSON.stringify(o.base)) { pendingSub = o.sub; commit(o.next, o.sel.concat(o.extra || [])); } else rebuild();
     viewer.redraw();
   }
@@ -1310,7 +1382,7 @@ const Workspace = (() => {
       if (edit) { editClick(d); return; }
       if (d.alt || secOn) { pickSection(d.p); return; }
       const id = pick(d.p.x, d.p.y);
-      if (!id) { if (!d.shift && !d.ctrl) setSel([]); return; }
+      if (!id) { const rh = !d.shift && !d.ctrl ? refAt(d.p) : null; if (rh) { selectRef(rh.id); return; } if (!d.shift && !d.ctrl) setSel([]); return; }
       if (multiOn) d.shift = true;                                                 // touch: the Multi button is a held Shift
       const grp = E.expand(ship, [id]).filter(i => i !== id).concat(id);        // a grouped part brings its whole group; the one clicked is the active one
       const allIn = grp.every(i => sel.includes(i));
@@ -1419,7 +1491,9 @@ const Workspace = (() => {
     if (map[low] && !e.shiftKey) { if (startOp(map[low], null)) e.preventDefault(); return; }
     if (low === 'a' && !e.shiftKey && edit) { e.preventDefault(); const m = viewer.model(); edit.pt = null; edit.secs = m.sections.filter(x => x.key === edit.id).map(x => ({ sec: x.sec, side: x.side })); changed(); return; }
     if (low === 'a' && !e.shiftKey) { e.preventDefault(); setSel(ids().filter(i => !hidden.has(i))); return; }
+    if ((low === 'x' || k === 'Delete') && refSel) { e.preventDefault(); removeRef(refSel); return; }
     if (low === 'x' || k === 'Delete') { if (sel.length) { e.preventDefault(); del(); } return; }
+    if (low === 'h' && !e.shiftKey && refSel) { e.preventDefault(); const r = refById(refSel); if (r) { r.show = !r.show; refSave(r); refSync(); renderRefs(); } return; }
     if (low === 'h' && !e.shiftKey) { if (sel.length) { e.preventDefault(); toggleHide(sel.slice()); } return; }
     if (k === 'F2' && active()) { e.preventDefault(); $('wsTree').focus(); rename(active()); return; }
     if (low === 'f' && !e.shiftKey) { e.preventDefault(); frameSel(); return; }
@@ -1427,7 +1501,7 @@ const Workspace = (() => {
     else if (low === 'q') setTool('select'); else if (low === 'w') setTool('move'); else if (low === 'e') setTool('rotate'); else if (low === 't') setTool('scale');
     else if (k === 'Escape' && (boxArm || boxSel)) { boxArm = false; boxSel = null; viewer.canvas.classList.remove('tool-box'); viewer.redraw(); }
     else if (k === 'Escape' && edit) { if (edit.secs.length || edit.pt) { edit.secs = []; edit.pt = null; changed(); } else editOff(); }
-    else if (k === 'Escape') { if (subSel) { subSel = null; lastKey = ''; changed(); } else if (sel.length) setSel([]); }
+    else if (k === 'Escape') { if (subSel) { subSel = null; lastKey = ''; changed(); } else if (sel.length || refSel) setSel([]); }
     else if (e.code === 'NumpadDecimal' || k === '.') frameSel(); else if (k === 'Home') viewer.resetCamera();
     ;
   }
@@ -1436,6 +1510,7 @@ const Workspace = (() => {
   let frameRaf = 0;
   function framePoints(m) {
     const pts = [];
+    if (refSel) { const r = refById(refSel); return r ? refCorners(r) : pts; }
     if (edit && edit.pt) { const sc = m.sections.find(x => x.key === edit.id && sameSec(x, edit.pt)); if (sc) pts.push(m.vertices[sc.v[edit.pt.u]]); }
     else if (edit && edit.secs.length) { for (const sc of m.sections) if (sc.key === edit.id && edit.secs.some(s => sameSec(s, sc))) for (const i of sc.v) pts.push(m.vertices[i]); }
     if (pts.length) return pts;
@@ -1677,8 +1752,8 @@ const Workspace = (() => {
       upg = b.dataset.u; document.querySelectorAll('#upgSeg [data-u]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); rebuild();
     });
     $('xrayBtn').onclick = () => setXray(!xrayOn);
-    $('refBtn').onclick = e => { e.stopPropagation(); toggleRefs(); };
-    $('addRefBtn').onclick = () => { toggleRefs(true); $('refFile').click(); };
+    bindRefProps();
+    $('addRefBtn').onclick = () => { $('refFile').click(); };
     $('checkBtn').onclick = e => { e.stopPropagation(); toggleCheck(); };
     $('props').addEventListener('click', e => {
       const b = e.target.closest('[data-dash]'); if (!b) return; const on = b.dataset.dash === '1'; if (on === E.hasDash(ship)) return;
