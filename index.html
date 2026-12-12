@@ -52,7 +52,7 @@
       </div>
       <div class="cvwrap"><canvas id="modelCv" aria-label="3D preview of the ship; click a part to select it, drag to rotate, scroll or pinch to zoom" tabindex="0"></canvas><canvas id="selCv" aria-hidden="true"></canvas><div id="opLine" class="opline" role="status" hidden></div><p id="modelEmpty" class="cvempty" hidden>No 3D data in this code</p></div>
       <div class="vbar"><span class="dim">Drag: rotate · Shift+drag / right drag: move camera · wheel: zoom · Ctrl+wheel: zoom speed</span>
-        <span class="vbtns"><button type="button" data-view="top">Top</button><button type="button" data-view="side">Side</button><button type="button" data-view="front">Front</button><button type="button" data-view="iso">3D</button><button type="button" id="fireBtn" aria-pressed="false" hidden>Fire</button></span></div>
+        <span class="vbtns"><button type="button" id="invRot" aria-pressed="false" title="Turn the other way when dragging">Invert drag</button><button type="button" data-view="top">Top</button><button type="button" data-view="side">Side</button><button type="button" data-view="front">Front</button><button type="button" data-view="iso">3D</button><button type="button" id="fireBtn" aria-pressed="false" hidden>Fire</button></span></div>
       <p class="dim gunnote" id="gunInfo" hidden></p>
       <div class="huebox" role="group" aria-labelledby="hueLbl">
         <span class="huelbl" id="hueLbl">Ship color</span>
@@ -193,7 +193,7 @@ const viewer = (() => {
   const cv = $('modelCv');
   const gl = cv.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: false });
   const ctx = gl ? null : cv.getContext('2d');
-  let reach = 0, model = null, pan = [0, 0], zk = 1, yaw = 0, pitch = 0.9, zoom = 1, drag = null, radius = 1, mid = [0, 0, 0], buf = null;
+  let reach = 0, model = null, pan = [0, 0], zk = 1, flip = 1, yaw = 0, pitch = 0.9, zoom = 1, drag = null, radius = 1, mid = [0, 0, 0], buf = null;
   let hue = 190;                                           // the "ship color": what the color-based textures follow
   let ACCENT = [88, 178, 196];                             // the same color as plain RGB, for the 2D fallback
   const mix = (a, b, t) => a.map((x, i) => Math.round(x * (1 - t) + b[i] * t));
@@ -552,7 +552,7 @@ const viewer = (() => {
     if (ptrs.size >= 2) { const g = gap(), m2 = mid2(); zoom = Math.max(.2, Math.min(30, zoom * g / pinch)); pinch = g; pan = [pan[0] + m2.x - before.x, pan[1] + m2.y - before.y]; redraw(); return; }
     if (!drag) return;
     if (panning) { pan = [pan[0] + e.clientX - drag.x, pan[1] + e.clientY - drag.y]; drag = { x: e.clientX, y: e.clientY }; redraw(); return; }
-    yaw += (e.clientX - drag.x) * 0.01; pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, pitch + (e.clientY - drag.y) * 0.01));
+    yaw += (e.clientX - drag.x) * 0.01 * flip; pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, pitch + (e.clientY - drag.y) * 0.01 * flip));
     drag = { x: e.clientX, y: e.clientY }; redraw();
   });
   const end = e => {
@@ -567,6 +567,12 @@ const viewer = (() => {
   cv.addEventListener('pointerleave', () => { if (hook && hook.leave) hook.leave(); });
   // wheel: zoom towards the cursor; Ctrl + wheel changes how fast the wheel zooms (remembered)
   try { const k = parseFloat(localStorage.getItem('ship-studio:zoomk')); if (k > 0) zk = Math.min(8, Math.max(.1, k)); } catch (e) {}
+  const setFlip = (on, save = true) => {                                                  // the other way round: drag the model like a ball, or move the camera
+    flip = on ? -1 : 1; const b = $('invRot'); if (b) b.setAttribute('aria-pressed', String(on));
+    if (save) { try { localStorage.setItem('ship-studio:invert', on ? '1' : '0'); } catch (e) {} }
+  };
+  try { setFlip(localStorage.getItem('ship-studio:invert') === '1', false); } catch (e) {}
+  const invBtn = $('invRot'); if (invBtn) invBtn.onclick = () => { setFlip(flip === 1); toast(flip === -1 ? 'Rotation inverted: drag moves the camera, not the ship' : 'Rotation: drag turns the ship'); };
   let toastT = 0;
   const toast = t => { const el = $('opLine'); if (!el || !el.hidden && el.dataset.op) return; el.hidden = false; el.textContent = t; clearTimeout(toastT); toastT = setTimeout(() => { if (!el.dataset.op) el.hidden = true; }, 1300); };
   const zoomAt = (f, x, y) => {                                                         // keep the point under (x, y) where it is
