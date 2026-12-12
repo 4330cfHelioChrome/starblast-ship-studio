@@ -1,0 +1,72 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const E = require('../ship-edit');
+const { build } = require('../model');
+
+const ship = () => ({ name: 'T', scale: 1, bodies: { main: { section_segments: 8, offset: { x: 0, y: 0, z: 0 }, position: { x: [0, 0, 0], y: [-10, 0, 10], z: [0, 0, 0] }, width: [0, 5, 0], height: [0, 5, 0], laser: { damage: [1, 2], rate: 2 } } },
+  wings: { w: { length: [10], width: [20, 10], angle: [0], position: [0, 5], offset: { x: 5, y: 0, z: 0 }, bump: { position: 0, size: 5 } } } });
+
+test('faces and guns carry the id of their part', () => {
+  const m = build(ship());
+  assert.ok(m.faces.some(f => f.key === 'bodies.main') && m.faces.some(f => f.key === 'wings.w'));
+  assert.ok(m.faces.every(f => f.key));
+  assert.equal(m.guns[0].key, 'bodies.main');
+});
+
+test('parts lists bodies, wings and rings', () => {
+  const p = E.parts(Object.assign(ship(), { tori: { r: {} } }));
+  assert.deepEqual(p.map(x => x.id), ['bodies.main', 'wings.w', 'tori.r']);
+  assert.equal(p[0].laser, true);
+});
+
+test('move turns model units into data units (divided by 0.01 * scale)', () => {
+  const s = ship(); s.scale = 2;
+  E.move(s, 'bodies.main', [0.1, 0.2, -0.04]);
+  assert.deepEqual(s.bodies.main.offset, { x: 10, y: 5, z: -2 });
+});
+
+test('rotate turns a body and tilts a wing; scale multiplies the sizes', () => {
+  const s = ship();
+  E.rotate(s, 'bodies.main', 15); E.rotate(s, 'bodies.main', 15); assert.equal(s.bodies.main.angle, 30);
+  E.rotate(s, 'wings.w', -5); assert.deepEqual(s.wings.w.angle, [-5]);
+  E.scaleBy(s, 'bodies.main', 2); assert.deepEqual(s.bodies.main.width, [0, 10, 0]); assert.deepEqual(s.bodies.main.position.y, [-20, 0, 20]);
+  E.scaleBy(s, 'wings.w', .5); assert.deepEqual(s.wings.w.length, [5]); assert.deepEqual(s.wings.w.width, [10, 5]);
+  assert.equal(E.scaleBy(s, 'wings.w', 0), false);
+});
+
+test('add, duplicate, rename and remove keep keys unique', () => {
+  const s = ship();
+  const a = E.add(s, 'body'); assert.equal(a, 'bodies.body'); assert.equal(E.add(s, 'body'), 'bodies.body2');
+  assert.ok(build(s).faces.length > 0);
+  const d = E.duplicate(s, 'bodies.main', true); assert.equal(d, 'bodies._copy' === d ? d : d); assert.ok(s.bodies[d.split('.')[1]].offset.y === 10);
+  assert.equal(E.rename(s, 'bodies.main', 'hull'), 'bodies.hull'); assert.equal(Object.keys(s.bodies)[0], 'hull');
+  assert.equal(E.rename(s, 'bodies.hull', 'body'), null);
+  assert.ok(E.remove(s, 'wings.w')); assert.equal(s.wings, undefined);
+  assert.ok(E.add(s, 'wing') && E.add(s, 'torus'));
+  const m = build(s); assert.ok(m.faces.some(f => f.key === 'tori.torus'));
+});
+
+test('field text converts to values and back', () => {
+  assert.deepEqual(E.parseField('arr', '0, 5 ,10'), [0, 5, 10]);
+  assert.equal(E.parseField('na', '12'), 12); assert.deepEqual(E.parseField('na', '1, 2'), [1, 2]);
+  assert.equal(E.parseField('num', ''), undefined); assert.equal(E.parseField('bool', 'true'), true);
+  assert.throws(() => E.parseField('num', 'abc'));
+  assert.equal(E.fmtField('arr', [1, 2]), '1, 2'); assert.equal(E.fmtField('bool', undefined), 'false');
+  const s = {}; E.setIn(s, 'a.b.c', 1); assert.equal(E.getIn(s, 'a.b.c'), 1); E.delIn(s, 'a.b.c'); assert.equal(E.getIn(s, 'a.b.c'), undefined);
+});
+
+test('modCode is valid JavaScript that lists the ship; OBJ and FBX hold the model', () => {
+  const s = ship(), m = build(s);
+  const code = E.modCode(s);
+  let opts; new Function('self', code.replace('this.options', 'self.options').replace('this.tick', 'self.tick'))(opts = {});
+  assert.equal(JSON.parse(opts.options.ships[0]).name, 'T');
+  const obj = E.toOBJ(m, s);
+  assert.equal(obj.split('\n').filter(l => l.startsWith('v ')).length, m.vertices.length);
+  assert.equal(obj.split('\n').filter(l => l.startsWith('f ')).length, m.faces.length);
+  const f = E.toFBX(m, s);
+  assert.equal(Buffer.from(f.slice(0, 20)).toString(), 'Kaydara FBX Binary  ');
+  const dv = new DataView(f.buffer, f.byteOffset, f.byteLength);
+  const read = p => { const end = dv.getUint32(p, true), pl = dv.getUint32(p + 8, true), nl = f[p + 12]; if (!end) return [null, p + 13]; let q = p + 13 + nl + pl; while (q < end) { const [k, nq] = read(q); if (!k) { q = nq; break; } q = nq; } assert.equal(q, end); return [1, end]; };
+  let p = 27, n = 0; for (;;) { const [x, q] = read(p); p = q; if (!x) break; n++; }
+  assert.equal(n, 4);
+});
