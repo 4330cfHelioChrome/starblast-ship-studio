@@ -67,7 +67,7 @@ every ship) and the [Starblast Sector Index](https://github.com/4330cfHelioChrom
 - **A new ship keeps your camera**: loading another ship (Find ship, New ship, Open code) fits it in the view but keeps your angle, zoom, position and perspective / orthographic mode.
 - **More Blender keys**: Shift+A add menu, Shift during G / R / S for fine control (a tenth), Shift+G select same kind, { / } add parent / children, Numpad / local view, Z X-ray, Shift+F / Shift+E grid / axes, Shift+C reset camera, Ctrl+O open, Ctrl+E export. In Edit mode: X delete rings, Shift+D copy rings, Numpad + / - select more / fewer rings.
 - **More editing**: proportional editing (O), mirror editing, bevel (Ctrl+B) in Edit mode; pivot and snap-to-points in Options; Align / Distribute; a Check button for likely problems; reference images are kept in the browser.
-- **Textures out**: Export → Texture map (PNG) and 3D model with textures (OBJ + MTL + PNG, UVs point into the 8 × 8 sheet); OBJ and FBX now carry those UVs.
+- **Textures out**: Export → Texture map (PNG) and 3D model with textures (OBJ + MTL + PNG, UVs point into the 8 × 8 sheet; tinted tiles are saved in the current ship color); OBJ and FBX now carry those UVs.
 - **Guide with pictures** (guide-img/).
 - **Floating windows**: tear the Workspace, the 3D view or the Properties / Code column off (the ⧉ button or drag the title), move, resize and dock them back; the layout is remembered.
 - **Join (Ctrl+J)** makes the selected bodies (same number of sides) one body; **right-click** a part (or a Workspace row) for a menu of the tools with their keys, including the ring tools in Edit mode.
