@@ -47,8 +47,35 @@ function move(ship, id, d) {
   const p = partOf(ship, id); if (!p) return false;
   const k = 1 / (0.01 * (Number(ship.scale) || 1));
   const off = p.offset = Object.assign({ x: 0, y: 0, z: 0 }, p.offset);
-  off.y = r2((Number(off.y) || 0) + d[0] * k); off.x = r2((Number(off.x) || 0) + d[1] * k); off.z = r2((Number(off.z) || 0) + d[2] * k);
+  off.y = r2((Number(off.y) || 0) + d[0] * k); off.z = r2((Number(off.z) || 0) + d[2] * k);
+  addX(p, split(id)[0], d[1] * k);
   return true;
+}
+// Sideways placement. The game mirrors a body only when its offset.x is not 0, so a body on one side only is a body with offset.x = 0 whose
+// sections (position.x) sit to that side. Moving such a body sideways therefore shifts its sections; a mirrored body moves its offset.
+function shiftBodyX(p, X) {                                          // shift the sections by X sideways; the body's angle turns about its offset, so the shift is turned back by it
+  const a = (Number(p.angle) || 0) * Math.PI / 180, r = Math.cos(a), v = Math.sin(a);
+  p.position = p.position || {};
+  const px = listOf(p.position.x), py = listOf(p.position.y), n = Math.max(px.length, py.length, 1);
+  const r3 = x => Math.round(x * 1000) / 1000;
+  p.position.x = Array.from({ length: n }, (_, i) => r3((Number(px[i < px.length ? i : px.length - 1]) || 0) + r * X));
+  p.position.y = Array.from({ length: n }, (_, i) => r3((Number(py[i < py.length ? i : py.length - 1]) || 0) + v * X));
+}
+function addX(p, g, dx) {
+  if (!dx) return;
+  if (g === 'bodies' && !(Number(p.offset && p.offset.x) || 0)) { shiftBodyX(p, dx); return; }        // a single (not mirrored) body: shift its sections
+  p.offset.x = r2((Number(p.offset.x) || 0) + dx);
+}
+// A body that sits off center is mirrored by the game. Bake the right half into a single body: offset.x becomes 0 and the sections take over the sideways place.
+function bakeBody(p) {
+  const X = Number(p.offset && p.offset.x) || 0; delete p.mirror;
+  if (X) { shiftBodyX(p, X); p.offset.x = 0; }
+}
+// Older code (and the wings) may carry `mirror: false`; for bodies that is turned into the game's own way (above). Returns true if something changed.
+function normalizeMirror(ship) {
+  let n = 0;
+  for (const k of Object.keys((ship && ship.bodies) || {})) { const b = ship.bodies[k]; if (b && b.mirror === false) { b.offset = Object.assign({ x: 0, y: 0, z: 0 }, b.offset); bakeBody(b); n++; } }
+  return n > 0;
 }
 // turn about the vertical axis: a body's `angle`; a wing's `angle` list (its tilt, every segment); a ring has none
 function rotate(ship, id, deg) {
@@ -166,8 +193,8 @@ function separate(ship, id) {
   const p = partOf(ship, id); if (!p) return null;
   const [g, k] = split(id); if (!isMirrored(g, p)) return null;
   const left = g === 'bodies' ? mirrorBody(p) : Object.assign(clone(p), { mirror: false, flip: true });
-  if (g === 'wings') { left.offset = Object.assign({ x: 0, y: 0, z: 0 }, left.offset); left.offset.x = r2(-(Number(left.offset.x) || 0)); }
-  p.mirror = false; delete p.flip;
+  if (g === 'wings') { left.offset = Object.assign({ x: 0, y: 0, z: 0 }, left.offset); left.offset.x = r2(-(Number(left.offset.x) || 0)); p.mirror = false; delete p.flip; }
+  else { bakeBody(left); bakeBody(p); }                                   // bodies: two ordinary single bodies, as the game itself can show
   const out = {}; let lk = freeKey(ship, g, k + '_L');
   for (const key of Object.keys(ship[g])) { out[key] = ship[g][key]; if (key === k) out[lk] = left; }
   ship[g] = out; return [id, g + '.' + lk];
@@ -175,8 +202,13 @@ function separate(ship, id) {
 // mirror on / off for a part (off: a single free part)
 function setMirror(ship, id, on) {
   const p = partOf(ship, id); if (!p) return false; const [g] = split(id); if (!canMirror(g, p)) return false;
-  if (on) { delete p.mirror; delete p.flip; } else p.mirror = false;
-  return true;
+  if (g === 'wings') { if (on) { delete p.mirror; delete p.flip; } else p.mirror = false; return true; }
+  p.offset = Object.assign({ x: 0, y: 0, z: 0 }, p.offset);
+  if (!on) { if (!isMirrored(g, p)) return false; bakeBody(p); return true; }                // off: only the right half stays, as a single body
+  if (isMirrored(g, p)) return false;
+  const xs = listOf(p.position && p.position.x).map(Number).filter(Number.isFinite), X = xs.length ? r2(xs.reduce((a, b) => a + b, 0) / xs.length) : 0;
+  if (!X) return false;                                                                      // on the middle line there is nothing to mirror
+  shiftBodyX(p, -X); p.offset.x = X; return true;
 }
 // Array: `count` copies in all (the original included), each one moved by `off` (data units) from the one before. Returns the ids of the new parts.
 function array(ship, ids, count, off) {
@@ -187,7 +219,8 @@ function array(ship, ids, count, off) {
       const key = freeKey(ship, g, k.replace(/_a\d+$/, '') + '_a' + i), c = clone(p);
       if (c.group) c.group = c.group + '_a' + i;
       c.offset = Object.assign({ x: 0, y: 0, z: 0 }, c.offset);
-      for (const a of ['x', 'y', 'z']) c.offset[a] = r2((Number(c.offset[a]) || 0) + i * (Number(off[a]) || 0));
+      for (const a of ['y', 'z']) c.offset[a] = r2((Number(c.offset[a]) || 0) + i * (Number(off[a]) || 0));
+      addX(c, g, i * (Number(off.x) || 0));
       ship[g][key] = c; made.push(g + '.' + key);
     }
   }
@@ -330,6 +363,7 @@ function fileName(ship, ext) { return (String(ship && ship.name || 'ship').repla
 
 // Modding code: the ship as the JSON string a mod lists in `ships` (as in the game's own modding examples).
 function modCode(ship) {
+  ship = clone(ship); normalizeMirror(ship);
   const json = JSON.stringify(ship);
   const free = parts(ship).filter(p => (p.group === 'bodies' || p.group === 'wings') && ship[p.group][p.key].mirror === false).map(p => p.key);
   const note = free.length ? `// NOTE: ${free.join(', ')} ${free.length > 1 ? 'have' : 'has'} "mirror": false (a Studio setting). The game ignores it and still mirrors wings and off-center bodies,\n// so these parts will appear on both sides in the game.\n` : '';
@@ -414,5 +448,5 @@ function toFBX(model, ship) {
   return cat(out);
 }
 
-return { parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
+return { shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
 });
