@@ -522,3 +522,5 @@ body.has-fab { padding-bottom: 96px; }
 .tcell:hover, .tcell:focus-visible { border-color: #fff; outline: none; }
 .tcell.on { border-color: #e8a33d; box-shadow: 0 0 0 1px #e8a33d; }
 @media (max-width: 760px) { .texgrid { grid-template-columns: repeat(4, 72px); } }
+.props h3 .linkbtn { margin-left: auto; background: none; border: 1px solid var(--line2); color: var(--text); font: inherit; font-size: 11px; text-transform: none; letter-spacing: 0; padding: 1px 8px; cursor: pointer; }
+.props h3 .linkbtn:hover { border-color: var(--text); }
