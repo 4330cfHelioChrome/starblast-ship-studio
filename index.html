@@ -813,12 +813,18 @@ document.querySelectorAll('.dtabs button').forEach(b => b.onclick = () => pane(b
 /* colours, Tab / Enter indentation and key suggestions in the code box (helpers live in editor.js) */
 // the text the box shows (with folded blocks collapsed); ta.value itself gives the whole code, folded or not (see the folding below)
 const NATIVE_VALUE = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value'), taShown = el => NATIVE_VALUE.get.call(el);
+// the colored text; a line that stands for folded lines gets a color of its own
+const markFolds = text => {
+  const html = ShipEditor.highlight(text); if (!/\u2026 \d+ lines? folded/.test(text)) return html;
+  const src = text.split('\n'), out = html.split('\n'); if (src.length !== out.length) return html;
+  return out.map((h, i) => (/^ *\u2026 \d+ lines? folded/.test(src[i]) ? `<span class="foldmark">${src[i].replace(/[\u200b-\u200d]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span>` : h)).join('\n');
+};
 const colorize = (() => {
   const ta = $('codeText'), col = $('codeColor'), list = $('acList'), wrap = ta.parentNode;
   const sync = () => { col.scrollTop = ta.scrollTop; col.scrollLeft = ta.scrollLeft; hideList(); };
   const paneOff = () => { const e = $('paneCode'); return e.hidden || e.classList.contains('off'); };
   let stale = false;
-  const paint = () => { if (paneOff()) { stale = true; return; } stale = false; col.innerHTML = ShipEditor.highlight(taShown(ta)) + '\n'; col.scrollTop = ta.scrollTop; col.scrollLeft = ta.scrollLeft; };
+  const paint = () => { if (paneOff()) { stale = true; return; } stale = false; col.innerHTML = markFolds(taShown(ta)) + '\n'; col.scrollTop = ta.scrollTop; col.scrollLeft = ta.scrollLeft; };
   ta.addEventListener('scroll', sync);
   // apply an edit as typing, so Ctrl+Z still works
   const edit = ed => {
@@ -924,8 +930,9 @@ window.codeFold = (() => {
       const cs = getComputedStyle(ta), lh = parseFloat(cs.lineHeight) || 18, pad = (parseFloat(cs.paddingTop) || 10) + 1, lines = taShown(ta).split('\n');
       const first = Math.max(0, Math.floor((ta.scrollTop - pad) / lh) - 1), last = Math.min(lines.length - 1, Math.ceil((ta.scrollTop + ta.clientHeight) / lh) + 1); let h = '';
       for (let i = first; i <= last; i++) {
-        const mk = MARK.test(lines[i]), b = !mk && block(lines, i); if (!mk && !b) continue;
-        h += `<button type="button" tabindex="-1" data-line="${i}" data-open="${mk ? 1 : 0}" title="${mk ? 'Open this block' : 'Fold this block'}" style="top:${pad + i * lh - ta.scrollTop}px;height:${lh}px">${mk ? '▸' : '▾'}</button>`;
+        if (MARK.test(lines[i])) continue;                                     // (the arrow of a folded block sits on its header line, where the ▾ was)
+        const mk = /:\s*$/.test(lines[i]) && i + 1 < lines.length && MARK.test(lines[i + 1]) && indentOf(lines[i + 1]) > indentOf(lines[i]), b = !mk && block(lines, i); if (!mk && !b) continue;
+        h += `<button type="button" tabindex="-1" data-line="${mk ? i + 1 : i}" data-open="${mk ? 1 : 0}" title="${mk ? 'Open this block' : 'Fold this block'}" style="top:${pad + i * lh - ta.scrollTop}px;height:${lh}px">${mk ? '▸' : '▾'}</button>`;
       }
       gut.innerHTML = h;
     });
