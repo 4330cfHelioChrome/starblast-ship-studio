@@ -668,10 +668,12 @@ const colorize = (() => {
   ta.addEventListener('scroll', sync);
   // apply an edit as typing, so Ctrl+Z still works
   const edit = ed => {
-    ta.focus(); ta.setSelectionRange(ed.start, ed.end);
+    ta.focus(); if (ed.skip) { ta.setSelectionRange(ed.selStart, ed.selEnd); return; }
+    ta.setSelectionRange(ed.start, ed.end);
     if (!document.execCommand || !document.execCommand('insertText', false, ed.insert)) { ta.setRangeText(ed.insert, ed.start, ed.end, 'end'); ta.dispatchEvent(new Event('input', { bubbles: true })); }
     ta.setSelectionRange(ed.selStart, ed.selEnd);
   };
+  const CLOSE_KEYS = '([{"\')]}';
   // suggestions
   let sug = null, sel = 0, leaveOnTab = false;
   function hideList() { sug = null; list.hidden = true; }
@@ -703,6 +705,10 @@ const colorize = (() => {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); sel = (sel + (e.key === 'ArrowDown' ? 1 : sug.items.length - 1)) % sug.items.length; mark(); return; }
       if ((e.key === 'Tab' && !e.shiftKey) || e.key === 'Enter') { e.preventDefault(); accept(sel); return; }
       if (e.key === 'Escape') { e.preventDefault(); hideList(); return; }
+    }
+    if (!e.ctrlKey && !e.metaKey && !e.altKey) {                         // brackets and quotes close themselves
+      if (e.key.length === 1 && (CLOSE_KEYS.includes(e.key))) { const ed = ShipEditor.pairEdit(ta.value, ta.selectionStart, ta.selectionEnd, e.key); if (ed) { e.preventDefault(); hideList(); edit(ed); return; } }
+      if (e.key === 'Backspace') { const ed = ShipEditor.backspacePair(ta.value, ta.selectionStart, ta.selectionEnd); if (ed) { e.preventDefault(); edit(ed); return; } }
     }
     if (e.key === 'Escape') { leaveOnTab = true; return; }             // Esc, then Tab, moves the focus on (keyboard users are not trapped)
     if (e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey) {
