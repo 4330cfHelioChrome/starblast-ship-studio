@@ -61,3 +61,10 @@ test('texture 111 is the rainbow tile and is not flagged', () => {
   const T = require('../textures.js'); assert.equal(T.tile(111).t, 39); assert.equal(T.tile(111.4).t, 39);
   const s = ship(); s.bodies.main.texture = [111, 4]; assert.ok(!E.validate(s).some(x => /texture/.test(x.msg)));
 });
+test('dupRun copies a block of sections after (or before) the run', () => {
+  const s = ship(); assert.ok(E.dupRun(s, 'bodies.main', 1, 2, false));
+  assert.deepEqual(s.bodies.main.width, [10, 20, 10, 20, 10]); assert.equal(s.bodies.main.position.y.length, 5);
+  const t = ship(); assert.ok(E.dupRun(t, 'bodies.main', 0, 1, true));
+  assert.deepEqual(t.bodies.main.width, [10, 20, 10, 20, 10]);
+  const u = ship(); assert.ok(E.dupRun(u, 'bodies.main', 2, 2, false)); assert.deepEqual(u.bodies.main.width, [10, 20, 10, 10]);
+});
