@@ -616,3 +616,8 @@ body.resizing * { cursor: col-resize !important; }
 .showmenu .fovrow button { border: 1px solid var(--line2); margin: 0; padding: 2px 8px; font-size: 11px; }
 .showmenu .fovrow small { font-size: 10px; }
 .texhead .darkopt { display: inline-flex; gap: 5px; align-items: center; color: var(--text); cursor: pointer; }
+.showmenu .hlrow { border-top: 1px solid var(--line2); margin-top: 4px; padding: 8px 14px 4px; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--dim); }
+.showmenu .hlrow > span { width: 100%; }
+.showmenu .hlrow label { padding: 0; display: inline-flex; gap: 4px; color: var(--text); }
+.showmenu .hlrow label:hover { background: none; }
+.showmenu .hlrow small { width: 100%; font-size: 10px; }
