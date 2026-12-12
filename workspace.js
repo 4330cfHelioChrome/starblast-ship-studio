@@ -553,7 +553,10 @@ const Workspace = (() => {
   }
   // the floor: a grid on the plane of X and Y (as in Blender). With Snap on the cells are the snap step; otherwise the step follows the zoom.
   function drawGrid(g, w, h, proj, m) {
-    const e = 0.3, P0 = proj([0, 0, 0]), PL = proj([e, 0, 0]), PF = proj([0, e, 0]);
+    // the floor (X / Y plane) normally; in a view along an axis, the plane you are looking at (the other two axes)
+    const av = viewer.axisView(), others = av ? ['x', 'y', 'z'].filter(q => q !== av[1]) : null;
+    const UA = others ? AX[others[0]] : [1, 0, 0], UB = others ? AX[others[1]] : [0, 1, 0], pt = (a, b) => [UA[0] * a + UB[0] * b, UA[1] * a + UB[1] * b, UA[2] * a + UB[2] * b];
+    const e = 0.3, P0 = proj([0, 0, 0]), PL = proj(pt(e, 0)), PF = proj(pt(0, e));
     const aL = [(PL.x - P0.x) / e, (PL.y - P0.y) / e], aF = [(PF.x - P0.x) / e, (PF.y - P0.y) / e], det = aL[0] * aF[1] - aL[1] * aF[0];
     if (Math.abs(det) < 0.06 * Math.hypot(...aL) * Math.hypot(...aF)) return;               // seen edge-on: no floor to draw
     const unit = 0.01 * (Number(ship && ship.scale) || 1), pxPerData = Math.sqrt(Math.abs(det)) * unit;   // pixels per data unit (near the middle)
@@ -568,11 +571,11 @@ const Workspace = (() => {
     g.save(); g.lineWidth = 1; g.strokeStyle = '#c8d2e6';
     // a floor line, cut where it would get too close to (or behind) the camera
     const seg = (L1, F1, L2, F2, a) => {
-      let A = [L1, F1], B2 = [L2, F2], wa = proj([A[0], A[1], 0]).w, wb = proj([B2[0], B2[1], 0]).w;
+      let A = [L1, F1], B2 = [L2, F2], wa = proj(pt(A[0], A[1])).w, wb = proj(pt(B2[0], B2[1])).w;
       if (wa < .3 && wb < .3) return;
-      const cut = (good, bad) => { for (let i = 0; i < 12; i++) { const mid = [(good[0] + bad[0]) / 2, (good[1] + bad[1]) / 2]; if (proj([mid[0], mid[1], 0]).w >= .3) good = mid; else bad = mid; } return good; };
+      const cut = (good, bad) => { for (let i = 0; i < 12; i++) { const mid = [(good[0] + bad[0]) / 2, (good[1] + bad[1]) / 2]; if (proj(pt(mid[0], mid[1])).w >= .3) good = mid; else bad = mid; } return good; };
       if (wa < .3) A = cut(B2, A); else if (wb < .3) B2 = cut(A, B2);
-      const p1 = proj([A[0], A[1], 0]), p2 = proj([B2[0], B2[1], 0]);
+      const p1 = proj(pt(A[0], A[1])), p2 = proj(pt(B2[0], B2[1]));
       g.globalAlpha = a; g.beginPath(); g.moveTo(p1.x, p1.y); g.lineTo(p2.x, p2.y); g.stroke();
     };
     let i0 = Math.ceil(Lr[0] / sM), i1 = Math.floor(Lr[1] / sM);
@@ -580,7 +583,7 @@ const Workspace = (() => {
     i0 = Math.ceil(Fr[0] / sM); i1 = Math.floor(Fr[1] / sM);
     if (i1 - i0 < 400) for (let i = i0; i <= i1; i++) if (i) seg(Lr[0], i * sM, Lr[1], i * sM, i % major ? .07 : .17);
     g.restore();
-    g.save(); g.font = '10px system-ui, sans-serif'; g.fillStyle = 'rgba(200,210,230,.55)'; g.fillText(`${step} unit${step === 1 ? '' : 's'} per cell${snapOn ? ' (snap)' : ''}${viewer.isOrtho() ? ' · orthographic' : ''}`, 10, h - 8); g.restore();
+    g.save(); g.font = '10px system-ui, sans-serif'; g.fillStyle = 'rgba(200,210,230,.55)'; g.fillText(`${step} unit${step === 1 ? '' : 's'} per cell${snapOn ? ' (snap)' : ''}${viewer.isOrtho() ? ' · orthographic' + (others ? ' · ' + others[0].toUpperCase() + others[1].toUpperCase() + ' plane' : '') : ''}`, 10, h - 8); g.restore();
   }
   function drawAxes(g, w, h, m) {
     const act = activeAxes(), o0 = viewer.toScreen([0, 0, 0]);
@@ -1008,10 +1011,20 @@ const Workspace = (() => {
     apply();
   }
 
+  /* ---------- the Workspace button menus (Add / Link / More) ---------- */
+  function initWsMenus() {
+    const closeAll = () => document.querySelectorAll('.wsmenu').forEach(m => { m.hidden = true; const b = document.querySelector(`[data-menu="${m.id}"]`); if (b) b.setAttribute('aria-expanded', 'false'); });
+    document.querySelectorAll('[data-menu]').forEach(b => b.addEventListener('click', e => {
+      e.stopPropagation(); const m = $(b.dataset.menu), was = !m.hidden; closeAll(); m.hidden = was; b.setAttribute('aria-expanded', String(!was));
+    }));
+    document.addEventListener('click', e => { if (!e.target.closest('.wsmenu')) closeAll(); else if (e.target.closest('.wsmenu button')) closeAll(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); });
+  }
+
   /* ---------- wiring ---------- */
   function init(a) {
     api = a; viewer = a.viewer;
-    bindTree(); bindProps(); bindViewport(); bindExport(); initSplitters();
+    bindTree(); bindProps(); bindViewport(); bindExport(); initSplitters(); initWsMenus();
     document.querySelectorAll('#tools [data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
     document.querySelectorAll('#upgSeg [data-u]').forEach(b => b.onclick = () => {
       upg = b.dataset.u; document.querySelectorAll('#upgSeg [data-u]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); rebuild();
