@@ -57,3 +57,7 @@ test('cloneFor copies only the touched parts', () => {
   const c = E.cloneFor(s, ['bodies.main']); c.bodies.main.width[0] = 99;
   assert.equal(s.bodies.main.width[0], 10); assert.strictEqual(c.bodies.two, s.bodies.two); assert.notStrictEqual(c.bodies, s.bodies);
 });
+test('texture 111 is the rainbow tile and is not flagged', () => {
+  const T = require('../textures.js'); assert.equal(T.tile(111).t, 39); assert.equal(T.tile(111.4).t, 39);
+  const s = ship(); s.bodies.main.texture = [111, 4]; assert.ok(!E.validate(s).some(x => /texture/.test(x.msg)));
+});
