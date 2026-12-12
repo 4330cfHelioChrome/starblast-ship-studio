@@ -463,3 +463,41 @@ body.has-fab { padding-bottom: 96px; }
 .aclist li { padding: 2px 12px; cursor: pointer; color: var(--text); }
 .aclist li[aria-selected] { background: #04395e; }
 @media (pointer: coarse) { .aclist li { padding: 8px 14px; } }
+
+/* find a ship */
+.finddlg { width: min(560px, calc(100vw - 24px)); }
+.shipq { margin: 0 16px 8px; width: calc(100% - 32px); box-sizing: border-box; background: var(--bg); color: var(--text); border: 1px solid var(--line2); font: inherit; font-size: 15px; padding: 9px 12px; }
+.shipq:focus { outline: none; border-color: var(--text); }
+.shiplist { list-style: none; margin: 0 16px; padding: 0; border: 1px solid var(--line2); background: var(--bg); max-height: min(52vh, 420px); overflow: auto; }
+.shiplist li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 12px; cursor: pointer; font-size: 14px; }
+.shiplist li:hover { background: var(--panel); }
+.shiplist li[aria-selected] { background: #2a2418; box-shadow: inset 2px 0 0 #e8a33d; }
+.shiplist li.empty { cursor: default; }
+.shiplist .sn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* wide and tall enough: the whole Studio fits in one screen (the parts scroll inside themselves) */
+@media (min-width: 1000px) and (min-height: 620px) {
+  .wrap { height: 100vh; height: 100dvh; box-sizing: border-box; display: flex; flex-direction: column; padding: 14px 32px 8px; }
+  .wrap > * { flex: none; }
+  .mast { padding-bottom: 8px; }
+  .studiobar { padding: 8px 0 6px; }
+  .studio { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); margin-top: 0; }
+  .studio .dpane, .studio .dpane[hidden] { height: 100%; min-height: 0; overflow: hidden; }
+  .studio .dpane.off, .studio .dpane.off[hidden] { display: none; }
+  .sidecol { height: 100%; min-height: 0; }
+  .sidecol .dpane { flex: 1 1 auto; }
+  .shiptitle { margin: 0 0 6px; }
+  .studio .cvwrap { flex: 1 1 auto; min-height: 0; }
+  .studio #modelCv { height: 100%; min-height: 0; display: block; }
+  .studio .vbar { margin-top: 6px; }
+  .studio .huebox { margin-top: 6px; padding: 6px 10px; }
+  .studio .vnote { display: none; }
+  .studio .gunnote { margin: 4px 0 0; }
+  .studio .wstree { flex: 1 1 auto; max-height: none; min-height: 0; }
+  .studio .props { flex: 1 1 auto; max-height: none; min-height: 0; }
+  .studio .codewrap { flex: 1 1 auto; min-height: 0; }
+  .studio #codeStatus { margin: 4px 0 0; }
+  .studio .wshint { display: none; }
+  .wrap > footer { margin-top: 6px; padding-top: 6px; }
+  .wrap > .aboutbox { max-height: 30vh; overflow: auto; }
+}
