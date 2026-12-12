@@ -47,6 +47,7 @@
 <p>In the Workspace, <kbd>Shift</kbd>+click selects a range, <kbd>F2</kbd> or a double click renames, and the dot at the end of a row hides the part. Use the <b>Show</b> and <b>View</b> menus under the 3D view to hide whole kinds of parts or the booster flames for a moment.</p>
 
 <h2 id="transform">Move, turn, scale</h2>
+<p>While G / R / S or a handle drag is on, the pointer wraps round the 3D view like in Blender, so you can keep dragging past the edge. <kbd>Esc</kbd> cancels.</p>
 <p>Press <kbd>G</kbd> (move), <kbd>R</kbd> (turn) or <kbd>S</kbd> (scale) and move the mouse; the result follows the mouse. Click or <kbd>Enter</kbd> applies, <kbd>Esc</kbd> or right click cancels. You can also choose a tool (<kbd>1</kbd> Select, <kbd>2</kbd> Move, <kbd>3</kbd> Rotate, <kbd>4</kbd> Scale) and drag the handles on the selection.</p>
 <table class="keys">
 <tr><td><kbd>X</kbd> <kbd>Y</kbd> <kbd>Z</kbd></td><td>Lock to one axis: X is sideways, Y is along the ship, Z is up. The axis is drawn as a bright line through the selection.</td></tr>
@@ -95,6 +96,7 @@
 <ul>
 <li>Click a ring to select it (<kbd>Shift</kbd>+click adds more, <kbd>A</kbd> selects all rings, <kbd>Esc</kbd> clears). <kbd>G</kbd> moves and <kbd>S</kbd> scales the selected rings, or use the Move / Scale handles.</li>
 <li><kbd>Alt</kbd>+click selects one point of a ring. <kbd>G</kbd> pulls that point: the ring stretches towards it and the opposite side stays put (the game stores a body as sections with a width and a height, so a point cannot leave its ring). Moving along the ship moves the whole section.</li>
+<li><kbd>E</kbd> extrudes the selected rings: they are copied and carried along the ship with the mouse (click confirms, <kbd>Esc</kbd> cancels, or type a number). Select the end ring to extrude the end face.</li>
 <li><kbd>Tab</kbd> again (or <kbd>Esc</kbd> with nothing selected) leaves edit mode.</li>
 </ul>
 <h2 id="shape">Shape tools</h2>
@@ -138,7 +140,7 @@
 <tr><td><kbd>Shift+D</kbd>, <kbd>Alt+D</kbd>, <kbd>P</kbd></td><td>Copy, array, separate mirror</td></tr>
 <tr><td><kbd>H</kbd>, <kbd>Alt+H</kbd>, <kbd>Shift+H</kbd></td><td>Hide, show all, isolate</td></tr>
 <tr><td><kbd>X</kbd> / <kbd>Delete</kbd>, <kbd>F2</kbd></td><td>Delete, rename</td></tr>
-<tr><td><kbd>Shift+A</kbd></td><td>Add menu</td></tr>
+<tr><td><kbd>Shift+A</kbd></td><td>Add menu: cube, sphere, cylinder, plane (all bodies), body, wing, ring</td></tr>
 <tr><td><kbd>Shift</kbd> (during G / R / S)</td><td>Fine control: the mouse counts a tenth</td></tr>
 <tr><td><kbd>Shift+G</kbd></td><td>Select every part of the same kind</td></tr>
 <tr><td><kbd>{</kbd> <kbd>}</kbd></td><td>Add the parent / the children to the selection</td></tr>
@@ -147,6 +149,7 @@
 <tr><td><kbd>Shift+F</kbd>, <kbd>Shift+E</kbd></td><td>Floor grid, axes on / off</td></tr>
 <tr><td><kbd>Shift+C</kbd>, <kbd>Home</kbd></td><td>Reset the camera</td></tr>
 <tr><td><kbd>Ctrl+O</kbd>, <kbd>Ctrl+E</kbd></td><td>Open code, Export menu</td></tr>
+<tr><td><kbd>E</kbd> (Edit mode)</td><td>Extrude the selected rings</td></tr>
 <tr><td><kbd>Tab</kbd></td><td>Edit mode (rings and points of the selected part)</td></tr>
 <tr><td><kbd>X</kbd>, <kbd>Shift+D</kbd>, <kbd>Numpad +</kbd> / <kbd>-</kbd> (Edit mode)</td><td>Delete the selected rings, copy them, select more / fewer rings</td></tr>
 <tr><td><kbd>F</kbd>, <kbd>Alt+Z</kbd></td><td>Fire, X-ray</td></tr>
