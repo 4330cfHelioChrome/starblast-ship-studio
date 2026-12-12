@@ -245,6 +245,7 @@ const Workspace = (() => {
     set();
     $('pivotSel').onchange = e => { pivot = e.target.value; saveOpts(); viewer.redraw(); }; $('snapTo').onchange = e => { snapMode = e.target.value; saveOpts(); };
     $('propOn').onchange = e => { propOn = e.target.checked; saveOpts(); viewer.redraw(); }; $('propR').onchange = e => { propR = +e.target.value; saveOpts(); };
+    $('flameOn').onchange = e => { viewer.setFlameAnim(e.target.checked); };
     $('mirOn').onchange = e => { mirOn = e.target.checked; saveOpts(); }; $('wrapOn').onchange = e => { wrapOn = e.target.checked; saveOpts(); };
     const pb = () => $('propBtn').setAttribute('aria-pressed', String(propOn)); pb();
     window.__setProp = () => { propOn = !propOn; set(); pb(); saveOpts(); viewer.toast('Proportional editing ' + (propOn ? 'on' : 'off') + (edit ? '' : ' (it works on the rings in Edit mode)')); };
@@ -1114,7 +1115,7 @@ const Workspace = (() => {
     return ocache;
   }
   function drawOverlay() {
-    const cv = $('selCv'), vr = viewer.rect(), d = window.devicePixelRatio || 1, w = Math.round(vr.width), h = Math.round(vr.height);
+    const cv = $('selCv'), vr = viewer.rect(), d = viewer.dpr(), w = Math.round(vr.width), h = Math.round(vr.height);
     if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
     const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
     paintRefs(w, h, d); drawRefs(g, false); drawRefSel(g);
