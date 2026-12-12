@@ -25,3 +25,12 @@ test('addPrimitive makes bodies that build', () => {
   }
   assert.equal(E.addPrimitive(ship(), 'x'), null);
 });
+test('joinBodies makes one body from two', () => {
+  const s = ship(); s.bodies.two = JSON.parse(JSON.stringify(s.bodies.main)); s.bodies.two.offset.y = 50;
+  const r = E.joinBodies(s, ['bodies.main', 'bodies.two']);
+  assert.equal(r.id, 'bodies.main'); assert.equal(Object.keys(s.bodies).length, 1);
+  assert.deepEqual(s.bodies.main.position.y, [-20, 0, 20, 30, 50, 70]); assert.equal(s.bodies.main.width.length, 6); assert.equal(s.bodies.main.texture.length, 5);
+  assert.ok(M.build(s).faces.length > 0);
+  const t = ship(); t.bodies.c = { ...JSON.parse(JSON.stringify(t.bodies.main)), section_segments: 6 };
+  assert.ok(E.joinBodies(t, ['bodies.main', 'bodies.c']).fail);
+});
