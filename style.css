@@ -615,3 +615,4 @@ body.resizing * { cursor: col-resize !important; }
 .showmenu .fovrow output { min-width: 34px; color: var(--text); }
 .showmenu .fovrow button { border: 1px solid var(--line2); margin: 0; padding: 2px 8px; font-size: 11px; }
 .showmenu .fovrow small { font-size: 10px; }
+.texhead .darkopt { display: inline-flex; gap: 5px; align-items: center; color: var(--text); cursor: pointer; }
