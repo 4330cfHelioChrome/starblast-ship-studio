@@ -7,7 +7,7 @@ const Workspace = (() => {
   const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   let api = null, viewer = null;
   let ship = null;                                   // the ship as last read from the code
-  let lastSub = null, altHeld = false, hoverSec = null, pendingSub = null, subSel = null, sel = [], hidden = new Set(), hover = null, pendingSel = null, tool = 'select', op = null, mouse = null, filter = '';
+  let kindsOff = new Set(), xrayOn = false, lastSub = null, altHeld = false, hoverSec = null, pendingSub = null, subSel = null, sel = [], hidden = new Set(), hover = null, pendingSel = null, tool = 'select', op = null, mouse = null, filter = '';
   let hist = [], fut = [], busy = false, lastKey = '';
 
   const ids = () => E.parts(ship || {}).map(p => p.id);
@@ -18,12 +18,14 @@ const Workspace = (() => {
   function withoutHidden(s) {
     const c = E.clone(s);
     for (const id of hidden) E.remove(c, id);
+    for (const g of kindsOff) if (g !== 'flames') delete c[g];                   // a whole kind hidden for a moment (Show menu)
     return c;
   }
   // the model, with the cannons at the chosen upgrade level: none (the first number of each pair), full (the last) or the whole range
   let upg = 'range';
   function modelOf(s) {
     const m = ShipModel.build(s);
+    if (kindsOff.has('flames')) m.flames = [];
     if (upg !== 'range') { const i = upg === 'none' ? 0 : 1; for (const g of m.guns) { g.damage = [g.damage[i], g.damage[i]]; g.speed = [g.speed[i], g.speed[i]]; } }
     return m;
   }
@@ -141,6 +143,9 @@ const Workspace = (() => {
     for (const i of list) allHidden ? hidden.delete(i) : hidden.add(i);
     rebuild(); changed();
   }
+  function isolate() { if (!sel.length) return; const keep = new Set(sel); for (const i of ids()) keep.has(i) ? hidden.delete(i) : hidden.add(i); rebuild(); changed(); }
+  function showAll() { hidden.clear(); kindsOff.clear(); document.querySelectorAll('#showMenu [data-show]').forEach(c => { c.checked = true; }); rebuild(); changed(); }
+  function setXray(on) { xrayOn = on; viewer.setXray(on); $('xrayBtn').setAttribute('aria-pressed', String(on)); viewer.redraw(); }
   function duplicate() { if (!sel.length) return; const out = []; mutate(s => { for (const id of sel) out.push(E.duplicate(s, id, true)); }, out); }
   function del() { if (!sel.length) return; const gone = sel.slice(); gone.forEach(i => hidden.delete(i)); mutate(s => { for (const id of gone) E.remove(s, id); }, []); }
 
@@ -163,7 +168,7 @@ const Workspace = (() => {
     if (secOn) {
       html += `<div class="secbox"><h3>Section ${subSel.sec} of ${esc(E.split(id)[1])}</h3><div class="grid">` +
         E.sectionFields(ship, id, subSel.sec).map(([k, l]) => `<label class="fld"><span>${l} [${subSel.sec}]</span><input type="text" data-sk="${k}" value="${esc(E.fmtField('num', E.getAt(src, k, subSel.sec)))}" autocomplete="off" spellcheck="false"></label>`).join('') +
-        '</div><p class="note">Only this one entry of each list changes (cyan outline in the 3D view). G moves and S scales just this section. Switch to <b>Whole part</b> to edit the part itself.</p></div>';
+        '</div><p class="note">Only this one entry of each list changes (outlined in the 3D view). G moves and S scales just this section. Switch to <b>Whole part</b> to edit the part itself.</p></div>';
     } else if (id) html += hasSec ? '' : '<p class="note dim hint">Whole part. Alt+click in the 3D view to edit a single section instead.</p>';
     if (!id) html += shipHtml();
     else if (!secOn) for (const sec of E.FIELDS[kind]) {
@@ -391,19 +396,24 @@ const Workspace = (() => {
         if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); }
       }
     };
+    if (xrayOn) {                                                                  // X-ray: thin edges of every face
+      g.strokeStyle = 'rgba(200,210,230,.22)'; g.lineWidth = 1; g.beginPath();
+      for (const f of m.faces) { const a = P[f.i[0]], b = P[f.i[1]], c = P[f.i[2]]; g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.lineTo(c.x, c.y); g.closePath(); }
+      g.stroke();
+    }
     if (hover && !sel.includes(hover)) paint([hover], 'rgba(255,255,255,.10)', 'rgba(255,255,255,.35)', 1);
-    if (sel.length) { paint(sel, 'rgba(255,170,50,.20)', 'rgba(255,190,80,.55)', 1); if (active()) paint([active()], 'rgba(255,170,50,.12)', 'rgba(255,210,120,.95)', 1.2); }
+    if (sel.length) { paint(sel, 'rgba(130,160,220,.20)', 'rgba(185,205,255,.6)', 1); if (active()) paint([active()], 'rgba(160,185,240,.12)', 'rgba(255,255,255,.95)', 1.2); }
     if (altHeld && hoverSec) {
       const hs = m.sections.find(x => x.key === hoverSec.id && x.sec === hoverSec.sec && x.side === hoverSec.side);
       if (hs) {
         const q = hs.v.map(i => P[i]); g.save(); g.setLineDash([6, 4]); g.beginPath(); q.forEach((a, i) => (i ? g.lineTo(a.x, a.y) : g.moveTo(a.x, a.y))); if (q.length > 2) g.closePath();
-        g.strokeStyle = '#ffe066'; g.lineWidth = 3; g.stroke(); g.restore(); g.fillStyle = '#ffe066'; for (const a of q) { g.beginPath(); g.arc(a.x, a.y, 3.5, 0, 7); g.fill(); }
+        g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.stroke(); g.restore(); g.fillStyle = '#ffffff'; for (const a of q) { g.beginPath(); g.arc(a.x, a.y, 3.5, 0, 7); g.fill(); }
       }
     }
     const sc = secOf(m);
     if (sc) {
       const q = sc.v.map(i => P[i]); g.beginPath(); q.forEach((a, i) => (i ? g.lineTo(a.x, a.y) : g.moveTo(a.x, a.y))); if (q.length > 2) g.closePath();
-      g.strokeStyle = '#4de3ff'; g.lineWidth = 2.5; g.stroke(); g.fillStyle = '#4de3ff'; for (const a of q) { g.beginPath(); g.arc(a.x, a.y, 3, 0, 7); g.fill(); }
+      g.strokeStyle = '#b9cdff'; g.lineWidth = 2.5; g.stroke(); g.fillStyle = '#b9cdff'; for (const a of q) { g.beginPath(); g.arc(a.x, a.y, 3, 0, 7); g.fill(); }
     }
     const gz = gizmo(); if (!gz) return;
     const { O } = gz; g.lineCap = 'round';
@@ -554,8 +564,10 @@ const Workspace = (() => {
     if (mod && low === 'd') { e.preventDefault(); duplicate(); return; }
     if (mod || (e.target.closest && e.target.closest('dialog'))) return;
     if (e.altKey && low === 'a') { e.preventDefault(); setSel([]); return; }
-    if (e.altKey && low === 'h') { e.preventDefault(); hidden.clear(); rebuild(); changed(); return; }
+    if (e.altKey && low === 'h') { e.preventDefault(); showAll(); return; }
+    if (e.altKey && low === 'z') { e.preventDefault(); setXray(!xrayOn); return; }
     if (e.altKey) return;
+    if (e.shiftKey && low === 'h') { e.preventDefault(); isolate(); return; }
     if (e.shiftKey && low === 'd') { e.preventDefault(); duplicate(); return; }
     const map = { g: 'move', r: 'rotate', s: 'scale' };
     if (map[low] && !e.shiftKey) { if (startOp(map[low], null)) e.preventDefault(); return; }
@@ -611,6 +623,13 @@ const Workspace = (() => {
     document.querySelectorAll('#upgSeg [data-u]').forEach(b => b.onclick = () => {
       upg = b.dataset.u; document.querySelectorAll('#upgSeg [data-u]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); rebuild();
     });
+    $('xrayBtn').onclick = () => setXray(!xrayOn);
+    $('isoBtn').onclick = isolate; $('showAllWs').onclick = showAll; $('showAll').onclick = showAll;
+    const sb = $('showBtn'), sm = $('showMenu'), closeShow = () => { sm.hidden = true; sb.setAttribute('aria-expanded', 'false'); };
+    sb.onclick = e => { e.stopPropagation(); sm.hidden = !sm.hidden; sb.setAttribute('aria-expanded', String(!sm.hidden)); };
+    document.addEventListener('click', e => { if (!sm.hidden && !e.target.closest('.menuwrap')) closeShow(); });
+    sm.addEventListener('keydown', e => { if (e.key === 'Escape') { closeShow(); sb.focus(); } });
+    sm.querySelectorAll('[data-show]').forEach(c => c.onchange = () => { c.checked ? kindsOff.delete(c.dataset.show) : kindsOff.add(c.dataset.show); rebuild(); });
     $('undoBtn').onclick = () => undo(false); $('redoBtn').onclick = () => undo(true);
     document.addEventListener('keydown', onKey);
     document.addEventListener('keydown', e => { if (e.key === 'Alt' && !altHeld) { altHeld = true; updateAltHover(); } });
