@@ -501,3 +501,24 @@ body.has-fab { padding-bottom: 96px; }
   .wrap > footer { margin-top: 6px; padding-top: 6px; }
   .wrap > .aboutbox { max-height: 30vh; overflow: auto; }
 }
+
+/* texture chips and picker */
+.props .fld .lbl { display: flex; flex-direction: column; gap: 2px; }
+.props .fld .lbl > span { font-size: 11px; color: var(--dim); }
+.texrow { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.tex { position: relative; display: inline-flex; flex-direction: column; align-items: center; gap: 1px; background: var(--panel); border: 1px solid var(--line2); padding: 2px; cursor: pointer; color: var(--text); font: inherit; }
+.tex:hover, .tex:focus-visible { border-color: var(--text); outline: none; }
+.tex canvas { width: 64px; height: 16px; display: block; image-rendering: auto; background: #000; }
+.tex b { font-size: 10px; font-weight: 600; color: var(--dim); }
+.tex i { position: absolute; top: -6px; right: -6px; width: 14px; height: 14px; line-height: 13px; text-align: center; font-style: normal; font-size: 11px; background: var(--bg); border: 1px solid var(--line2); border-radius: 50%; display: none; }
+.tex:hover i { display: block; }
+.tex.add { width: 32px; justify-content: center; font-size: 18px; color: var(--dim); height: 36px; }
+.texpick { position: fixed; z-index: 60; background: var(--panel); border: 1px solid var(--dim); box-shadow: 0 10px 30px rgba(0, 0, 0, .6); padding: 8px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: auto; }
+.texhead { display: flex; justify-content: space-between; gap: 16px; font-size: 12px; margin: 0 0 6px; }
+.texgrid { display: grid; grid-template-columns: repeat(8, 72px); gap: 4px; }
+.tcell { position: relative; padding: 0; border: 1px solid var(--line2); background: #000; cursor: pointer; display: block; }
+.tcell canvas { width: 70px; height: 18px; display: block; }
+.tcell b { position: absolute; left: 2px; top: 1px; font-size: 10px; line-height: 1; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+.tcell:hover, .tcell:focus-visible { border-color: #fff; outline: none; }
+.tcell.on { border-color: #e8a33d; box-shadow: 0 0 0 1px #e8a33d; }
+@media (max-width: 760px) { .texgrid { grid-template-columns: repeat(4, 72px); } }
