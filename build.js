@@ -23,7 +23,7 @@ function main() {
     fs.copyFileSync(f, path.join('dist', f));
   }
   fs.writeFileSync('dist/index.html', html);
-  fs.copyFileSync('guide.html', 'dist/guide.html');                                   // the guide: a page of its own
+  for (const g of fs.readdirSync('.').filter(f => /^guide(-[a-z]{2})?\.html$/.test(f))) fs.copyFileSync(g, path.join('dist', g));       // the guide (and its translations): pages of their own
   copyDir('vendor', 'dist/vendor');
   copyDir('images', 'dist/images');
   if (fs.existsSync('guide-img')) copyDir('guide-img', 'dist/guide-img');                // the pictures of the guide
