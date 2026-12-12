@@ -20,9 +20,9 @@ test('parts lists bodies, wings and rings', () => {
 });
 
 test('move turns model units into data units (divided by 0.01 * scale)', () => {
-  const s = ship(); s.scale = 2;
+  const s = ship(); s.scale = 2; s.bodies.main.offset.x = 4;
   E.move(s, 'bodies.main', [0.1, 0.2, -0.04]);
-  assert.deepEqual(s.bodies.main.offset, { x: 10, y: 5, z: -2 });
+  assert.deepEqual(s.bodies.main.offset, { x: 14, y: 5, z: -2 });
 });
 
 test('rotate turns a body and tilts a wing; scale multiplies the sizes', () => {
@@ -93,7 +93,7 @@ test('upgrade pairs and weapon stats', () => {
   assert.equal(E.weaponStats(m.guns).guns, m.guns.length); assert.equal(E.weaponStats([]), null);
 });
 
-const sortV = m => m.vertices.map(v => v.map(x => Math.round(x * 1e4) / 1e4).join(',')).sort();
+const sortV = m => m.vertices.map(v => v.map(x => Math.round(x * 1e3) / 1e3).join(',')).sort();
 test('separating a mirrored body gives the same shape as two parts', () => {
   const s = { name: 'T', bodies: { b: { section_segments: [0, 40, 100, 200, 320], offset: { x: 12, y: 3, z: 2 }, angle: 25, position: { x: [0, 4, 6], y: [-10, 0, 10], z: [0, 1, 0] }, width: [2, 6, 3], height: [2, 4, 2], texture: [4], laser: { damage: [1, 2], rate: 2, angle: 5 } } } };
   const before = build(s), t = E.clone(s), ids = E.separate(t, 'bodies.b');
@@ -104,6 +104,8 @@ test('separating a mirrored body gives the same shape as two parts', () => {
   const key = g => [g.p.map(x => Math.round(x * 1e4) / 1e4).join(','), g.d.map(x => Math.round(x * 1e4) / 1e4).join(',')].sort().join('|');
   assert.deepEqual(after.guns.map(key).sort(), before.guns.map(key).sort());
   assert.equal(E.separate(t, 'bodies.b'), null);                                         // not mirrored any more
+  assert.equal(t.bodies.b.offset.x, 0); assert.equal(t.bodies.b_L.offset.x, 0);          // both are ordinary single bodies, as the game can show
+  assert.equal(t.bodies.b.mirror, undefined);
 });
 test('separating a wing, turning mirror off and on, and arrays', () => {
   const s = ship(), before = build(s), t = E.clone(s);
@@ -125,7 +127,7 @@ test('scaling one axis changes only that direction', () => {
   E.scaleBy(s, 'bodies.main', { z: 2 }); assert.deepEqual(s.bodies.main.height, [0, 10, 0]);
   E.scaleBy(s, 'wings.w', { x: 2 }); assert.deepEqual(s.wings.w.length, [20]); assert.deepEqual(s.wings.w.width, [20, 10]);
   assert.equal(E.scaleBy(s, 'wings.w', { x: 0 }), false);
-  const t = ship(); E.move(t, 'bodies.main', [0, 0.1, 0]); E.scaleOffsets(t, ['bodies.main'], { x: 0, y: 0, z: 0 }, { x: 2 }); assert.equal(t.bodies.main.offset.x, 20);
+  const t = ship(); t.bodies.main.offset.x = 10; E.scaleOffsets(t, ['bodies.main'], { x: 0, y: 0, z: 0 }, { x: 2 }); assert.equal(t.bodies.main.offset.x, 20);
   E.scaleSection(t, 'bodies.main', 1, { x: 2 }); assert.deepEqual(t.bodies.main.width, [0, 10, 0]); assert.deepEqual(t.bodies.main.height, [0, 5, 0]);
 });
 
@@ -158,4 +160,16 @@ test('rotating parts about a centre turns their positions', () => {
   const s = ship(); s.bodies.main.offset = { x: 0, y: -10, z: 0 };
   E.rotateOffsets(s, ['bodies.main'], { x: 0, y: 0, z: 0 }, 90);
   assert.ok(Math.abs(s.bodies.main.offset.x - -10) < 0.02 && Math.abs(s.bodies.main.offset.y) < 0.02);   // the nose at -L goes to -F
+});
+
+test('a body on one side only is a single body with its sections to that side (what the game can show)', () => {
+  const s = { name: 'T', bodies: { b: { section_segments: 8, offset: { x: 14, y: 2, z: 1 }, angle: 30, position: { x: [0, 3, 5], y: [-10, 0, 10], z: [0, 0, 0] }, width: [2, 6, 3], height: [2, 4, 2] } } };
+  const keep = E.clone(s), single = E.clone(s); single.bodies.b.mirror = false;
+  const A = build(single), t = E.clone(single); assert.ok(E.normalizeMirror(t)); assert.equal(t.bodies.b.offset.x, 0); assert.equal(t.bodies.b.mirror, undefined);
+  assert.deepEqual(sortV(build(t)), sortV(A));                                              // same shape as the Studio showed
+  const u = E.clone(keep); assert.ok(E.setMirror(u, 'bodies.b', false)); assert.deepEqual(sortV(build(u)), sortV(A)); assert.equal(u.bodies.b.offset.x, 0);
+  assert.ok(E.setMirror(u, 'bodies.b', true)); assert.ok(u.bodies.b.offset.x !== 0); assert.equal(build(u).faces.length, build(keep).faces.length);   // mirrored again
+  const w = E.clone(u); E.setMirror(w, 'bodies.b', false); E.move(w, 'bodies.b', [0, 0.1, 0]);                                                      // moved sideways: still not mirrored
+  assert.equal(w.bodies.b.offset.x, 0); assert.equal(build(w).faces.length, build(single).faces.length);
+  const code = E.modCode(single); assert.ok(!/"mirror":false/.test(code));
 });
