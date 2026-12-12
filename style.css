@@ -552,3 +552,5 @@ body.has-fab { padding-bottom: 96px; }
 .props .srow.ro b { font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 4px 6px; color: var(--text); font-weight: 600; }
 .props .srow .chg em { font-style: normal; font-size: 11px; }
 .props .chg .up { color: var(--ok); } .props .chg .dn { color: var(--bad); }
+.wrap > .aboutbox { max-width: none; }
+#modelCv.tool-alt { cursor: crosshair; }
