@@ -802,3 +802,12 @@ select option { background: #12151a; color: var(--text); }
 /* the button groups under the 3D view wrap on narrow screens instead of widening the page */
 .vgrp { flex-wrap: wrap; max-width: 100%; row-gap: 4px; }
 @media (max-width: 700px) { .vtool { gap: 10px 12px; } .vgrp > em { flex-basis: 100%; margin: 0 0 2px; } .vtool button { margin-left: 0; margin-right: -1px; } .vtool .menuwrap { margin-left: 0; margin-right: -1px; } .vtool .snapstep { margin-left: 0; } }
+
+/* touch: bigger targets for the small controls (the eye dots, the fold arrows, the footer links) */
+@media (pointer: coarse) {
+  .wsrow .eye { min-width: 32px; min-height: 32px; font-size: 16px; }
+  footer a { display: inline-flex; align-items: center; min-height: 32px; }
+  footer a.gh { min-width: 32px; justify-content: center; }
+  .wsrow .fold { min-width: 28px; min-height: 32px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; } }
