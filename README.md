@@ -15,6 +15,7 @@ every ship) and the [Starblast Sector Index](https://github.com/4330cfHelioChrom
 - **Fire**: the cannons shoot from the positions the code gives, at their own rate, speed and damage (bigger damage, bigger shot), as the real game
   draws them. The motion is illustrative.
 - **Ship color**: eight swatches and a slider; the color-based textures and the flames follow it. Remembered per browser.
+- **Editor features**: code is colored like in VS Code (keys, numbers, strings, keywords, comments). **Tab** indents (Shift+Tab outdents, also for several selected lines), **Enter** keeps the indentation and goes one level deeper after a `:`. **Autocomplete** suggests the ship keys that fit the place (Ctrl+Space opens the list; Up/Down, Tab or Enter accept, Esc closes). Press Esc, then Tab, to move the focus out of the box.
 - **Find and replace** (Ctrl+F in the code): matches are highlighted; Enter / Shift+Enter for the next / previous one, Replace, Replace all,
   match case. The model follows every replacement.
 - **Open code**: paste ship editor code (CoffeeScript, or JavaScript that sets `model`), a ship object (JSON) or a modding script. The page works
