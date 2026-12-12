@@ -64,7 +64,57 @@ const Workspace = (() => {
     sel = set; if (!keepSub) subSel = null; if (lastSub && !set.includes(lastSub.id)) lastSub = null; changed();
   }
   const toggle = id => setSel(sel.includes(id) ? sel.filter(x => x !== id) : [...sel, id]);
-  function changed() { renderTree(); renderProps(); viewer.redraw(); codeFocus(true); }
+  function changed() { if (edit) editSync(); renderTree(); renderProps(); viewer.redraw(); codeFocus(true); }
+
+  /* ---------- Edit mode (Tab): the sections and points of one part; the other parts turn see-through ---------- */
+  let edit = null;                                                           // { id, secs: [{sec, side}], pt: {sec, side, u} | null }
+  const sameSec = (a, b) => a.sec === b.sec && a.side === b.side;
+  function editSync() {                                                       // keep only what still exists; one ring selected = the usual single-section panel
+    const m = viewer.model();
+    if (!E.partOf(ship, edit.id) || sel.length !== 1 || sel[0] !== edit.id) { editOff(true); return; }
+    if (m) {
+      const has = s => m.sections.some(x => x.key === edit.id && x.sec === s.sec && x.side === s.side);
+      edit.secs = edit.secs.filter(has); if (edit.pt && !has(edit.pt)) edit.pt = null;
+    }
+    subSel = !edit.pt && edit.secs.length === 1 ? { id: edit.id, ...edit.secs[0] } : null; if (subSel) lastSub = { ...subSel };
+  }
+  function editOn() {
+    const id = active(); const m = viewer.model();
+    if (!id || !m || !m.sections.some(x => x.key === id)) { viewer.toast('Select a body, wing or ring first, then press Tab'); return; }
+    edit = { id, secs: [], pt: null }; sel = [id]; subSel = null; viewer.setGhost(id); $('editBtn').setAttribute('aria-pressed', 'true'); lastKey = ''; changed();
+    viewer.toast(`Edit mode: ${E.split(id)[1]}. Click a ring (Shift adds, Alt+click one point), G moves, S scales. Tab leaves.`);
+  }
+  function editOff(quiet) {
+    if (!edit) return; edit = null; subSel = null; viewer.setGhost(null); $('editBtn').setAttribute('aria-pressed', 'false'); lastKey = '';
+    if (!quiet) changed(); else viewer.redraw();
+  }
+  function editClick(d) {                                                    // a click in edit mode: the nearest point of the part is a ring (all its points), or with Alt one point
+    const m = viewer.model(); if (!m) return; const P = projected(m); let best = null, bd = 14;
+    for (const sc of m.sections) if (sc.key === edit.id) sc.v.forEach((vi, u) => { const q = P[vi]; if (q.w <= 0) return; const dd = Math.hypot(q.x - d.p.x, q.y - d.p.y); if (dd < bd) { bd = dd; best = { sec: sc.sec, side: sc.side, u }; } });
+    const add = d.shift || d.ctrl || multiOn;
+    if (!best) { if (!add) { edit.secs = []; edit.pt = null; changed(); } return; }
+    if (d.alt) { edit.secs = []; edit.pt = edit.pt && edit.pt.sec === best.sec && edit.pt.side === best.side && edit.pt.u === best.u ? null : best; if (edit.pt) viewer.toast(`Point ${best.u} of section ${best.sec}`); }
+    else {
+      edit.pt = null; const s = { sec: best.sec, side: best.side }, has = edit.secs.some(x => sameSec(x, s));
+      edit.secs = add ? (has ? edit.secs.filter(x => !sameSec(x, s)) : [...edit.secs, s]) : (has && edit.secs.length === 1 ? [] : [s]);
+    }
+    lastKey = ''; changed();
+  }
+  function drawEdit(g, m, P) {
+    const secs = m.sections.filter(x => x.key === edit.id); g.save(); g.lineJoin = 'round';
+    for (const sc of secs) {
+      const on = edit.secs.some(x => sameSec(x, sc)), q = sc.v.map(i => P[i]); if (q.some(a => a.w <= 0)) continue;
+      g.beginPath(); q.forEach((a, i) => (i ? g.lineTo(a.x, a.y) : g.moveTo(a.x, a.y))); if (q.length > 2) g.closePath();
+      if (on) { g.strokeStyle = 'rgba(8,10,14,.6)'; g.lineWidth = 5; g.stroke(); g.strokeStyle = '#ffd27a'; g.lineWidth = 2.2; } else { g.strokeStyle = 'rgba(190,205,235,.45)'; g.lineWidth = 1; }
+      g.stroke();
+      for (let u = 0; u < q.length; u++) {
+        const a = q[u], pt = edit.pt && edit.pt.sec === sc.sec && edit.pt.side === sc.side && edit.pt.u === u;
+        g.fillStyle = pt ? '#ff8a3d' : on ? '#ffd27a' : '#dfe8ff'; g.strokeStyle = 'rgba(8,10,14,.85)'; g.lineWidth = 1;
+        g.beginPath(); g.arc(a.x, a.y, pt ? 5.5 : on ? 4 : 2.6, 0, 7); g.fill(); g.stroke();
+      }
+    }
+    g.restore();
+  }
 
   /* ---------- the part list ---------- */
   const ICON = { body: '◆', wing: '◣', torus: '◯' };
@@ -457,11 +507,16 @@ const Workspace = (() => {
   let boxMemo = null;
   function selBox() {                                                          // the middle of the selected parts, in model coordinates (remembered for the same model and selection)
     const m = viewer.model(); if (!m || !sel.length) return null;
-    const mk = sel.join('|') + (subSel ? '#' + subSel.id + subSel.sec + subSel.side : '');
+    const mk = sel.join('|') + (edit ? '#E' + JSON.stringify([edit.secs, edit.pt]) : '') + (subSel ? '#' + subSel.id + subSel.sec + subSel.side : '');
     if (boxMemo && boxMemo.m === m && boxMemo.k === mk) return boxMemo.v;
     const v = selBox0(m); boxMemo = { m, k: mk, v }; return v;
   }
   function selBox0(m) {
+    if (edit && (edit.pt || edit.secs.length)) {
+      const vs = edit.pt ? [m.sections.find(x => x.key === edit.id && sameSec(x, edit.pt))].filter(Boolean).map(sc => [sc.v[edit.pt.u]])[0] || []
+        : m.sections.filter(x => x.key === edit.id && edit.secs.some(s => sameSec(s, x))).flatMap(x => x.v);
+      if (vs.length) { const c = [0, 0, 0]; for (const i of vs) for (let k = 0; k < 3; k++) c[k] += m.vertices[i][k] / vs.length; return c; }
+    }
     if (subSel) { const sc = secOf(m); if (sc) { const c = [0, 0, 0]; for (const i of sc.v) for (let k = 0; k < 3; k++) c[k] += m.vertices[i][k] / sc.v.length; return c; } }
     const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; let n = 0;
     for (const f of m.faces) if (sel.includes(f.key)) for (const i of f.i) { n++; for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], m.vertices[i][k]); hi[k] = Math.max(hi[k], m.vertices[i][k]); } }
@@ -695,8 +750,9 @@ const Workspace = (() => {
         g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.stroke(); g.restore(); g.fillStyle = '#ffffff'; for (const a of q) { g.beginPath(); g.arc(a.x, a.y, 3.5, 0, 7); g.fill(); }
       }
     }
+    if (edit) drawEdit(g, m, P);
     const sc = secOf(m);
-    if (sc) {
+    if (sc && !edit) {
       const q = sc.v.map(i => P[i]); g.beginPath(); q.forEach((a, i) => (i ? g.lineTo(a.x, a.y) : g.moveTo(a.x, a.y))); if (q.length > 2) g.closePath();
       g.strokeStyle = '#b9cdff'; g.lineWidth = 2.5; g.stroke(); g.fillStyle = '#b9cdff'; for (const a of q) { g.beginPath(); g.arc(a.x, a.y, 3, 0, 7); g.fill(); }
     }
@@ -740,10 +796,11 @@ const Workspace = (() => {
   const snapNow = () => snapOn !== !!(op && op.ctrl);                            // snapping on, or Ctrl held to switch it for a moment
   function startOp(type, axis, from) {
     if (!sel.length || op) return false;
-    if (type === 'rotate' && subSel) { api.status('A single section cannot be turned: leave it (Alt+click) to turn the whole part.'); return false; }
+    if (edit && edit.pt && type === 'scale') { api.status('One point cannot be scaled: select a ring (click it) to scale.'); return false; }
+    if (type === 'rotate' && (subSel || (edit && (edit.secs.length || edit.pt)))) { api.status('A single section cannot be turned: leave it (Alt+click) to turn the whole part.'); return false; }
     if (type === 'rotate' && !sel.some(i => kindOf(i) !== 'torus')) { api.status('Rings have no angle to turn.'); return false; }
     const c = selBox(); if (!c) return false;
-    op = { sub: subSel && { ...subSel }, type, axis, m0: from || mouse || { x: viewer.canvas.clientWidth / 2, y: viewer.canvas.clientHeight / 2 }, base: E.clone(ship), ids: E.withDescendants(ship, sel), sel: sel.slice(), c, num: '', value: 0, snap: false, drag: !!from };       // the children of a moved part move with it
+    op = { sub: subSel && { ...subSel }, secs: edit && !edit.pt && edit.secs.length ? edit.secs.map(s => ({ ...s })) : null, pt: edit && edit.pt ? { ...edit.pt } : null, eid: edit && edit.id, type, axis, m0: from || mouse || { x: viewer.canvas.clientWidth / 2, y: viewer.canvas.clientHeight / 2 }, base: E.clone(ship), ids: E.withDescendants(ship, sel), sel: sel.slice(), c, num: '', value: 0, snap: false, drag: !!from };       // the children of a moved part move with it
     op.last = op.m0; viewer.canvas.classList.add('tool-grab'); updateOp(op.m0); return true;
   }
   const label = () => ({ move: 'Move', rotate: 'Rotate', scale: 'Scale' })[op.type];
@@ -778,10 +835,11 @@ const Workspace = (() => {
       }
       // a mirrored part moved sideways would pull its two halves apart: such parts are separated first (see Separate), the halves move together
       const extra = [];
-      if (!op.sub && vec[1] !== 0) for (const id of op.ids) { const g2 = E.split(id)[0]; if (E.isMirrored(g2, E.partOf(next, id))) { const r = E.separate(next, id); if (r) extra.push(r[1]); } }
+      if (!op.sub && !op.secs && !op.pt && vec[1] !== 0) for (const id of op.ids) { const g2 = E.split(id)[0]; if (E.isMirrored(g2, E.partOf(next, id))) { const r = E.separate(next, id); if (r) extra.push(r[1]); } }
       op.extra = extra;
       if (extra.length) data += `   (${extra.length} mirrored part${extra.length > 1 ? 's' : ''} separated so they can move sideways)`;
-      if (op.sub) E.moveSection(next, op.sub.id, op.sub.sec, vec, op.sub.side); else for (const id of op.ids.concat(extra)) E.move(next, id, vec);
+      if (op.pt) E.movePoint(next, op.eid, op.pt.sec, op.pt.u, vec, op.pt.side); else if (op.secs) for (const s of op.secs) E.moveSection(next, op.eid, s.sec, vec, s.side);
+      else if (op.sub) E.moveSection(next, op.sub.id, op.sub.sec, vec, op.sub.side); else for (const id of op.ids.concat(extra)) E.move(next, id, vec);
       txt = data; op.value = vec;
     } else if (op.type === 'rotate') {
       let deg;
@@ -804,7 +862,8 @@ const Workspace = (() => {
       }
       f = Math.max(.01, Math.round(f * 1000) / 1000);
       const F = op.axis ? { x: 1, y: 1, z: 1, [op.axis]: f } : op.plane ? { x: f, y: f, z: f, [op.plane]: 1 } : f;   // X / Y / Z: only that direction grows; Shift+X / Y / Z: all but that one
-      if (op.sub) E.scaleSection(next, op.sub.id, op.sub.sec, F);
+      if (op.secs) for (const s of op.secs) E.scaleSection(next, op.eid, s.sec, F);
+      else if (op.sub) E.scaleSection(next, op.sub.id, op.sub.sec, F);
       else {
         for (const id of op.ids) E.scaleBy(next, id, F);
         if (op.ids.length > 1) { const sc2 = 0.01 * (Number(ship.scale) || 1); E.scaleOffsets(next, op.ids, { x: op.c[1] / sc2, y: op.c[0] / sc2, z: op.c[2] / sc2 }, F); }   // several parts: the gaps between them scale too
@@ -860,6 +919,7 @@ const Workspace = (() => {
       if (!downAt || e.button !== 0) return; const d = downAt; downAt = null;
       if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 4 || performance.now() - d.t > 600) return;      // it was a drag: the view turned
       if (cut) { mouse = d.p; updateCutHover(); confirmCut(); return; }
+      if (edit) { editClick(d); return; }
       if (d.alt || secOn) { pickSection(d.p); return; }
       const id = pick(d.p.x, d.p.y);
       if (!id) { if (!d.shift && !d.ctrl) setSel([]); return; }
@@ -905,6 +965,7 @@ const Workspace = (() => {
       if (st) { e.preventDefault(); viewer.orbit(st[0], st[1]); return; } }
     if (mod && low === 'z') { e.preventDefault(); undo(e.shiftKey); return; }
     if (mod && low === 'y') { e.preventDefault(); undo(true); return; }
+    if (mod && low === 'a' && edit) { e.preventDefault(); const m = viewer.model(); edit.pt = null; edit.secs = m.sections.filter(x => x.key === edit.id).map(x => ({ sec: x.sec, side: x.side })); changed(); return; }
     if (mod && low === 'a') { e.preventDefault(); setSel(ids().filter(i => !hidden.has(i))); return; }
     if (mod && low === 'i') { e.preventDefault(); setSel(ids().filter(i => !sel.includes(i) && !hidden.has(i))); return; }
     if (mod && low === 'r') { e.preventDefault(); cutOn(!cut); return; }
@@ -925,12 +986,14 @@ const Workspace = (() => {
       snapStep = opts[j]; $('snapStep').value = String(snapStep); try { localStorage.setItem('ship-studio:snapstep', String(snapStep)); } catch (er) {} viewer.redraw();
       viewer.toast(`Snap step ${snapStep}${snapOn ? '' : ' (Snap is off: Shift+Tab turns it on)'}`); return;
     }
+    if (k === 'Tab' && !e.shiftKey) { e.preventDefault(); edit ? editOff() : editOn(); return; }
     if (k === 'Tab' && e.shiftKey) { e.preventDefault(); toggleSnap(); return; }
     if (low === 'p' && !e.shiftKey) { if (sel.length) { e.preventDefault(); separateSel(); } return; }
     if (e.shiftKey && low === 'h') { e.preventDefault(); isolate(); return; }
     if (e.shiftKey && low === 'd') { e.preventDefault(); duplicate(); return; }
     const map = { g: 'move', r: 'rotate', s: 'scale' };
     if (map[low] && !e.shiftKey) { if (startOp(map[low], null)) e.preventDefault(); return; }
+    if (low === 'a' && !e.shiftKey && edit) { e.preventDefault(); const m = viewer.model(); edit.pt = null; edit.secs = m.sections.filter(x => x.key === edit.id).map(x => ({ sec: x.sec, side: x.side })); changed(); return; }
     if (low === 'a' && !e.shiftKey) { e.preventDefault(); setSel(ids().filter(i => !hidden.has(i))); return; }
     if (low === 'x' || k === 'Delete') { if (sel.length) { e.preventDefault(); del(); } return; }
     if (low === 'h' && !e.shiftKey) { if (sel.length) { e.preventDefault(); toggleHide(sel.slice()); } return; }
@@ -938,6 +1001,7 @@ const Workspace = (() => {
     if (low === 'f' && !e.shiftKey) { const fb = $('fireBtn'); if (!fb.disabled) fb.click(); e.preventDefault(); return; }
     if (/^Digit[1-4]$/.test(e.code) && !e.shiftKey) setTool(['select', 'move', 'rotate', 'scale'][+e.code.slice(5) - 1]);
     else if (low === 'q') setTool('select'); else if (low === 'w') setTool('move'); else if (low === 'e') setTool('rotate'); else if (low === 't') setTool('scale');
+    else if (k === 'Escape' && edit) { if (edit.secs.length || edit.pt) { edit.secs = []; edit.pt = null; changed(); } else editOff(); }
     else if (k === 'Escape') { if (subSel) { subSel = null; lastKey = ''; changed(); } else if (sel.length) setSel([]); }
     else if (e.code === 'NumpadDecimal' || k === '.') frameSel(); else if (k === 'Home') viewer.resetCamera();
     ;
@@ -1069,6 +1133,7 @@ const Workspace = (() => {
       upg = b.dataset.u; document.querySelectorAll('#upgSeg [data-u]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); rebuild();
     });
     $('xrayBtn').onclick = () => setXray(!xrayOn);
+    $('editBtn').onclick = () => (edit ? editOff() : editOn());
     $('multiBtn').onclick = () => { multiOn = !multiOn; $('multiBtn').setAttribute('aria-pressed', String(multiOn)); };
     $('secBtn').onclick = () => { secOn = !secOn; $('secBtn').setAttribute('aria-pressed', String(secOn)); viewer.toast(secOn ? 'Tap a part to pick one section of it' : 'Whole parts again'); };
     try { const m = localStorage.getItem('ship-studio:hl'); if (m === 'full' || m === 'edges' || m === 'off') hlMode = m; } catch (e) {}
