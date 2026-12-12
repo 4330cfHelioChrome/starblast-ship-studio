@@ -38,6 +38,7 @@
       <h2 class="shiptitle">Workspace</h2>
       <div class="wsbar">
         <button type="button" data-add="body" title="Add a body">+ Body</button><button type="button" data-add="wing" title="Add a wing">+ Wing</button><button type="button" data-add="torus" title="Add a ring">+ Ring</button>
+        <button type="button" id="isoBtn" title="Hide everything but the selection (Shift+H)">Isolate</button><button type="button" id="showAllWs" title="Show every part again (Alt+H)">Show all</button>
         <button type="button" id="wsDup" title="Duplicate (Shift+D)">Copy</button><button type="button" id="wsDel" title="Delete (X)">Delete</button>
       </div>
       <input id="wsFilter" type="search" class="wsfilter" placeholder="Filter parts" aria-label="Filter parts" autocomplete="off">
@@ -52,7 +53,7 @@
       </div>
       <div class="cvwrap"><canvas id="modelCv" aria-label="3D preview of the ship; click a part to select it, drag to rotate, scroll or pinch to zoom" tabindex="0"></canvas><canvas id="selCv" aria-hidden="true"></canvas><div id="opLine" class="opline" role="status" hidden></div><p id="modelEmpty" class="cvempty" hidden>No 3D data in this code</p></div>
       <div class="vbar"><span class="dim">Drag: rotate · Shift+drag / right drag: move camera · wheel: zoom · Ctrl+wheel: zoom speed</span>
-        <span class="vbtns"><button type="button" id="invRot" aria-pressed="false" title="Swap the direction of up / down dragging (left / right stays)">Invert up/down</button><button type="button" data-view="top">Top</button><button type="button" data-view="side">Side</button><button type="button" data-view="front">Front</button><button type="button" data-view="iso">3D</button></span></div>
+        <span class="vbtns"><button type="button" id="xrayBtn" aria-pressed="false" title="See through the hull (Alt+Z)">X-ray</button><span class="menuwrap"><button type="button" id="showBtn" aria-haspopup="true" aria-expanded="false" title="Hide kinds of parts, or the booster flames, for a moment">Show ▾</button><div id="showMenu" class="menu showmenu" hidden><label><input type="checkbox" data-show="bodies" checked> Bodies</label><label><input type="checkbox" data-show="wings" checked> Wings</label><label><input type="checkbox" data-show="tori" checked> Rings</label><label><input type="checkbox" data-show="flames" checked> Booster flames</label><button type="button" id="showAll">Show everything</button></div></span><button type="button" id="invRot" aria-pressed="false" title="Swap the direction of up / down dragging (left / right stays)">Invert up/down</button><button type="button" data-view="top">Top</button><button type="button" data-view="side">Side</button><button type="button" data-view="front">Front</button><button type="button" data-view="iso">3D</button></span></div>
       <p class="dim gunnote" id="gunInfo" hidden></p>
       <div class="huebox" role="group" aria-labelledby="hueLbl">
         <span class="huelbl" id="hueLbl">Ship color</span>
@@ -193,7 +194,7 @@ const viewer = (() => {
   const cv = $('modelCv');
   const gl = cv.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: false });
   const ctx = gl ? null : cv.getContext('2d');
-  let reach = 0, model = null, pan = [0, 0], zk = 1, flip = 1, yaw = 0, pitch = 0.9, zoom = 1, drag = null, radius = 1, mid = [0, 0, 0], buf = null;
+  let reach = 0, model = null, pan = [0, 0], zk = 1, flip = 1, xray = false, yaw = 0, pitch = 0.9, zoom = 1, drag = null, radius = 1, mid = [0, 0, 0], buf = null;
   let hue = 190;                                           // the "ship color": what the color-based textures follow
   let ACCENT = [88, 178, 196];                             // the same color as plain RGB, for the 2D fallback
   const mix = (a, b, t) => a.map((x, i) => Math.round(x * (1 - t) + b[i] * t));
@@ -303,14 +304,14 @@ const viewer = (() => {
       uniform mat3 uRot; uniform vec2 uScale; uniform vec2 uPan; uniform float uDepth; varying vec3 vNor; varying vec2 vUv; varying vec3 vTile;
       void main() { vec3 p = uRot * aPos; vNor = uRot * aNor; vUv = aUv; vTile = aTile;
         gl_Position = vec4(p.x * uScale.x + uPan.x, p.y * uScale.y + uPan.y, -p.z * uDepth, 1.0); }`,
-      `precision mediump float; varying vec3 vNor; varying vec2 vUv; varying vec3 vTile; uniform vec3 uLight; uniform sampler2D uTex; uniform vec3 uShip;
+      `precision mediump float; varying vec3 vNor; varying vec2 vUv; varying vec3 vTile; uniform vec3 uLight; uniform sampler2D uTex; uniform vec3 uShip; uniform float uAlpha;
       void main() {
         vec2 local = vec2(fract(vUv.x), clamp(vUv.y, 0.0, 1.0));
         local = clamp(local, vec2(0.004, 0.008), vec2(0.996, 0.992));
         vec3 col = texture2D(uTex, (vTile.xy + local) / 8.0).rgb;
         if (vTile.z > 0.5) { float base = min(col.g, col.b); col = vec3(base) + uShip * max(col.r - base, 0.0); }   // red parts take the ship color
         float lit = abs(dot(normalize(vNor), uLight));
-        gl_FragColor = vec4(col * (0.35 + 0.65 * lit), 1.0); }`);
+        gl_FragColor = vec4(col * (0.35 + 0.65 * lit), uAlpha); }`);
     fprog = compile(`attribute vec3 aPos; attribute vec2 aUv; uniform mat3 uRot; uniform vec2 uScale; uniform vec2 uPan; uniform float uDepth; varying vec2 vUv;
       void main() { vec3 p = uRot * aPos; vUv = aUv; gl_Position = vec4(p.x * uScale.x + uPan.x, p.y * uScale.y + uPan.y, -p.z * uDepth, 1.0); }`,
       `precision mediump float; varying vec2 vUv; uniform vec3 uFlame; uniform vec2 uFlick;
@@ -403,7 +404,10 @@ const viewer = (() => {
     for (const [name, b, n] of [['aPos', buf.pos, 3], ['aNor', buf.nor, 3], ['aUv', buf.uv, 2], ['aTile', buf.tile, 3]]) {
       const loc = gl.getAttribLocation(prog, name); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 0, 0);
     }
+    gl.uniform1f(gl.getUniformLocation(prog, 'uAlpha'), xray ? .3 : 1);
+    if (xray) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); }          // X-ray: see through the hull
     gl.drawArrays(gl.TRIANGLES, 0, buf.n);
+    if (xray) { gl.depthMask(true); gl.disable(gl.BLEND); }
     for (const name of ['aPos', 'aNor', 'aUv', 'aTile']) gl.disableVertexAttribArray(gl.getAttribLocation(prog, name));
     if (buf.flame) {                                         // booster flames: added light, hidden behind the hull but not hiding anything
       gl.useProgram(fprog);
@@ -628,7 +632,7 @@ const viewer = (() => {
     cv.toBlob(b => { bgA = 1; redraw(); done(b); }, 'image/png');
   };
   return { show(m, keep = false) { load(m); if (keep) redraw(); else { zoom = 1; pan = [0, 0]; view('iso'); } }, view, redraw, fire, isFiring: () => firing, webgl: !!gl,
-    toScreen, snapshot, canvas: cv, toast, panTo: (x, y) => { pan = [x, y]; redraw(); }, getPan: () => pan.slice(), resetCamera: () => { pan = [0, 0]; zoom = 1; redraw(); }, atlas: () => atlasCv, model: () => model, setHook: h => { hook = h; }, setAfterDraw: f => { afterDraw = f; }, scale: () => Math.min(cv.clientWidth, cv.clientHeight) * .5 / radius * zoom };   // keep: an edit of the code keeps the angle, the zoom and Fire
+    toScreen, snapshot, canvas: cv, setXray: on => { xray = on; redraw(); }, isXray: () => xray, toast, panTo: (x, y) => { pan = [x, y]; redraw(); }, getPan: () => pan.slice(), resetCamera: () => { pan = [0, 0]; zoom = 1; redraw(); }, atlas: () => atlasCv, model: () => model, setHook: h => { hook = h; }, setAfterDraw: f => { afterDraw = f; }, scale: () => Math.min(cv.clientWidth, cv.clientHeight) * .5 / radius * zoom };   // keep: an edit of the code keeps the angle, the zoom and Fire
 })();
 
 document.querySelectorAll('.vbtns button[data-view]').forEach(b => b.onclick = () => viewer.view(b.dataset.view));
