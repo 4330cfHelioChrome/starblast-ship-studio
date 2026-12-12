@@ -735,3 +735,6 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .dockzone { position: fixed; z-index: 70; pointer-events: none; background: rgba(120, 160, 255, .22); border: 2px solid rgba(160, 190, 255, .8); border-radius: 2px; }
 .dockzone[hidden] { display: none; }
 .props .fld select { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line2); padding: 6px 8px; font: inherit; font-size: 13px; }
+.props .attack { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .props .attack .seg { margin-left: 0; } .props .attack .seg button { padding: 5px 12px; }
+.props .srow > input[data-k] { grid-column: 2; }
+.props .attackrow { display: flex; align-items: center; gap: 12px; padding: 12px 12px 4px; } .props .attackrow .albl { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); } .props .attackrow .seg { margin-left: 0; }
