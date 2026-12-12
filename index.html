@@ -859,13 +859,13 @@ $('codeText').addEventListener('input', () => { clearTimeout(applyTimer); $('cod
 function setCode(text, keep) { $('codeText').value = text; save(); return applyCode(keep); }
 $('codeCopy').onclick = async () => {
   const b = $('codeCopy'), old = b.textContent;
-  try { await navigator.clipboard.writeText($('codeText').value); b.textContent = 'Copied'; }
-  catch (e) { $('codeText').select(); document.execCommand('copy'); b.textContent = 'Copied'; }
+  try { await navigator.clipboard.writeText($('codeText').value); b.textContent = 'Copied'; markSaved(); }
+  catch (e) { $('codeText').select(); document.execCommand('copy'); b.textContent = 'Copied'; markSaved(); }
   setTimeout(() => { b.textContent = old; }, 1400);
 };
 $('codeDownload').onclick = () => {
   const name = ($('codeTitle').textContent || 'ship').replace(/[^\w.-]+/g, '_') || 'ship', a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([$('codeText').value], { type: 'text/plain' })); a.download = name + '.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  a.href = URL.createObjectURL(new Blob([$('codeText').value], { type: 'text/plain' })); a.download = name + '.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); markSaved();
 };
 $('newBtn').onclick = async () => { if (!confirmReplace('Start again from the Fly? Your current code will be lost.')) return; const c = await startCode(); setCode(c, false); clean = c; };
 
@@ -908,6 +908,9 @@ const PMGL_FILE = { vanilla: 'vanilla.js', mcst: 'mcst.js', nautic: 'nauticserie
   escalation: 'escalation.js', rumble: 'rumble.js', megarumble: 'mega_rumble.js', strawberry: 'strawberry.js', prototypes: 'prototypes.js' };
 const squash = n => String(n).toLowerCase().replace(/[^a-z0-9]/g, '');
 let clean = '';                                                           // the code as last loaded or started: only code that differs is worth a warning
+const markSaved = () => { clean = $('codeText').value; };                 // the code as it was when it was last saved, copied or exported
+// leaving or reloading the page with changes that were not saved / copied / exported asks first
+window.addEventListener('beforeunload', e => { if ($('codeText').value !== clean) { e.preventDefault(); e.returnValue = ''; return ''; } });
 const confirmReplace = msg => $('codeText').value === clean || $('codeText').value.trim() === '' || confirm(msg);
 const scriptCache = {};
 async function scriptMap(url) {                                           // a script's ships by name
@@ -990,7 +993,7 @@ async function shipToCode(ship) {                       // the editor's CoffeeSc
   await Promise.all([loadScript('vendor/json5.min.js'), loadScript('vendor/js2coffee.js')]);
   return ShipParse.compactCoffee('return ' + js2coffee.build('model=' + JSON5.stringify(ship)).code);
 }
-Workspace.init({ viewer, getCode: () => $('codeText').value, setCode, toCode: shipToCode, status: t => { $('codeStatus').textContent = t; } });
+Workspace.init({ markSaved, viewer, getCode: () => $('codeText').value, setCode, toCode: shipToCode, status: t => { $('codeStatus').textContent = t; } });
 pane('model');
 (async () => { if (!first) first = await startCode(); clean = first; $('codeText').value = first; applyCode(false); })();
 </script></body></html>
