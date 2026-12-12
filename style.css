@@ -710,3 +710,17 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .ctxmenu button:hover:not(:disabled), .ctxmenu button:focus-visible { background: var(--line2); }
 .ctxmenu button:disabled { opacity: .4; cursor: default; }
 .ctxmenu kbd { color: var(--dim); font-size: 11px; }
+
+/* floating windows */
+.fu { position: relative; }
+.fu .fhead, .fu .fbtn { display: none; }
+@media (min-width: 1000px) { .fu:not(.fl) .fbtn { display: block; position: absolute; right: 2px; top: -2px; z-index: 5; width: 24px; height: 24px; padding: 0; background: none; border: 1px solid transparent; color: var(--dim); cursor: pointer; font-size: 14px; line-height: 1; } .fu:not(.fl) .fbtn:hover { color: var(--text); border-color: var(--line2); } }
+.fu.fl { position: fixed !important; display: flex !important; flex-direction: column; z-index: 40; background: var(--bg); border: 1px solid var(--line2); box-shadow: 0 12px 36px rgba(0,0,0,.6); padding: 0 10px 10px; resize: both; overflow: hidden; min-width: 260px; min-height: 160px; max-width: 98vw; max-height: 98vh; margin: 0 !important; }
+.fu.fl > .fhead { display: flex; align-items: center; gap: 8px; margin: 0 -10px 8px; padding: 6px 10px; background: var(--line2); cursor: move; user-select: none; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); touch-action: none; }
+.fu.fl > .fhead button { margin-left: auto; background: none; border: 1px solid var(--line2); color: var(--text); font: inherit; font-size: 11px; padding: 2px 8px; cursor: pointer; }
+.fu.fl .cvwrap { flex: 1 1 auto; min-height: 0; } .fu.fl #modelCv { height: 100% !important; min-height: 0; display: block; }
+.fu.fl .wstree, .fu.fl .props { flex: 1 1 auto; max-height: none; min-height: 0; }
+.fu.fl .codewrap { flex: 1 1 auto; min-height: 0; } .fu.fl .dpane { flex: 1 1 auto; height: auto !important; min-height: 0; }
+.fu.fl .shiptitle { margin-top: 0; }
+.studio.hasfloat .split { display: none; } .studio.allfloat { min-height: 40px; }
+@media (max-width: 999px) { .fu.fl { position: static !important; } }
