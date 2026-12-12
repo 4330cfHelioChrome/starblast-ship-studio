@@ -66,6 +66,8 @@ every ship) and the [Starblast Sector Index](https://github.com/4330cfHelioChrom
 - **The selected part in the code**: the code box draws an outline around the lines of the selected parts (and scrolls to them when you pick a part).
 - **A new ship keeps your camera**: loading another ship (Find ship, New ship, Open code) fits it in the view but keeps your angle, zoom, position and perspective / orthographic mode.
 - **More Blender keys**: Shift+A add menu, Shift during G / R / S for fine control (a tenth), Shift+G select same kind, { / } add parent / children, Numpad / local view, Z X-ray, Shift+F / Shift+E grid / axes, Shift+C reset camera, Ctrl+O open, Ctrl+E export. In Edit mode: X delete rings, Shift+D copy rings, Numpad + / - select more / fewer rings.
+- **Ramming ships**: Basics → Attack → Ramming shows a Ram impact row and Check stops asking for a cannon. **F** fills an open end, **M** merges rings at their middle (Edit mode).
+- **Speed**: the 3D view draws with fewer pixels when pictures come slowly (and sharpens again), the flame animation runs at 30 pictures a second, and the selection outline is cached and skipped while a big ship is being turned.
 - **More editing**: proportional editing (O), mirror editing, bevel (Ctrl+B) in Edit mode; pivot and snap-to-points in Options; Align / Distribute; a Check button for likely problems; reference images are kept in the browser.
 - **Textures out**: Export → Texture map (PNG) and 3D model with textures (OBJ + MTL + PNG, UVs point into the 8 × 8 sheet; tinted tiles are saved in the current ship color); OBJ and FBX now carry those UVs.
 - **Guide with pictures** (guide-img/).
