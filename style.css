@@ -730,3 +730,8 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .chkpanel .chk { display: block; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--line2); color: var(--text); padding: 8px 2px; cursor: pointer; font: inherit; line-height: 1.4; }
 .chkpanel .chk:hover { background: var(--line2); } .chkpanel .chk b { margin-right: 6px; } .chkpanel .chk.error b { color: #ff7b72; } .chkpanel .chk.warn b { color: #e3b341; }
 #checkBtn[data-state="error"] { color: #ff7b72; } #checkBtn[data-state="warn"] { color: #e3b341; } #checkBtn[data-state="ok"] { color: #6fcf6f; }
+.menu.up { top: auto; bottom: calc(100% + 4px); } .menu.right { left: auto; right: 0; }
+.ctxmenu { padding: 2px 0; font-size: 12px; min-width: 200px; } .ctxmenu button { padding: 2.5px 12px; line-height: 1.25; } .ctxmenu hr { margin: 2px 0; } .ctxmenu .ctxhead { padding: 3px 12px 4px; margin-bottom: 2px; }
+.dockzone { position: fixed; z-index: 70; pointer-events: none; background: rgba(120, 160, 255, .22); border: 2px solid rgba(160, 190, 255, .8); border-radius: 2px; }
+.dockzone[hidden] { display: none; }
+.props .fld select { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line2); padding: 6px 8px; font: inherit; font-size: 13px; }
