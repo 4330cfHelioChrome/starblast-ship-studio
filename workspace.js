@@ -308,11 +308,11 @@ const Workspace = (() => {
     if (n - list.length < 2) { viewer.toast('A part needs at least two sections'); return; }
     const id = edit.id; edit.secs = []; mutate(s => { let ok = false; for (const i of list) ok = E.removeSection(s, id, i) || ok; return ok ? undefined : false; }, [id]);
   }
-  function editDup() {                                                        // Shift+D: copy the selected rings (they sit on the originals: G moves them)
+  function editDup(grab = true) {                                             // Shift+D: copy the selected rings and pick them up (G-like) at once
     const id = edit.id, list = [...new Set(edit.secs.map(s => s.sec))].sort((a, b) => a - b), side = edit.secs.length ? edit.secs[0].side : 1; if (!list.length) return;
     edit.secs = list.map((q, j) => ({ sec: q + j + 1, side }));
     mutate(s => { let ok = false; list.slice().reverse().forEach(q => { ok = E.dupSection(s, id, q) || ok; }); return ok ? undefined : false; }, [id]);
-    viewer.toast('Copied: the new rings are selected, press G');
+    if (grab) { if (!mouse) mouse = { x: viewer.rect().width / 2, y: viewer.rect().height / 2 }; if (startOp('move', null)) viewer.toast('Copied: move the new rings, click to place them (Esc keeps them where they were copied)'); }
   }
   function editSubdivide() {                                                  // W: a new ring in the middle of every gap between two selected neighbouring rings
     const id = edit.id, set = new Set(edit.secs.map(s => s.sec)), side = edit.secs.length ? edit.secs[0].side : 1, segs = [...set].filter(q => set.has(q + 1)).sort((a, b) => a - b);
@@ -343,7 +343,7 @@ const Workspace = (() => {
   }
   function editExtrude() {                                                    // E: copy the selected rings and carry them along the ship, like extruding the end face
     if (!edit.secs.length) { viewer.toast('Click a ring first (the end ring is the end face), then press E'); return; }
-    editDup(); if (edit.secs.length && startOp('move', 'y')) viewer.toast('Extrude: move with the mouse, click to confirm, Esc cancels');
+    editDup(false); if (edit.secs.length && startOp('move', 'y')) viewer.toast('Extrude: move with the mouse, click to confirm, Esc cancels');
   }
   function growRings(more) {                                                  // Ctrl is not needed: Numpad + / - select the next / previous rings, or fewer
     const n = ringCount(); if (!edit.secs.length) return; const side = edit.secs[0].side, cur = new Set(edit.secs.map(s => s.sec)); let nx;
@@ -607,9 +607,10 @@ const Workspace = (() => {
     mutate(s => {
       const map = {}, ren = {}, all = E.withDescendants(s, sel);                 // a copied group becomes a group of its own; the children are copied with their parent
       for (const id of all) { const g = (E.partOf(s, id) || {}).group; if (g && !map[g]) map[g] = E.freeGroup(s, g + '_copy'); }
-      for (const id of all) { const n = E.duplicate(s, id, true); ren[id] = n; out.push(n); const p = E.partOf(s, n); if (p && p.group) p.group = map[p.group]; }
+      for (const id of all) { const n = E.duplicate(s, id, false); ren[id] = n; out.push(n); const p = E.partOf(s, n); if (p && p.group) p.group = map[p.group]; }
       for (const id of all) { const p = E.partOf(s, ren[id]); if (p && p.parent && ren[p.parent]) p.parent = ren[p.parent]; }     // the copies follow the copy of their parent
     }, out);
+    if (out.length) { if (!mouse) mouse = { x: viewer.rect().width / 2, y: viewer.rect().height / 2 }; if (startOp('move', null)) viewer.toast('Copied: move the copy, click to place it (Esc keeps it where it was copied)'); }       // like Blender: the copy is picked up at once
   }
   function joinSel() {
     const keep = sel.slice(); let res = null;
@@ -1118,7 +1119,6 @@ const Workspace = (() => {
     paintRefs(w, h, d); drawRefs(g, false); drawRefSel(g);
     const m = viewer.model(); if (!m) return;
     const proj = viewer.projector(), P = projected(m);
-    const busy = viewer.busy() && m.faces.length > 2500;                              // the camera is being turned on a big ship: the costly parts wait until it stops
     if (altHeld) {                                                                    // Alt: every point of the model is shown (Alt+click picks a section)
       g.save(); g.fillStyle = 'rgba(8,10,14,.6)'; for (const p of P) if (p.w > 0) g.fillRect(p.x - 2.5, p.y - 2.5, 5, 5);
       g.fillStyle = '#e6eeff'; for (const p of P) if (p.w > 0) g.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); g.restore();
@@ -1136,13 +1136,13 @@ const Workspace = (() => {
         if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); }
       }
     };
-    if (xrayOn && !busy) {                                                                  // X-ray: thin edges of every face
+    if (xrayOn) {                                                                  // X-ray: thin edges of every face
       g.strokeStyle = 'rgba(200,210,230,.22)'; g.lineWidth = 1; g.beginPath();
       for (const f of m.faces) { const a = P[f.i[0]], b = P[f.i[1]], c = P[f.i[2]]; g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.lineTo(c.x, c.y); g.closePath(); }
       g.stroke();
     }
     if (hover && !sel.includes(hover)) paint([hover], 'rgba(255,255,255,.10)', 'rgba(255,255,255,.35)', 1);
-    if (sel.length && hlMode !== 'off' && !texPeek && !busy) {                                   // the selection: all edges (Full), only the outline (Edges, the default), or nothing (Off, or while a texture is being edited)
+    if (sel.length && hlMode !== 'off' && !texPeek) {                                   // the selection: all edges (Full), only the outline (Edges, the default), or nothing (Off, or while a texture is being edited)
       if (hlMode === 'full') { paint(sel, 'rgba(130,160,220,.20)', 'rgba(185,205,255,.6)', 1); if (active()) paint([active()], 'rgba(160,185,240,.12)', 'rgba(255,255,255,.95)', 1.2); }
       else {
         // the outline: edges at the border of the part and its silhouette (where the surface turns away from the viewer). Which edges there are only changes with
@@ -1161,7 +1161,7 @@ const Workspace = (() => {
         g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.stroke(); g.restore(); g.fillStyle = '#ffffff'; for (const a of q) { g.beginPath(); g.arc(a.x, a.y, 3.5, 0, 7); g.fill(); }
       }
     }
-    if (edit && !busy) drawEdit(g, m, P);
+    if (edit) drawEdit(g, m, P);
     drawWrapCursor(g, w, h);
     if (op && op.snapT) { const q = viewer.toScreen(op.snapT); g.save(); g.strokeStyle = '#ffd27a'; g.lineWidth = 2; g.beginPath(); g.arc(q.x, q.y, 9, 0, 7); g.stroke(); g.restore(); }
     drawBoxSel(g);
