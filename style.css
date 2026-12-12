@@ -621,3 +621,7 @@ body.resizing * { cursor: col-resize !important; }
 .showmenu .hlrow label { padding: 0; display: inline-flex; gap: 4px; color: var(--text); }
 .showmenu .hlrow label:hover { background: none; }
 .showmenu .hlrow small { width: 100%; font-size: 10px; }
+.shiftopt { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--text); margin: 0 0 6px; } .shiftopt input { flex: 1; min-width: 0; } .shiftopt output { min-width: 30px; color: var(--dim); }
+.wsrow.dropt { outline: 1px dashed var(--text); outline-offset: -2px; background: #1a2536; }
+.wsrow[draggable=true] { cursor: grab; }
+#modelCv.tool-cut { cursor: crosshair; }
