@@ -5,6 +5,7 @@
 <link rel="stylesheet" href="style.css"><script src="model.js"></script><script src="parse.js"></script><script src="textures.js"></script><script src="editor.js"></script><script src="ship-edit.js"></script><script src="workspace.js"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1><span class="mastr"><a class="sitelink" href="https://4330cfheliochrome.github.io/starblast-ship-index/" title="Browse and compare every ship: the Starblast Ship Index">Ship Index <span aria-hidden="true">↗</span></a><a class="sitelink" href="https://4330cfheliochrome.github.io/starblast-sector-index/" title="Which sectors are open right now: the Starblast Sector Index">Sector Index <span aria-hidden="true">↗</span></a></span></header>
+  <p class="tagline">Edit Starblast ship code in 3D. Click a part to select it, then move, turn and scale it like in Blender. Save the ship as ship editor code, or export a modding script, a picture or a 3D file. Everything stays in your browser. <a href="guide.html" target="_blank" rel="noopener">Read the guide</a>.</p>
   <div class="studiobar">
     <button type="button" class="dbtn" id="findShipBtn" title="Search the ships already in the game and load their code (Ctrl+K)">Find ship</button>
     <button type="button" class="dbtn ghost" id="openBtn" title="Open ship editor code or a modding script">Open code</button>
@@ -20,13 +21,19 @@
         <button type="button" role="menuitem" data-export="code">Ship editor code (.txt)</button>
       </div></span>
     <span class="grow"></span>
-    <button type="button" class="info" id="aboutBtn" aria-expanded="false" aria-controls="aboutBox" title="About this page" aria-label="About this page"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v4"/><circle cx="8" cy="4.7" r=".4" fill="currentColor"/></svg></button>
+    <button type="button" class="helpbtn" id="aboutBtn" aria-expanded="false" aria-controls="aboutBox" title="Quick help: the main controls at a glance"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v4"/><circle cx="8" cy="4.7" r=".4" fill="currentColor"/></svg><span>Help</span></button>
+    <a class="helpbtn" href="guide.html" target="_blank" rel="noopener" title="The full guide: every tool and shortcut">Guide ↗</a>
   </div>
   <div id="aboutBox" class="aboutbox" hidden>
-    <p><b>Edit the code, see the ship.</b> The model, the colors and the cannon fire update about a third of a second after you stop typing, and the camera stays where you put it. <b>Ctrl+F</b> finds and replaces in the code.</p>
-    <p><b>Workspace.</b> The list on the left shows every body, wing and ring. Click a part there or in the 3D view to select it (Shift+click adds, Ctrl+click toggles, Ctrl+A selects all, Alt+A none). Like Blender: <b>G</b> moves, <b>R</b> turns, <b>S</b> scales; press <b>X / Y / Z</b> to lock an axis, type a number, then Enter (or click) to apply and Esc to cancel; hold Ctrl to snap. The Move / Rotate / Scale tools (W / E / T) show handles you can drag. <b>Shift+D</b> copies, <b>X</b> deletes, <b>H</b> hides, <b>F2</b> renames, <b>Ctrl+Z</b> undoes. The Properties tab edits everything else: shape, texture, cannon, booster. Changes made here rewrite the code box (comments are not kept). <b>Export</b> saves modding code, a PNG, or an OBJ / FBX model.</p>
-    <p><b>Open code</b> takes ship editor code (CoffeeScript or JavaScript that sets <code>model</code>), a ship object (JSON) or a modding script (it lists the ships in it). Your work is saved in this browser only; nothing is uploaded.</p>
-    <p>The preview is approximate: the shape follows the ship editor, the textures are new drawings in the same style, and the cannon motion is illustrative. To use a ship in the game, copy or download the code and load it in the <a href="https://starblast.io/shipeditor/" target="_blank" rel="noopener">official ship editor</a>.</p>
+    <div class="aboutgrid">
+      <section><h4>Select</h4><p>Click a part in the 3D view or the Workspace. <kbd>Shift</kbd>+click adds, <kbd>Ctrl</kbd>+click toggles, <kbd>Ctrl+A</kbd> all, <kbd>Alt+A</kbd> none. <kbd>Alt</kbd>+click picks one section of a part.</p></section>
+      <section><h4>Move, turn, scale</h4><p><kbd>G</kbd> <kbd>R</kbd> <kbd>S</kbd> like Blender, or <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> for the Select / Move / Rotate / Scale tools with handles. <kbd>X</kbd> <kbd>Y</kbd> <kbd>Z</kbd> locks an axis, <kbd>Shift</kbd>+axis leaves one out, type a number, <kbd>Enter</kbd> applies, <kbd>Esc</kbd> cancels. <kbd>Shift+Tab</kbd> snaps, <kbd>[</kbd> <kbd>]</kbd> change the snap step.</p></section>
+      <section><h4>Camera</h4><p>Drag turns, <kbd>Shift</kbd>+drag or right drag moves, the wheel zooms (<kbd>Ctrl</kbd>+wheel sets the zoom speed). Click a ball of the compass or press the number pad (<kbd>1</kbd> front, <kbd>3</kbd> right, <kbd>7</kbd> top, <kbd>Ctrl</kbd> for the other side, <kbd>5</kbd> perspective on / off).</p></section>
+      <section><h4>Link parts</h4><p><b>Parent:</b> select the children, then the parent last, press <kbd>Ctrl+P</kbd> (or drag a part onto another in the Workspace). The children follow the parent. <kbd>Alt+P</kbd> frees them. <b>Group:</b> <kbd>Ctrl+G</kbd> binds parts so a click picks them all; <kbd>Ctrl+Shift+G</kbd> undoes it.</p></section>
+      <section><h4>Shape</h4><p><kbd>Ctrl+R</kbd> loop cut (wheel: more cuts, click: cut). <kbd>Shift+D</kbd> copy, <kbd>Alt+D</kbd> array, <kbd>P</kbd> separate a mirrored part, <kbd>H</kbd> hide, <kbd>Shift+H</kbd> isolate, <kbd>X</kbd> delete, <kbd>F2</kbd> rename, <kbd>Ctrl+Z</kbd> undo.</p></section>
+      <section><h4>Save</h4><p><b>Save</b> (<kbd>Ctrl+S</kbd>) downloads ship editor code for the editor's Load ship. <b>Export</b> makes modding code, PNG, OBJ or FBX. Your work is also kept in this browser; nothing is uploaded. The preview is approximate (the game's textures are not used).</p></section>
+    </div>
+    <p class="aboutfoot"><a href="guide.html" target="_blank" rel="noopener">Open the full guide ↗</a> · Code box: <kbd>Ctrl+F</kbd> finds and replaces, <kbd>Tab</kbd> indents, <kbd>Ctrl+Space</kbd> completes.</p>
   </div>
   <div class="dtabs studiotabs" role="tablist" aria-label="Preview or code">
     <button type="button" role="tab" aria-selected="false" data-pane="work">Workspace</button>
@@ -38,12 +45,22 @@
     <section id="paneWork" class="dpane" role="tabpanel" aria-label="Workspace" hidden>
       <h2 class="shiptitle">Workspace</h2>
       <div class="wsbar">
-        <button type="button" data-add="body" title="Add a body">+ Body</button><button type="button" data-add="wing" title="Add a wing">+ Wing</button><button type="button" data-add="torus" title="Add a ring">+ Ring</button>
-        <button type="button" id="isoBtn" title="Hide everything but the selection (Shift+H)">Isolate</button><button type="button" id="showAllWs" title="Show every part again (Alt+H)">Show all</button>
-        <button type="button" id="parWs" title="Make the selected parts children of the one picked last: they follow it when it moves (Ctrl+P)">Parent</button><button type="button" id="unparWs" title="Make the selected parts free again (Alt+P)">Unparent</button>
-        <button type="button" id="grpWs" title="Group the selected parts so they are picked and moved together (Ctrl+G)">Group</button><button type="button" id="ungrpWs" title="Take the selected parts out of their group (Ctrl+Shift+G)">Ungroup</button>
-        <button type="button" id="sepWs" title="Make a mirrored part and its mirror image two separate parts (P)">Separate</button><button type="button" id="arrWs" title="Repeat the selected parts (Alt+D)">Array</button>
-        <button type="button" id="wsDup" title="Duplicate (Shift+D)">Copy</button><button type="button" id="wsDel" title="Delete (X)">Delete</button>
+        <span class="menuwrap"><button type="button" class="mbtn" data-menu="addMenu" aria-haspopup="true" aria-expanded="false" title="Add a new part">+ Add ▾</button>
+          <div id="addMenu" class="menu wsmenu" hidden>
+            <button type="button" data-add="body" title="Add a body">Body</button><button type="button" data-add="wing" title="Add a wing">Wing</button><button type="button" data-add="torus" title="Add a ring">Ring</button></div></span>
+        <button type="button" id="wsDup" title="Duplicate the selection (Shift+D)">Copy</button><button type="button" id="wsDel" title="Delete the selection (X)">Delete</button>
+        <span class="menuwrap"><button type="button" class="mbtn" data-menu="linkMenu" aria-haspopup="true" aria-expanded="false" title="Bind parts together: parent / children and groups">Link ▾</button>
+          <div id="linkMenu" class="menu wsmenu" hidden>
+            <button type="button" id="parWs" title="Select the children, then the parent last: the children follow it">Parent <kbd>Ctrl+P</kbd></button>
+            <button type="button" id="unparWs" title="Make the selected parts free again">Unparent <kbd>Alt+P</kbd></button>
+            <button type="button" id="grpWs" title="A click on one of them then picks them all">Group <kbd>Ctrl+G</kbd></button>
+            <button type="button" id="ungrpWs" title="Take the selected parts out of their group">Ungroup <kbd>Ctrl+Shift+G</kbd></button></div></span>
+        <span class="menuwrap"><button type="button" class="mbtn" data-menu="moreMenu" aria-haspopup="true" aria-expanded="false" title="More tools for the selection">More ▾</button>
+          <div id="moreMenu" class="menu wsmenu" hidden>
+            <button type="button" id="sepWs" title="Make a mirrored part and its mirror image two separate parts">Separate mirror <kbd>P</kbd></button>
+            <button type="button" id="arrWs" title="Repeat the selected parts">Array… <kbd>Alt+D</kbd></button>
+            <button type="button" id="isoBtn" title="Hide everything but the selection">Isolate <kbd>Shift+H</kbd></button>
+            <button type="button" id="showAllWs" title="Show every part again">Show all <kbd>Alt+H</kbd></button></div></span>
       </div>
       <input id="wsFilter" type="search" class="wsfilter" placeholder="Filter parts" aria-label="Filter parts" autocomplete="off">
       <div id="wsTree" class="wstree" role="tree" aria-label="All parts of the ship" tabindex="0"></div>
@@ -204,7 +221,7 @@ const viewer = (() => {
   const cv = $('modelCv');
   const gl = cv.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: false });
   const ctx = gl ? null : cv.getContext('2d');
-  let reach = 0, model = null, pan = [0, 0], zk = 1, flip = 1, xray = false, ortho = false, fov = 35, yaw = 0, pitch = 0.9, zoom = 1, drag = null, radius = 1, mid = [0, 0, 0], buf = null;
+  let reach = 0, model = null, pan = [0, 0], zk = 1, flip = 1, xray = false, ortho = false, axisView = null, fov = 35, yaw = 0, pitch = 0.9, zoom = 1, drag = null, radius = 1, mid = [0, 0, 0], buf = null;
   let hue = 190;                                           // the "ship color": what the color-based textures follow
   let ACCENT = [88, 178, 196];                             // the same color as plain RGB, for the 2D fallback
   const mix = (a, b, t) => a.map((x, i) => Math.round(x * (1 - t) + b[i] * t));
@@ -589,7 +606,7 @@ const viewer = (() => {
     if (ptrs.size >= 2) { const g = gap(), m2 = mid2(); zoom = Math.max(.2, Math.min(30, zoom * g / pinch)); pinch = g; pan = [pan[0] + m2.x - before.x, pan[1] + m2.y - before.y]; redraw(); return; }
     if (!drag) return;
     if (panning) { pan = [pan[0] + e.clientX - drag.x, pan[1] + e.clientY - drag.y]; drag = { x: e.clientX, y: e.clientY }; redraw(); return; }
-    yaw += (e.clientX - drag.x) * 0.01; pitch = Math.max(0, Math.min(Math.PI, pitch + (e.clientY - drag.y) * 0.01 * flip)); ortho = false;       // turning the camera by hand: perspective again
+    yaw += (e.clientX - drag.x) * 0.01; pitch = Math.max(0, Math.min(Math.PI, pitch + (e.clientY - drag.y) * 0.01 * flip)); ortho = false; axisView = null;       // turning the camera by hand: perspective again
     drag = { x: e.clientX, y: e.clientY }; redraw();
   });
   const end = e => {
@@ -646,13 +663,13 @@ const viewer = (() => {
   // The six axis views: the axis points at the viewer. A view along an axis is orthographic (flat); turning the camera by hand brings perspective back.
   const AXVIEW = { '+z': [0, 0], '-z': [0, Math.PI], '+x': [-Math.PI / 2, Math.PI / 2], '-x': [Math.PI / 2, Math.PI / 2], '+y': [0, Math.PI / 2], '-y': [Math.PI, Math.PI / 2] };
   const VIEWNAME = { '+z': 'Top (+Z)', '-z': 'Bottom (-Z)', '+x': 'Right (+X)', '-x': 'Left (-X)', '+y': 'Rear (+Y)', '-y': 'Front (-Y)' };
-  function viewAxis(k) { const v = AXVIEW[k]; yaw = v[0]; pitch = v[1]; ortho = true; redraw(); toast(`${VIEWNAME[k]} · orthographic (turn the camera for perspective, Numpad 5 switches)`); }
+  function viewAxis(k) { const v = AXVIEW[k]; yaw = v[0]; pitch = v[1]; ortho = true; axisView = k; redraw(); toast(`${VIEWNAME[k]} · orthographic (turn the camera for perspective, Numpad 5 switches)`); }
   function view(name) {
     const m = { top: '+z', bottom: '-z', side: '-x', front: '-y' }[name];
     if (m) { viewAxis(m); return; }
-    yaw = -0.5; pitch = 0.9; ortho = false; redraw();
+    yaw = -0.5; pitch = 0.9; ortho = false; axisView = null; redraw();
   }
-  const setOrtho = on => { ortho = on; redraw(); toast(on ? 'Orthographic' : 'Perspective'); };
+  const setOrtho = on => { ortho = on; if (!on) axisView = null; redraw(); toast(on ? 'Orthographic' : 'Perspective'); };
   window.addEventListener('resize', () => { if (dlg.open) redraw(); });
   // the color control: slider, quick swatches and a readout, kept in step; the last color is remembered
   const setHue = (h, save = true) => {
@@ -686,7 +703,7 @@ const viewer = (() => {
     cv.toBlob(b => { bgA = 1; redraw(); done(b); }, 'image/png');
   };
   return { show(m, keep = false) { load(m, keep); if (keep) redraw(); else { zoom = 1; pan = [0, 0]; view('iso'); } }, view, redraw, fire, isFiring: () => firing, webgl: !!gl,
-    toScreen, projector, setFov, getFov: () => fov, viewAxis, setOrtho, isOrtho: () => ortho, orbit: (dy, dp) => { yaw += dy; pitch = Math.max(0, Math.min(Math.PI, pitch + dp)); ortho = false; redraw(); }, snapshot, canvas: cv, setXray: on => { xray = on; redraw(); }, isXray: () => xray, toast, panTo: (x, y) => { pan = [x, y]; redraw(); }, getPan: () => pan.slice(), resetCamera: () => { pan = [0, 0]; zoom = 1; if (model) { const keepM = model; load(keepM, false); } redraw(); }, atlas: () => atlasCv, model: () => model, setHook: h => { hook = h; }, setAfterDraw: f => { afterDraw = f; }, scale: () => Math.min(cv.clientWidth, cv.clientHeight) * .5 / radius * zoom };   // keep: an edit of the code keeps the angle, the zoom and Fire
+    toScreen, projector, setFov, getFov: () => fov, viewAxis, setOrtho, isOrtho: () => ortho, orbit: (dy, dp) => { yaw += dy; pitch = Math.max(0, Math.min(Math.PI, pitch + dp)); ortho = false; axisView = null; redraw(); }, axisView: () => (ortho ? axisView : null), snapshot, canvas: cv, setXray: on => { xray = on; redraw(); }, isXray: () => xray, toast, panTo: (x, y) => { pan = [x, y]; redraw(); }, getPan: () => pan.slice(), resetCamera: () => { pan = [0, 0]; zoom = 1; if (model) { const keepM = model; load(keepM, false); } redraw(); }, atlas: () => atlasCv, model: () => model, setHook: h => { hook = h; }, setAfterDraw: f => { afterDraw = f; }, scale: () => Math.min(cv.clientWidth, cv.clientHeight) * .5 / radius * zoom };   // keep: an edit of the code keeps the angle, the zoom and Fire
 })();
 
 document.querySelectorAll('.vbtns button[data-view]').forEach(b => b.onclick = () => viewer.view(b.dataset.view));
