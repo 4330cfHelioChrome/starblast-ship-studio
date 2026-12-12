@@ -1207,6 +1207,7 @@ async function pickFound(i) {
     $('codeStatus').textContent = `${x.name} (${x.setName}) read live from ${r.source}. The model belongs to its authors. ` + $('codeStatus').textContent;
   } catch (e) { $('shipStatus').textContent = 'Could not load ' + x.name + ': ' + e.message; }
 }
+$('shipQ').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); $('findDlg').close(); } });                    // (a search box would only clear itself)
 $('findShipBtn').onclick = openFind; $('findShipClose').onclick = () => $('findDlg').close();
 $('shipQ').oninput = () => { foundSel = 0; renderFound(); };
 $('shipQ').onkeydown = e => {
