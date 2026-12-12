@@ -554,3 +554,19 @@ body.has-fab { padding-bottom: 96px; }
 .props .chg .up { color: var(--ok); } .props .chg .dn { color: var(--bad); }
 .wrap > .aboutbox { max-width: none; }
 #modelCv.tool-alt { cursor: crosshair; }
+
+/* Fire button, and whole part vs section in Properties */
+.tools .fire { background: #3a1d1b; border-color: #8a3b36; color: #ffb4ab; }
+.tools .fire:hover:not(:disabled) { color: #fff; border-color: #d9534f; }
+.tools .fire[aria-pressed=true] { background: #d9534f; border-color: #d9534f; color: #fff; }
+.tools .fire:disabled { opacity: .4; }
+.modebar { display: flex; gap: 0; padding: 8px 12px 0; }
+.modebar button { flex: 1; background: var(--panel); border: 1px solid var(--line2); color: var(--dim); font: inherit; font-size: 12px; padding: 6px 10px; cursor: pointer; margin-left: -1px; letter-spacing: .04em; }
+.modebar button:hover { color: var(--text); }
+.modebar button[aria-selected=true] { background: #2a2418; border-color: #e8a33d; color: #ffd28a; position: relative; }
+.modebar button.sec[aria-selected=true] { background: #0f2a30; border-color: #4de3ff; color: #9bf0ff; }
+.secbox { margin: 8px 12px; border: 1px solid #4de3ff; background: #0c1d22; }
+.secbox h3 { background: #12323a; color: #9bf0ff; border-top: 0; }
+.secbox .note { color: var(--dim); }
+.props .hint { padding-top: 0; }
+.tools { flex-wrap: nowrap; gap: 3px; } .tools button { padding: 5px 8px; } .seg { margin-left: 4px; } .seg em { margin-right: 4px; } .seg button { padding: 5px 8px; }
