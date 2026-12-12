@@ -66,6 +66,74 @@ const Workspace = (() => {
   const toggle = id => setSel(sel.includes(id) ? sel.filter(x => x !== id) : [...sel, id]);
   function changed() { if (edit) editSync(); renderTree(); renderProps(); viewer.redraw(); codeFocus(true); }
 
+  /* ---------- reference images: a drawing behind or over the ship, in the front, side or top view (they stay in this browser, nothing is uploaded) ---------- */
+  const refs = []; let refPanel = null;
+  const PLANE_VIEWS = { front: ['+y', '-y'], side: ['+x', '-x'], top: ['+z', '-z'] };
+  const PLANE_AX = { front: [[0, 1, 0], [0, 0, 1]], side: [[1, 0, 0], [0, 0, 1]], top: [[0, 1, 0], [1, 0, 0]] };      // horizontal and vertical direction of the picture, in model axes
+  function addRef(file) {
+    if (!file || !/^image\//.test(file.type)) return;
+    const url = URL.createObjectURL(file), img = new Image(), av = viewer.axisView(), pl = av ? Object.keys(PLANE_VIEWS).find(k => PLANE_VIEWS[k].includes(av)) : 'front';
+    img.onload = () => { refs.push({ name: file.name, img, plane: pl || 'front', w: 100, x: 0, y: 0, op: .5, flip: false, only: true, behind: false, show: true }); refSync(); renderRefs(); };
+    img.onerror = () => { URL.revokeObjectURL(url); viewer.toast('That file is not a picture the browser can read'); };
+    img.src = url;
+  }
+  function refSync() {
+    const back = refs.some(r => r.behind && r.show), el = $('refCv'); el.hidden = !back;
+    viewer.canvas.style.background = back ? 'transparent' : ''; viewer.setBgAlpha(back ? 0 : 1); $('refBtn').setAttribute('aria-pressed', String(refs.length > 0));
+    viewer.redraw();
+  }
+  function drawRefs(g, behind) {
+    const av = viewer.axisView(), k = 0.01 * (Number(ship && ship.scale) || 1);
+    for (const r of refs) {
+      if (!r.show || r.behind !== behind || !r.img.naturalWidth) continue;
+      if (r.only && !(av && PLANE_VIEWS[r.plane].includes(av))) continue;
+      const [u, v] = PLANE_AX[r.plane], ratio = r.img.naturalHeight / r.img.naturalWidth, hw = r.w / 2 * k, hh = hw * ratio, ox = r.x * k, oy = r.y * k;
+      const pt = (su, sv) => viewer.toScreen([0, 1, 2].map(i => u[i] * (ox + su * hw) + v[i] * (oy + sv * hh)));
+      let TL = pt(-1, 1), TR = pt(1, 1), BL = pt(-1, -1);
+      if (r.flip) { const t = TL; BL = { x: TR.x + BL.x - TL.x, y: TR.y + BL.y - TL.y }; TL = TR; TR = t; }
+      const iw = r.img.naturalWidth, ih = r.img.naturalHeight, a = (TR.x - TL.x) / iw, b = (TR.y - TL.y) / iw, c = (BL.x - TL.x) / ih, d = (BL.y - TL.y) / ih;
+      if (Math.abs(a * d - b * c) < 1e-6) continue;
+      g.save(); g.globalAlpha = r.op; g.transform(a, b, c, d, TL.x, TL.y); g.drawImage(r.img, 0, 0); g.restore();
+    }
+  }
+  function paintRefs(w, h, d) {                                                   // the pictures behind the model go on their own canvas under it
+    const cv = $('refCv'); if (cv.hidden) return;
+    if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+    const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); drawRefs(g, true);
+  }
+  function renderRefs() {
+    if (!refPanel) return;
+    refPanel.innerHTML = '<h4>Reference images</h4><p class="note">Pick a picture (or drop one on the 3D view). It sits in the front, side or top view like in Blender. Size is in ship units, X / Y move it. The pictures stay in this browser only.</p><button type="button" class="dbtn" id="refAdd">Add image…</button>' +
+      refs.map((r, i) => `<div class="refrow" data-i="${i}"><div class="rt"><b title="${esc(r.name)}">${esc(r.name)}</b><button type="button" data-a="show" aria-pressed="${r.show}">${r.show ? 'Shown' : 'Hidden'}</button><button type="button" data-a="del" title="Remove">✕</button></div>
+        <div class="rg"><label>View <select data-k="plane">${['front', 'side', 'top'].map(p => `<option value="${p}"${p === r.plane ? ' selected' : ''}>${p[0].toUpperCase() + p.slice(1)}</option>`).join('')}</select></label>
+        <label>Opacity <input type="range" data-k="op" min="0.05" max="1" step="0.05" value="${r.op}"></label></div>
+        <div class="rg"><label>Size <input type="number" data-k="w" value="${r.w}" step="5" min="1"></label><label>X <input type="number" data-k="x" value="${r.x}" step="5"></label><label>Y <input type="number" data-k="y" value="${r.y}" step="5"></label></div>
+        <div class="rg"><label><input type="checkbox" data-k="flip"${r.flip ? ' checked' : ''}> Flip</label><label><input type="checkbox" data-k="only"${r.only ? ' checked' : ''}> Only in its view</label><label><input type="checkbox" data-k="behind"${r.behind ? ' checked' : ''}> Behind the ship</label></div></div>`).join('');
+  }
+  function toggleRefs(force) {
+    if (!refPanel) {
+      refPanel = document.createElement('div'); refPanel.className = 'refpanel'; refPanel.hidden = true; document.body.appendChild(refPanel);
+      refPanel.addEventListener('click', e => {
+        if (e.target.id === 'refAdd') { $('refFile').click(); return; }
+        const row = e.target.closest('.refrow'), a = e.target.closest('[data-a]'); if (!row || !a) return; const r = refs[+row.dataset.i];
+        if (a.dataset.a === 'del') refs.splice(+row.dataset.i, 1); else r.show = !r.show;
+        refSync(); renderRefs();
+      });
+      refPanel.addEventListener('input', e => {
+        const row = e.target.closest('.refrow'), k = e.target.dataset.k; if (!row || !k) return; const r = refs[+row.dataset.i];
+        r[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.tagName === 'SELECT' ? e.target.value : (parseFloat(e.target.value) || (k === 'w' ? r.w : 0));
+        if (k === 'w' && r.w < 1) r.w = 1; refSync();
+      });
+      $('refFile').onchange = e => { [...e.target.files].forEach(addRef); e.target.value = ''; };
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && !refPanel.hidden) { refPanel.hidden = true; } });
+      const cvv = viewer.canvas;
+      cvv.addEventListener('dragover', e => { if ([...(e.dataTransfer && e.dataTransfer.items || [])].some(i => i.kind === 'file')) e.preventDefault(); });
+      cvv.addEventListener('drop', e => { const f = [...(e.dataTransfer && e.dataTransfer.files || [])].filter(x => /^image\//.test(x.type)); if (f.length) { e.preventDefault(); f.forEach(addRef); toggleRefs(true); } });
+    }
+    refPanel.hidden = force === undefined ? !refPanel.hidden : !force;
+    if (!refPanel.hidden) { renderRefs(); const r = $('refBtn').getBoundingClientRect(); refPanel.style.left = Math.max(8, Math.min(innerWidth - refPanel.offsetWidth - 8, r.left)) + 'px'; refPanel.style.top = Math.max(8, r.top - Math.min(refPanel.offsetHeight, innerHeight * .7) - 6) + 'px'; }
+  }
+
   /* ---------- Edit mode (Tab): the sections and points of one part; the other parts turn see-through ---------- */
   let edit = null;                                                           // { id, secs: [{sec, side}], pt: {sec, side, u} | null }
   const sameSec = (a, b) => a.sec === b.sec && a.side === b.side;
@@ -100,6 +168,13 @@ const Workspace = (() => {
     mutate(s => { let ok = false; list.slice().reverse().forEach(q => { ok = E.dupSection(s, id, q) || ok; }); return ok ? undefined : false; }, [id]);
     viewer.toast('Copied: the new rings are selected, press G');
   }
+  function editSubdivide() {                                                  // W: a new ring in the middle of every gap between two selected neighbouring rings
+    const id = edit.id, set = new Set(edit.secs.map(s => s.sec)), side = edit.secs.length ? edit.secs[0].side : 1, segs = [...set].filter(q => set.has(q + 1)).sort((a, b) => a - b);
+    if (!segs.length) { viewer.toast('Select two neighbouring rings, then press W'); return; }
+    const before = c => segs.filter(q => q < c).length;
+    const keep = [...set].map(q => q + before(q)), made = segs.map(q => q + 1 + before(q)); edit.secs = [...new Set([...keep, ...made])].sort((a, b) => a - b).map(q => ({ sec: q, side }));
+    mutate(s => { let ok = false; for (const q of segs.slice().reverse()) ok = E.cutSegment(s, id, q, 1) || ok; return ok ? undefined : false; }, [id]);
+  }
   function editExtrude() {                                                    // E: copy the selected rings and carry them along the ship, like extruding the end face
     if (!edit.secs.length) { viewer.toast('Click a ring first (the end ring is the end face), then press E'); return; }
     editDup(); if (edit.secs.length && startOp('move', 'y')) viewer.toast('Extrude: move with the mouse, click to confirm, Esc cancels');
@@ -109,6 +184,25 @@ const Workspace = (() => {
     if (more) { nx = new Set(cur); for (const q of cur) { if (q > 0) nx.add(q - 1); if (q < n - 1) nx.add(q + 1); } }
     else nx = new Set([...cur].filter(q => cur.has(q - 1) && cur.has(q + 1)));                     // fewer: the rings at the ends of each run drop out
     edit.pt = null; edit.secs = [...nx].sort((a, b) => a - b).map(q => ({ sec: q, side })); lastKey = ''; changed();
+  }
+  /* ---------- box select (B, then drag a rectangle) ---------- */
+  let boxArm = false, boxSel = null;
+  function drawBoxSel(g) {
+    if (!boxSel) return; const x = Math.min(boxSel.x0, boxSel.x1), y = Math.min(boxSel.y0, boxSel.y1), w = Math.abs(boxSel.x1 - boxSel.x0), h = Math.abs(boxSel.y1 - boxSel.y0);
+    g.save(); g.fillStyle = 'rgba(130,160,220,.14)'; g.fillRect(x, y, w, h); g.setLineDash([5, 4]); g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.strokeRect(x + .5, y + .5, w, h); g.restore();
+  }
+  function finishBox() {
+    const b = boxSel; boxSel = null; const m = viewer.model(); if (!m) { viewer.redraw(); return; }
+    const x0 = Math.min(b.x0, b.x1), x1 = Math.max(b.x0, b.x1), y0 = Math.min(b.y0, b.y1), y1 = Math.max(b.y0, b.y1);
+    if (x1 - x0 < 4 && y1 - y0 < 4) { viewer.redraw(); return; }
+    const P = projected(m), inside = q => q.w > 0 && q.x >= x0 && q.x <= x1 && q.y >= y0 && q.y <= y1;
+    if (edit) {
+      const hit = m.sections.filter(sc => sc.key === edit.id && inside({ w: Math.min(...sc.v.map(i => P[i].w)), x: sc.v.reduce((t, i) => t + P[i].x, 0) / sc.v.length, y: sc.v.reduce((t, i) => t + P[i].y, 0) / sc.v.length }));
+      const side = edit.secs[0] ? edit.secs[0].side : 1, list = hit.filter(sc => sc.side === side || !edit.secs.length).map(sc => ({ sec: sc.sec, side: sc.side }));
+      edit.pt = null; const base = b.add ? edit.secs : []; edit.secs = base.concat(list.filter(s => !base.some(x => sameSec(x, s)))); lastKey = ''; changed(); return;
+    }
+    const keys = new Set(); for (const f of m.faces) { if (hidden.has(f.key)) continue; const a = P[f.i[0]], c = P[f.i[1]], d = P[f.i[2]]; if (inside({ w: Math.min(a.w, c.w, d.w), x: (a.x + c.x + d.x) / 3, y: (a.y + c.y + d.y) / 3 })) keys.add(f.key); }
+    const grp = E.expand(ship, [...keys]); setSel(b.add ? [...new Set([...sel, ...grp])] : grp);
   }
   function editClick(d) {                                                    // a click in edit mode: the nearest point of the part is a ring (all its points), or with Alt one point
     const m = viewer.model(); if (!m) return; const P = projected(m); let best = null, bd = 14;
@@ -266,6 +360,18 @@ const Workspace = (() => {
     const finish = ok => { if (done) return; done = true; if (ok) applyName(id, input.value); else renderTree(); };
     input.onkeydown = e => { if (e.key === 'Enter') finish(true); else if (e.key === 'Escape') finish(false); e.stopPropagation(); };
     input.onblur = () => finish(true);
+  }
+  function mirrorCopy() {                                                      // Ctrl+M: the mirror image of the selected bodies, as bodies of their own
+    let made = [];
+    mutate(s => {
+      made = [];
+      for (const id of sel) {
+        const [g, k] = E.split(id), b = E.partOf(s, id); if (g !== 'bodies' || !b || E.isMirrored('bodies', b)) continue;
+        const c = E.mirrorBody(b); let nk = k + '_mirror', n = 2; while (s.bodies[nk]) nk = k + '_mirror' + n++; s.bodies[nk] = c; made.push('bodies.' + nk);
+      }
+      return made.length ? undefined : false;
+    }, () => made);
+    if (!made.length) viewer.toast('Select a body that is not already mirrored by the game');
   }
   function selectSimilar() { const a = active(); if (!a) return; const g = E.split(a)[0]; setSel(ids().filter(i => E.split(i)[0] === g && !hidden.has(i))); viewer.toast('Selected every ' + ({ bodies: 'body', wings: 'wing', tori: 'ring' })[g]); }
   function selectRelated(children) {                                           // { parents, } children
@@ -732,6 +838,7 @@ const Workspace = (() => {
     const cv = $('selCv'), host = viewer.canvas, d = window.devicePixelRatio || 1, w = host.clientWidth, h = host.clientHeight;
     if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
     const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
+    paintRefs(w, h, d); drawRefs(g, false);
     const m = viewer.model(); if (!m) return;
     const proj = viewer.projector(), P = projected(m);
     if (altHeld) {                                                                    // Alt: every point of the model is shown (Alt+click picks a section)
@@ -782,6 +889,7 @@ const Workspace = (() => {
     }
     if (edit) drawEdit(g, m, P);
     drawWrapCursor(g, w, h);
+    drawBoxSel(g);
     const sc = secOf(m);
     if (sc && !edit) {
       const q = sc.v.map(i => P[i]); g.beginPath(); q.forEach((a, i) => (i ? g.lineTo(a.x, a.y) : g.moveTo(a.x, a.y))); if (q.length > 2) g.closePath();
@@ -948,6 +1056,7 @@ const Workspace = (() => {
         if (e.button === 2) { if (op) endOp(false); return !!op; }
         if (e.button !== 0) return false;
         const p = rel(e); mouse = p;
+        if (boxArm) { boxArm = false; viewer.canvas.classList.remove('tool-box'); boxSel = { x0: p.x, y0: p.y, x1: p.x, y1: p.y, add: e.shiftKey || e.ctrlKey }; return true; }
         if (op) { endOp(true); return true; }
         { const ch = compassHit(p); if (ch) { viewer.viewAxis(ch); return true; } }
         const h = sel.length ? gizmoHit(p) : null;
@@ -955,8 +1064,9 @@ const Workspace = (() => {
         downAt = { x: e.clientX, y: e.clientY, t: performance.now(), shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey, p };
         return false;
       },
-      move(e) { const p = opPt(e); if (!(lock && op)) mouse = p; if (op) { op.ctrl = e.ctrlKey; op.shift = e.shiftKey; updateOp(p); } },
-      up() { if (op && op.drag) endOp(true); },
+      move(e) { if (boxSel) { const q = rel(e); boxSel.x1 = q.x; boxSel.y1 = q.y; viewer.redraw(); return; }
+        const p = opPt(e); if (!(lock && op)) mouse = p; if (op) { op.ctrl = e.ctrlKey; op.shift = e.shiftKey; updateOp(p); } },
+      up() { if (boxSel) { finishBox(); return; } if (op && op.drag) endOp(true); },
       hover(e) {
         if (!(lock && op)) mouse = rel(e); altHeld = e.altKey;
         if (op) { if (!op.drag) { op.ctrl = e.ctrlKey; op.shift = e.shiftKey; updateOp(lock ? opPt(e) : mouse); } return; }                  // G / R / S: the mouse drives the operation
@@ -1017,6 +1127,7 @@ const Workspace = (() => {
       if (st) { e.preventDefault(); viewer.orbit(st[0], st[1]); return; } }
     if (mod && low === 'z') { e.preventDefault(); undo(e.shiftKey); return; }
     if (mod && low === 'y') { e.preventDefault(); undo(true); return; }
+    if (mod && low === 'm') { e.preventDefault(); mirrorCopy(); return; }
     if (mod && low === 'o') { e.preventDefault(); $('openBtn').click(); return; }
     if (mod && low === 'e') { e.preventDefault(); $('exportBtn').click(); return; }
     if (mod && low === 'a' && edit) { e.preventDefault(); const m = viewer.model(); edit.pt = null; edit.secs = m.sections.filter(x => x.key === edit.id).map(x => ({ sec: x.sec, side: x.side })); changed(); return; }
@@ -1048,6 +1159,8 @@ const Workspace = (() => {
     if (k === '{' || k === '}') { e.preventDefault(); selectRelated(k === '}'); return; }
     if (e.code === 'NumpadDivide') { e.preventDefault(); localView(); return; }
     if (edit && (e.code === 'NumpadAdd' || e.code === 'NumpadSubtract')) { e.preventDefault(); growRings(e.code === 'NumpadAdd'); return; }
+    if (low === 'b' && !e.shiftKey) { e.preventDefault(); boxArm = true; viewer.canvas.classList.add('tool-box'); viewer.toast('Box select: drag a rectangle (Shift adds, Esc cancels)'); return; }
+    if (edit && !e.shiftKey && low === 'w') { e.preventDefault(); editSubdivide(); return; }
     if (edit && !e.shiftKey && low === 'e') { e.preventDefault(); editExtrude(); return; }
     if (edit && e.shiftKey && low === 'd') { e.preventDefault(); editDup(); return; }
     if (edit && (low === 'x' || k === 'Delete') && edit.secs.length) { e.preventDefault(); editDel(); return; }
@@ -1067,6 +1180,7 @@ const Workspace = (() => {
     if (low === 'f' && !e.shiftKey) { const fb = $('fireBtn'); if (!fb.disabled) fb.click(); e.preventDefault(); return; }
     if (/^Digit[1-4]$/.test(e.code) && !e.shiftKey) setTool(['select', 'move', 'rotate', 'scale'][+e.code.slice(5) - 1]);
     else if (low === 'q') setTool('select'); else if (low === 'w') setTool('move'); else if (low === 'e') setTool('rotate'); else if (low === 't') setTool('scale');
+    else if (k === 'Escape' && (boxArm || boxSel)) { boxArm = false; boxSel = null; viewer.canvas.classList.remove('tool-box'); viewer.redraw(); }
     else if (k === 'Escape' && edit) { if (edit.secs.length || edit.pt) { edit.secs = []; edit.pt = null; changed(); } else editOff(); }
     else if (k === 'Escape') { if (subSel) { subSel = null; lastKey = ''; changed(); } else if (sel.length) setSel([]); }
     else if (e.code === 'NumpadDecimal' || k === '.') frameSel(); else if (k === 'Home') viewer.resetCamera();
@@ -1199,6 +1313,7 @@ const Workspace = (() => {
       upg = b.dataset.u; document.querySelectorAll('#upgSeg [data-u]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); rebuild();
     });
     $('xrayBtn').onclick = () => setXray(!xrayOn);
+    $('refBtn').onclick = e => { e.stopPropagation(); toggleRefs(); };
     $('editBtn').onclick = () => (edit ? editOff() : editOn());
     $('multiBtn').onclick = () => { multiOn = !multiOn; $('multiBtn').setAttribute('aria-pressed', String(multiOn)); };
     $('secBtn').onclick = () => { secOn = !secOn; $('secBtn').setAttribute('aria-pressed', String(secOn)); viewer.toast(secOn ? 'Tap a part to pick one section of it' : 'Whole parts again'); };
