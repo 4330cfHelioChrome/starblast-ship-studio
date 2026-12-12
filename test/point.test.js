@@ -18,3 +18,10 @@ test('removeSection and dupSection keep the lists in step', () => {
   assert.ok(E.removeSection(s, 'bodies.main', 2)); assert.deepEqual(s.bodies.main.width, [10, 20, 10]);
   assert.equal(E.removeSection(s, 'bodies.main', 0) && E.removeSection(s, 'bodies.main', 0), false, 'two sections stay');
 });
+test('addPrimitive makes bodies that build', () => {
+  for (const k of ['cube', 'sphere', 'cylinder', 'plane']) {
+    const s = ship(), id = E.addPrimitive(s, k); assert.ok(id.startsWith('bodies.' + k));
+    const m = M.build(s); assert.ok(m.faces.filter(f => f.key === id).length >= 8, k);
+  }
+  assert.equal(E.addPrimitive(ship(), 'x'), null);
+});
