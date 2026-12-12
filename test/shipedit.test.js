@@ -116,3 +116,27 @@ test('separating a wing, turning mirror off and on, and arrays', () => {
   assert.equal(made.length, 2); assert.equal(a.bodies.main_a2.offset.y, 40);
   assert.equal(E.parts(a).filter(p => p.kind === 'body').length, 3);
 });
+
+test('scaling one axis changes only that direction', () => {
+  const s = ship();
+  E.scaleBy(s, 'bodies.main', { x: 2, y: 1, z: 1 });
+  assert.deepEqual(s.bodies.main.width, [0, 10, 0]); assert.deepEqual(s.bodies.main.height, [0, 5, 0]); assert.deepEqual(s.bodies.main.position.y, [-10, 0, 10]);
+  E.scaleBy(s, 'bodies.main', { y: 3 }); assert.deepEqual(s.bodies.main.position.y, [-30, 0, 30]); assert.deepEqual(s.bodies.main.width, [0, 10, 0]);
+  E.scaleBy(s, 'bodies.main', { z: 2 }); assert.deepEqual(s.bodies.main.height, [0, 10, 0]);
+  E.scaleBy(s, 'wings.w', { x: 2 }); assert.deepEqual(s.wings.w.length, [20]); assert.deepEqual(s.wings.w.width, [20, 10]);
+  assert.equal(E.scaleBy(s, 'wings.w', { x: 0 }), false);
+  const t = ship(); E.move(t, 'bodies.main', [0, 0.1, 0]); E.scaleOffsets(t, ['bodies.main'], { x: 0, y: 0, z: 0 }, { x: 2 }); assert.equal(t.bodies.main.offset.x, 20);
+  E.scaleSection(t, 'bodies.main', 1, { x: 2 }); assert.deepEqual(t.bodies.main.width, [0, 10, 0]); assert.deepEqual(t.bodies.main.height, [0, 5, 0]);
+});
+
+test('groups: make, find, expand, rename, ungroup', () => {
+  const s = ship(); E.add(s, 'torus');
+  const g = E.group(s, ['bodies.main', 'wings.w']); assert.equal(g, 'group');
+  assert.deepEqual(E.groupNames(s), ['group']);
+  assert.deepEqual(E.expand(s, ['wings.w']).sort(), ['bodies.main', 'wings.w']); assert.deepEqual(E.expand(s, ['tori.torus']), ['tori.torus']);
+  assert.equal(E.group(s, ['tori.torus']), null);
+  assert.equal(E.freeGroup(s, 'group'), 'group2');
+  assert.equal(E.renameGroup(s, 'group', 'wings'), 'wings'); assert.equal(s.wings.w.group, 'wings');
+  assert.equal(E.ungroup(s, ['bodies.main']), 1); assert.deepEqual(E.expand(s, ['wings.w']), ['wings.w']);
+  const a = ship(); E.group(a, ['bodies.main', 'wings.w'], 'x'); E.array(a, ['bodies.main'], 2, { y: 10 }); assert.equal(a.bodies.main_a1.group, 'x_a1');
+});
