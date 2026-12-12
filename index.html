@@ -291,6 +291,8 @@ const viewer = (() => {
     return out;
   }
   let now = 0;
+  const locCache = new Map();                                  // getUniformLocation is slow: ask once per program and name
+  const loc = (pr, name) => { let m = locCache.get(pr); if (!m) locCache.set(pr, m = {}); return name in m ? m[name] : (m[name] = gl.getUniformLocation(pr, name)); };
 
   /* WebGL */
   let prog = null, fprog = null, bprog = null, shotBuf = null, atlasCv = null, chartTried = false;
@@ -410,28 +412,28 @@ const viewer = (() => {
     const sc = Math.min(w, h) * 0.5 / radius * zoom, uScale = [sc / (w / 2), sc / (h / 2)], uPan = [2 * pan[0] * d / w, -2 * pan[1] * d / h], R = new Float32Array(rot());
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS);
     gl.useProgram(prog);
-    gl.uniformMatrix3fv(gl.getUniformLocation(prog, 'uRot'), false, R);
-    gl.uniform2fv(gl.getUniformLocation(prog, 'uScale'), uScale); gl.uniform2fv(gl.getUniformLocation(prog, 'uPan'), uPan); gl.uniform1f(gl.getUniformLocation(prog, 'uPers'), pers());
-    gl.uniform1f(gl.getUniformLocation(prog, 'uDepth'), 0.5 / radius);
-    gl.uniform3f(gl.getUniformLocation(prog, 'uLight'), LIGHT[0] / LL, LIGHT[1] / LL, LIGHT[2] / LL);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, atlasTex); gl.uniform1i(gl.getUniformLocation(prog, 'uTex'), 0);
+    gl.uniformMatrix3fv(loc(prog, 'uRot'), false, R);
+    gl.uniform2fv(loc(prog, 'uScale'), uScale); gl.uniform2fv(loc(prog, 'uPan'), uPan); gl.uniform1f(loc(prog, 'uPers'), pers());
+    gl.uniform1f(loc(prog, 'uDepth'), 0.5 / radius);
+    gl.uniform3f(loc(prog, 'uLight'), LIGHT[0] / LL, LIGHT[1] / LL, LIGHT[2] / LL);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, atlasTex); gl.uniform1i(loc(prog, 'uTex'), 0);
     const ship = hsv(hue / 360, .7, 1).map(x => x / 255);
-    gl.uniform3f(gl.getUniformLocation(prog, 'uShip'), ship[0], ship[1], ship[2]);
+    gl.uniform3f(loc(prog, 'uShip'), ship[0], ship[1], ship[2]);
     for (const [name, b, n] of [['aPos', buf.pos, 3], ['aNor', buf.nor, 3], ['aUv', buf.uv, 2], ['aTile', buf.tile, 3]]) {
       const loc = gl.getAttribLocation(prog, name); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 0, 0);
     }
-    gl.uniform1f(gl.getUniformLocation(prog, 'uAlpha'), xray ? .3 : 1);
+    gl.uniform1f(loc(prog, 'uAlpha'), xray ? .3 : 1);
     if (xray) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); }          // X-ray: see through the hull
     gl.drawArrays(gl.TRIANGLES, 0, buf.n);
     if (xray) { gl.depthMask(true); gl.disable(gl.BLEND); }
     for (const name of ['aPos', 'aNor', 'aUv', 'aTile']) gl.disableVertexAttribArray(gl.getAttribLocation(prog, name));
     if (buf.flame) {                                         // booster flames: added light, hidden behind the hull but not hiding anything
       gl.useProgram(fprog);
-      gl.uniformMatrix3fv(gl.getUniformLocation(fprog, 'uRot'), false, R);
-      gl.uniform2fv(gl.getUniformLocation(fprog, 'uScale'), uScale); gl.uniform2fv(gl.getUniformLocation(fprog, 'uPan'), uPan); gl.uniform1f(gl.getUniformLocation(fprog, 'uPers'), pers());
-      gl.uniform1f(gl.getUniformLocation(fprog, 'uDepth'), 0.5 / radius);
-      const fl = hsv(hue / 360, .45, 1).map(x => x / 255); gl.uniform3f(gl.getUniformLocation(fprog, 'uFlame'), fl[0], fl[1], fl[2]);
-      gl.uniform2f(gl.getUniformLocation(fprog, 'uFlick'), flick(), 0.8 + 0.2 * flick());
+      gl.uniformMatrix3fv(loc(fprog, 'uRot'), false, R);
+      gl.uniform2fv(loc(fprog, 'uScale'), uScale); gl.uniform2fv(loc(fprog, 'uPan'), uPan); gl.uniform1f(loc(fprog, 'uPers'), pers());
+      gl.uniform1f(loc(fprog, 'uDepth'), 0.5 / radius);
+      const fl = hsv(hue / 360, .45, 1).map(x => x / 255); gl.uniform3f(loc(fprog, 'uFlame'), fl[0], fl[1], fl[2]);
+      gl.uniform2f(loc(fprog, 'uFlick'), flick(), 0.8 + 0.2 * flick());
       gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false);
       for (const [name, b, n] of [['aPos', buf.flame, 3], ['aUv', buf.flameUv, 2]]) {
         const loc = gl.getAttribLocation(fprog, name); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 0, 0);
@@ -473,7 +475,7 @@ const viewer = (() => {
         }
       }
       gl.useProgram(bprog);
-      const sc3 = hsv(hue / 360, .6, 1).map(x => x / 255); gl.uniform3f(gl.getUniformLocation(bprog, 'uCol'), sc3[0], sc3[1], sc3[2]);
+      const sc3 = hsv(hue / 360, .6, 1).map(x => x / 255); gl.uniform3f(loc(bprog, 'uCol'), sc3[0], sc3[1], sc3[2]);
       gl.bindBuffer(gl.ARRAY_BUFFER, shotBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V), gl.DYNAMIC_DRAW);
       const L = ['aClip', 'aUv', 'aA', 'aZ', 'aG', 'aS'].map(n => gl.getAttribLocation(bprog, n)), SZ = [2, 2, 1, 1, 1, 1];
       let off = 0; L.forEach((l, k) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, SZ[k], gl.FLOAT, false, 32, off); off += SZ[k] * 4; });
@@ -547,8 +549,9 @@ const viewer = (() => {
   };
   let afterDraw = null;
   const draw = () => { gl ? drawGL() : draw2D(); if (afterDraw) afterDraw(); };
+  let framePending = false;                                    // many redraw() calls in one frame draw once
   const redraw = () => {
-    requestAnimationFrame(t => { now = t; draw(); });
+    if (!framePending) { framePending = true; requestAnimationFrame(t => { framePending = false; now = t; draw(); }); }
     if (!animOn && dlg.open && model && (firing || (model.flames || []).length)) { animOn = true; requestAnimationFrame(loop); }
   };
   // one finger / mouse drag turns the ship; two fingers pinch to zoom (and a double tap resets the view)
