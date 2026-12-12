@@ -13,6 +13,7 @@
   // the editor shows texture 15 as 13 (15.1 shows the real 15) and 31 is the same as 63
   function canon(raw) {
     const t = raw === 15 ? 13 : Math.floor(raw);
+    if (t === 111) return 39;                                                       // 111 is the rainbow (the KEST ships use it): drawn like tile 39
     return t === 31 ? 63 : (t >= 0 && t < 64 ? t : 0);
   }
   // A texture number with a decimal part (3.9 on the Aries, 10.24 on the Xenon...) is not a different texture: the ship editor reads the sheet at
