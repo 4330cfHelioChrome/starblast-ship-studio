@@ -7,7 +7,8 @@ const Workspace = (() => {
   const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   let api = null, viewer = null;
   let ship = null;                                   // the ship as last read from the code
-  let kindsOff = new Set(), xrayOn = false, lastSub = null, altHeld = false, hoverSec = null, pendingSub = null, subSel = null, sel = [], hidden = new Set(), hover = null, pendingSel = null, tool = 'select', op = null, mouse = null, filter = '';
+  let gHover = null, snapOn = false, snapStep = 5, kindsOff = new Set(), xrayOn = false, lastSub = null, altHeld = false, hoverSec = null, pendingSub = null, subSel = null, sel = [], hidden = new Set(), hover = null, pendingSel = null, tool = 'select', op = null, mouse = null, filter = '';
+  let toggleSnap = () => {};
   let hist = [], fut = [], busy = false, lastKey = '';
 
   const ids = () => E.parts(ship || {}).map(p => p.id);
@@ -146,6 +147,19 @@ const Workspace = (() => {
   function isolate() { if (!sel.length) return; const keep = new Set(sel); for (const i of ids()) keep.has(i) ? hidden.delete(i) : hidden.add(i); rebuild(); changed(); }
   function showAll() { hidden.clear(); kindsOff.clear(); document.querySelectorAll('#showMenu [data-show]').forEach(c => { c.checked = true; }); rebuild(); changed(); }
   function setXray(on) { xrayOn = on; viewer.setXray(on); $('xrayBtn').setAttribute('aria-pressed', String(on)); viewer.redraw(); }
+  function separateSel() {
+    const made = []; let n = 0;
+    mutate(s => { for (const id of sel) { const r = E.separate(s, id); if (r) { n++; made.push(...r); } } if (!n) { api.status('Nothing to separate: the selected parts are not mirrored.'); return false; } }, () => made.filter(i => E.partOf(ship, i)));
+  }
+  function openArray() {
+    if (!sel.length) { api.status('Select the parts to repeat first.'); return; }
+    const d = $('arrayDlg'); d.showModal(); $('arrN').focus(); $('arrN').select();
+  }
+  function applyArray() {
+    const n = Math.max(2, Math.min(60, Math.round(Number($('arrN').value) || 2))), off = { x: Number($('arrX').value) || 0, y: Number($('arrY').value) || 0, z: Number($('arrZ').value) || 0 };
+    const src = sel.slice(), made = []; $('arrayDlg').close();
+    mutate(s => { made.push(...E.array(s, src, n, off)); }, () => [...src, ...made].filter(i => E.partOf(ship, i)));
+  }
   function duplicate() { if (!sel.length) return; const out = []; mutate(s => { for (const id of sel) out.push(E.duplicate(s, id, true)); }, out); }
   function del() { if (!sel.length) return; const gone = sel.slice(); gone.forEach(i => hidden.delete(i)); mutate(s => { for (const id of gone) E.remove(s, id); }, []); }
 
@@ -171,7 +185,15 @@ const Workspace = (() => {
         '</div><p class="note">Only this one entry of each list changes (outlined in the 3D view). G moves and S scales just this section. Switch to <b>Whole part</b> to edit the part itself.</p></div>';
     } else if (id) html += hasSec ? '' : '<p class="note dim hint">Whole part. Alt+click in the 3D view to edit a single section instead.</p>';
     if (!id) html += shipHtml();
-    else if (!secOn) for (const sec of E.FIELDS[kind]) {
+    else if (!secOn) for (const sec of [{ mirror: true }, ...E.FIELDS[kind]]) {
+      if (sec.mirror) {
+        if (kind === 'ship' || kind === 'torus') continue;
+        const mir = E.isMirrored(E.split(id)[0], src), off = src.mirror === false;
+        html += `<h3>Mirror</h3><div class="mirrorrow"><label class="fld chk"><input type="checkbox" id="mirrorOn" ${off ? '' : 'checked'}><span>Mirror ${kind === 'wing' ? '(every wing is built on both sides)' : '(copied to the other side when off center)'}</span></label>
+          <button type="button" id="sepBtn" ${mir ? '' : 'disabled'} title="Make the part and its mirror image two separate parts you can move on their own (P)">Separate into two</button></div>
+          <p class="note dim">${off ? 'Mirror is off: this is one free part. Note that the game itself still mirrors wings and off-center bodies.' : 'Starblast mirrors it. Turn Mirror off or Separate it to move or edit each side freely.'}</p>`;
+        continue;
+      }
       const has = sec.toggle ? !!src[sec.toggle] : true;
       html += `<h3>${sec.h}${sec.toggle ? `<label><input type="checkbox" data-toggle="${sec.toggle}" ${has ? 'checked' : ''}> ${has ? 'On' : 'Off'}</label>` : ''}</h3>`;
       if (!has) continue;
@@ -256,6 +278,7 @@ const Workspace = (() => {
     const box = $('props');
     box.addEventListener('change', e => {
       const t = e.target;
+      if (t.id === 'mirrorOn') { const on = t.checked, ids2 = sel.filter(i => E.partOf(ship, i) && ['bodies', 'wings'].includes(E.split(i)[0])); mutate(s => { for (const i of ids2) E.setMirror(s, i, on); }); return; }
       if (t.dataset.toggle) {
         const k = t.dataset.toggle, on = t.checked, ids2 = sel.filter(i => kindOf(i) === 'body');
         mutate(s => { for (const i of ids2) { const p = E.partOf(s, i); if (on) p[k] = E.clone(E.DEFAULT_LASER); else delete p[k]; } });
@@ -299,6 +322,7 @@ const Workspace = (() => {
     box.addEventListener('click', e => {
       if (texAct(e)) return;
       if (e.target.closest('.pname')) { renameInProps(active()); return; }
+      if (e.target.id === 'sepBtn') { separateSel(); return; }
       const mode = e.target.closest('[data-mode]');
       if (mode) { if (mode.dataset.mode === 'part') subSel = null; else if (lastSub) subSel = { ...lastSub }; lastKey = ''; changed(); return; }
       if (e.target.id !== 'scaleGo') return;
@@ -340,6 +364,12 @@ const Workspace = (() => {
   }
   const secOf = m => (subSel ? m.sections.find(x => x.key === subSel.id && x.sec === subSel.sec && x.side === subSel.side) : null);
   // Alt+click: one section of the part under the cursor (one value of each of its lists)
+  const HANDLE = { x: 'X axis: sideways', y: 'Y axis: along the ship', z: 'Z axis: up', c: 'All sizes together' };
+  function updateGizmoHover() {
+    const h = sel.length && tool !== 'select' && mouse && !op ? gizmoHit(mouse) : null, same = (!h && !gHover) || (h && gHover && h.k === gHover.k && h.type === gHover.type);
+    if (same) return; gHover = h; viewer.canvas.classList.toggle('tool-handle', !!h); viewer.redraw();
+    if (h) viewer.toast(({ move: 'Move', rotate: 'Turn', scale: 'Scale' })[h.type] + ' · ' + (h.type === 'rotate' ? 'around the vertical axis' : HANDLE[h.k]));
+  }
   function sectionAt(p) {                                                    // the section under the cursor: the nearest one of the part there
     const id = pick(p.x, p.y), m = viewer.model(); if (!id || !m) return null;
     let best = null, bd = Infinity;
@@ -417,31 +447,40 @@ const Workspace = (() => {
     }
     const gz = gizmo(); if (!gz) return;
     const { O } = gz; g.lineCap = 'round';
+    const hot = k => !!(gHover && (gHover.k === k || (tool === 'scale' && gHover.type === 'scale' && k !== 'c' && gHover.k === 'c')));
+    if (op && op.axis) {                                                            // the locked axis of a G / R / S operation: a guide line across the view
+      const a = gz.axes[op.axis]; g.save(); g.setLineDash([8, 6]); g.strokeStyle = COL[op.axis]; g.lineWidth = 1.5; g.beginPath(); g.moveTo(O.x - a.dx * 4000, O.y - a.dy * 4000); g.lineTo(O.x + a.dx * 4000, O.y + a.dy * 4000); g.stroke(); g.restore();
+    }
     if (tool === 'rotate') {
-      g.beginPath(); g.arc(O.x, O.y, GLEN, 0, 7); g.strokeStyle = COL.z; g.lineWidth = 2.5; g.stroke();
+      g.beginPath(); g.arc(O.x, O.y, GLEN, 0, 7);
+      if (hot('z')) { g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 12; g.stroke(); g.beginPath(); g.arc(O.x, O.y, GLEN, 0, 7); g.strokeStyle = '#fff'; g.lineWidth = 4; } else { g.strokeStyle = COL.z; g.lineWidth = 2.5; }
+      g.stroke();
     } else for (const k of ['x', 'y', 'z']) {
       const a = gz.axes[k]; if (!a.len && !a.dx && !a.dy) continue;
+      const on = hot(k) || (op && op.axis === k);
       const len = GLEN * Math.min(1, Math.max(.25, Math.hypot(a.dx, a.dy) || 0) + .0), ex = O.x + a.dx * GLEN, ey = O.y + a.dy * GLEN;
-      g.strokeStyle = g.fillStyle = COL[k]; g.lineWidth = 2.5; g.beginPath(); g.moveTo(O.x, O.y); g.lineTo(ex, ey); g.stroke();
+      if (on) { g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 11; g.beginPath(); g.moveTo(O.x, O.y); g.lineTo(ex, ey); g.stroke(); }
+      g.strokeStyle = g.fillStyle = on ? '#fff' : COL[k]; g.lineWidth = on ? 4 : 2.5; g.beginPath(); g.moveTo(O.x, O.y); g.lineTo(ex, ey); g.stroke();
       if (tool === 'move') { const nx = -a.dy, ny = a.dx; g.beginPath(); g.moveTo(ex + a.dx * 10, ey + a.dy * 10); g.lineTo(ex + nx * 5, ey + ny * 5); g.lineTo(ex - nx * 5, ey - ny * 5); g.closePath(); g.fill(); }
-      else g.fillRect(ex - 5, ey - 5, 10, 10);
-      g.font = '11px system-ui, sans-serif'; g.fillText(k.toUpperCase(), ex + a.dx * 16 - 3, ey + a.dy * 16 + 4); void len;
+      else { const z = on ? 7 : 5; g.fillRect(ex - z, ey - z, 2 * z, 2 * z); }
+      g.font = (on ? 'bold 13px' : '11px') + ' system-ui, sans-serif'; g.fillText(k.toUpperCase(), ex + a.dx * 16 - 3, ey + a.dy * 16 + 4); void len;
     }
-    g.fillStyle = '#fff'; g.beginPath(); g.arc(O.x, O.y, 3.5, 0, 7); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(O.x, O.y, tool === 'scale' && hot('c') ? 7 : 3.5, 0, 7); g.fill();
   }
   function gizmoHit(p) {
     const gz = gizmo(); if (!gz) return null; const { O } = gz;
-    if (tool === 'rotate') { const r = Math.hypot(p.x - O.x, p.y - O.y); return Math.abs(r - GLEN) < 9 ? { type: 'rotate' } : null; }
-    if (tool === 'scale' && Math.hypot(p.x - O.x, p.y - O.y) < 9) return { type: 'scale', axis: null };
+    if (tool === 'rotate') { const r = Math.hypot(p.x - O.x, p.y - O.y); return Math.abs(r - GLEN) < 9 ? { type: 'rotate', k: 'z' } : null; }
+    if (tool === 'scale' && Math.hypot(p.x - O.x, p.y - O.y) < 9) return { type: 'scale', axis: null, k: 'c' };
     for (const k of ['x', 'y', 'z']) {
       const a = gz.axes[k], ex = O.x + a.dx * GLEN, ey = O.y + a.dy * GLEN, vx = ex - O.x, vy = ey - O.y, l2 = vx * vx + vy * vy || 1;
       const t = Math.max(0, Math.min(1, ((p.x - O.x) * vx + (p.y - O.y) * vy) / l2)), dx = p.x - (O.x + vx * t), dy = p.y - (O.y + vy * t);
-      if (Math.hypot(dx, dy) < 9) return { type: tool, axis: tool === 'scale' ? null : k };
+      if (Math.hypot(dx, dy) < 9) return { type: tool, axis: tool === 'scale' ? null : k, k };
     }
     return null;
   }
 
   /* ---------- Blender-style operations: G / R / S, or drag a handle ---------- */
+  const snapNow = () => snapOn !== !!(op && op.ctrl);                            // snapping on, or Ctrl held to switch it for a moment
   function startOp(type, axis, from) {
     if (!sel.length || op) return false;
     if (type === 'rotate' && subSel) { api.status('A single section cannot be turned: leave it (Alt+click) to turn the whole part.'); return false; }
@@ -461,15 +500,18 @@ const Workspace = (() => {
       const sv = a => { const S = viewer.toScreen(add3(op.c, AX[a], .1)); return [(S.x - O.x) * 10, (S.y - O.y) * 10]; };
       if (op.num !== '' && Number.isFinite(parseFloat(op.num))) { const a = op.axis || 'y'; vec = AX[a].map(x => x * parseFloat(op.num) / k); data = `${a.toUpperCase()}: ${parseFloat(op.num)}`; }
       else if (op.axis) {
-        const s = sv(op.axis), l2 = s[0] * s[0] + s[1] * s[1] || 1; let t = (dx * s[0] + dy * s[1]) / l2; if (op.snap) t = Math.round(t * k / 5) * 5 / k;
+        const s = sv(op.axis), l2 = s[0] * s[0] + s[1] * s[1] || 1; let t = (dx * s[0] + dy * s[1]) / l2; if (snapNow()) t = Math.round(t * k / snapStep) * snapStep / k;
         vec = AX[op.axis].map(x => x * t); data = `${op.axis.toUpperCase()}: ${+(t * k).toFixed(2)}`;
       } else {
         const lens = { x: Math.hypot(...sv('x')), y: Math.hypot(...sv('y')), z: Math.hypot(...sv('z')) }, drop = Object.keys(lens).sort((a, b) => lens[a] - lens[b])[0];
         const [a1, a2] = ['x', 'y', 'z'].filter(a => a !== drop), s1 = sv(a1), s2 = sv(a2), det = s1[0] * s2[1] - s1[1] * s2[0] || 1e-9;
         let t1 = (dx * s2[1] - dy * s2[0]) / det, t2 = (s1[0] * dy - s1[1] * dx) / det;
-        if (op.snap) { t1 = Math.round(t1 * k / 5) * 5 / k; t2 = Math.round(t2 * k / 5) * 5 / k; }
+        if (snapNow()) { t1 = Math.round(t1 * k / snapStep) * snapStep / k; t2 = Math.round(t2 * k / snapStep) * snapStep / k; }
         vec = add3(add3([0, 0, 0], AX[a1], t1), AX[a2], t2); data = `${a1.toUpperCase()}: ${+(t1 * k).toFixed(2)}  ${a2.toUpperCase()}: ${+(t2 * k).toFixed(2)}`;
       }
+      // a mirrored part moved sideways would pull its two halves apart: it stays put sideways (Separate it, or turn Mirror off, to move it freely)
+      const stuck = !op.sub && op.ids.some(id => E.isMirrored(E.split(id)[0], E.partOf(next, id)));
+      if (stuck && vec[1] !== 0) { vec = [vec[0], 0, vec[2]]; data += '   (mirrored: sideways is locked, see Separate)'; }
       if (op.sub) E.moveSection(next, op.sub.id, op.sub.sec, vec, op.sub.side); else for (const id of op.ids) E.move(next, id, vec);
       txt = data; op.value = vec;
     } else if (op.type === 'rotate') {
@@ -477,13 +519,13 @@ const Workspace = (() => {
       if (op.num !== '' && Number.isFinite(parseFloat(op.num))) deg = parseFloat(op.num);
       else {
         const a0 = Math.atan2(op.m0.y - O.y, op.m0.x - O.x), a1 = Math.atan2(m.y - O.y, m.x - O.x); let d = (a1 - a0) * 180 / Math.PI; d = ((d + 540) % 360) - 180;
-        deg = d * ROT_SIGN(); if (op.snap) deg = Math.round(deg / 5) * 5;
+        deg = d * ROT_SIGN(); if (snapNow()) deg = Math.round(deg / 5) * 5;
       }
       deg = Math.round(deg * 100) / 100; for (const id of op.ids) E.rotate(next, id, deg); txt = `${deg}°`; op.value = deg;
     } else {
       let f;
       if (op.num !== '' && Number.isFinite(parseFloat(op.num))) f = parseFloat(op.num);
-      else { const r0 = Math.hypot(op.m0.x - O.x, op.m0.y - O.y) || 1; f = Math.max(.05, Math.hypot(m.x - O.x, m.y - O.y) / r0); if (op.snap) f = Math.round(f * 10) / 10; }
+      else { const r0 = Math.hypot(op.m0.x - O.x, op.m0.y - O.y) || 1; f = Math.max(.05, Math.hypot(m.x - O.x, m.y - O.y) / r0); if (snapNow()) f = Math.round(f * 10) / 10; }
       f = Math.max(.01, Math.round(f * 1000) / 1000); if (op.sub) E.scaleSection(next, op.sub.id, op.sub.sec, f); else for (const id of op.ids) E.scaleBy(next, id, f); txt = `×${f}`; op.value = f;
     }
     op.next = next; viewer.show(modelOf(withoutHidden(next)), true);
@@ -508,17 +550,17 @@ const Workspace = (() => {
         const p = rel(e); mouse = p;
         if (op) { endOp(true); return true; }
         const h = sel.length ? gizmoHit(p) : null;
-        if (h) { startOp(h.type, h.axis, p); op.snap = e.ctrlKey; return true; }
+        if (h) { startOp(h.type, h.axis, p); op.ctrl = e.ctrlKey; return true; }
         downAt = { x: e.clientX, y: e.clientY, t: performance.now(), shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey, p };
         return false;
       },
-      move(e) { const p = rel(e); mouse = p; if (op) { op.snap = e.ctrlKey; updateOp(p); } },
+      move(e) { const p = rel(e); mouse = p; if (op) { op.ctrl = e.ctrlKey; updateOp(p); } },
       up() { if (op && op.drag) endOp(true); },
       hover(e) {
         mouse = rel(e); altHeld = e.altKey; if (op || hoverRaf) return;
-        hoverRaf = requestAnimationFrame(() => { hoverRaf = 0; const h = pick(mouse.x, mouse.y); if (h !== hover) { hover = h; cv.classList.toggle('tool-pick', !!h); viewer.redraw(); } updateAltHover(); });
+        hoverRaf = requestAnimationFrame(() => { hoverRaf = 0; updateGizmoHover(); const h = gHover ? null : pick(mouse.x, mouse.y); if (h !== hover) { hover = h; cv.classList.toggle('tool-pick', !!h); viewer.redraw(); } updateAltHover(); });
       },
-      leave() { if (hover || hoverSec) { hover = null; hoverSec = null; viewer.redraw(); } },
+      leave() { if (hover || hoverSec || gHover) { hover = null; hoverSec = null; gHover = null; viewer.redraw(); } },
       dbl: true,
     });
     cv.addEventListener('pointerup', e => {
@@ -541,7 +583,7 @@ const Workspace = (() => {
 
   /* ---------- tools and keys ---------- */
   function setTool(t) {
-    tool = t; document.querySelectorAll('#tools [data-tool]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === t)));
+    tool = t; gHover = null; document.querySelectorAll('#tools [data-tool]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === t)));
     viewer.canvas.classList.toggle('tool-move', t !== 'select'); viewer.redraw();
   }
   const typing = t => t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
@@ -554,7 +596,7 @@ const Workspace = (() => {
       if ((low === 'x' || low === 'y' || low === 'z') && !mod) { op.axis = op.type === 'move' ? (op.axis === low ? null : low) : op.axis; updateOp(op.last); e.preventDefault(); return; }
       if (/^[0-9.]$/.test(k) || (k === '-' && !op.num)) { op.num += k; updateOp(op.last); e.preventDefault(); return; }
       if (k === 'Backspace') { op.num = op.num.slice(0, -1); updateOp(op.last); e.preventDefault(); return; }
-      if (k === 'Control') { op.snap = true; updateOp(op.last); }
+      if (k === 'Control') { op.ctrl = true; updateOp(op.last); }
       return;
     }
     if (mod && low === 'z') { e.preventDefault(); undo(e.shiftKey); return; }
@@ -564,9 +606,12 @@ const Workspace = (() => {
     if (mod && low === 'd') { e.preventDefault(); duplicate(); return; }
     if (mod || (e.target.closest && e.target.closest('dialog'))) return;
     if (e.altKey && low === 'a') { e.preventDefault(); setSel([]); return; }
+    if (e.altKey && low === 'd') { e.preventDefault(); openArray(); return; }
     if (e.altKey && low === 'h') { e.preventDefault(); showAll(); return; }
     if (e.altKey && low === 'z') { e.preventDefault(); setXray(!xrayOn); return; }
     if (e.altKey) return;
+    if (k === 'Tab' && e.shiftKey) { e.preventDefault(); toggleSnap(); return; }
+    if (low === 'p' && !e.shiftKey) { if (sel.length) { e.preventDefault(); separateSel(); } return; }
     if (e.shiftKey && low === 'h') { e.preventDefault(); isolate(); return; }
     if (e.shiftKey && low === 'd') { e.preventDefault(); duplicate(); return; }
     const map = { g: 'move', r: 'rotate', s: 'scale' };
@@ -580,7 +625,7 @@ const Workspace = (() => {
     else if (low === 'q') setTool('select'); else if (low === 'w') setTool('move'); else if (low === 'e') setTool('rotate'); else if (low === 't') setTool('scale');
     else if (k === 'Escape') { if (subSel) { subSel = null; lastKey = ''; changed(); } else if (sel.length) setSel([]); }
     else if (e.code === 'NumpadDecimal' || k === '.') frameSel(); else if (k === 'Home') viewer.resetCamera();
-    else if (e.code === 'Numpad1') viewer.view(e.ctrlKey ? 'side' : 'front'); else if (e.code === 'Numpad3') viewer.view('side'); else if (e.code === 'Numpad7') viewer.view('top'); else if (e.code === 'Numpad5' || e.code === 'Numpad0') viewer.view('iso');
+    else if (e.code === 'Numpad1') viewer.view(e.ctrlKey ? 'side' : 'front'); else if (e.code === 'Numpad3') viewer.view('side'); else if (e.code === 'Numpad7') viewer.view(e.ctrlKey ? 'bottom' : 'top'); else if (e.code === 'Numpad5' || e.code === 'Numpad0') viewer.view('iso');
   }
 
   // View Selected (Numpad .): move the camera so the selection is in the middle
@@ -624,6 +669,13 @@ const Workspace = (() => {
       upg = b.dataset.u; document.querySelectorAll('#upgSeg [data-u]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); rebuild();
     });
     $('xrayBtn').onclick = () => setXray(!xrayOn);
+    const setSnap = on => { snapOn = on; $('snapBtn').setAttribute('aria-pressed', String(on)); try { localStorage.setItem('ship-studio:snap', on ? '1' : '0'); } catch (e) {} viewer.toast(on ? `Snap on: move ${snapStep} units, turn 5°, scale 0.1 (hold Ctrl to switch)` : 'Snap off (hold Ctrl to snap)'); };
+    $('snapBtn').onclick = () => setSnap(!snapOn); toggleSnap = () => setSnap(!snapOn);
+    $('snapStep').onchange = e => { snapStep = Number(e.target.value) || 5; try { localStorage.setItem('ship-studio:snapstep', String(snapStep)); } catch (er) {} };
+    try { snapOn = localStorage.getItem('ship-studio:snap') === '1'; const st = Number(localStorage.getItem('ship-studio:snapstep')); if (st > 0) snapStep = st; } catch (e) {}
+    $('snapBtn').setAttribute('aria-pressed', String(snapOn)); $('snapStep').value = String(snapStep);
+    $('sepWs').onclick = separateSel; $('arrWs').onclick = openArray; $('arrGo').onclick = applyArray; $('arrCancel').onclick = () => $('arrayDlg').close();
+    $('arrayDlg').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); applyArray(); } });
     $('isoBtn').onclick = isolate; $('showAllWs').onclick = showAll; $('showAll').onclick = showAll;
     const sb = $('showBtn'), sm = $('showMenu'), closeShow = () => { sm.hidden = true; sb.setAttribute('aria-expanded', 'false'); };
     sb.onclick = e => { e.stopPropagation(); sm.hidden = !sm.hidden; sb.setAttribute('aria-expanded', String(!sm.hidden)); };
