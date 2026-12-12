@@ -356,6 +356,39 @@ function remove(ship, id) {
   for (const q of parts(ship)) if (partOf(ship, q.id).parent === id) delete partOf(ship, q.id).parent;                // the children of a deleted part become free parts
   return true;
 }
+// Join (Ctrl+J): bodies with the same number of sides become one body: their sections follow each other, front to back by where they start. Everything is
+// written into the first one (offsets are folded into the section positions). Returns { id, msg } or { fail }.
+function joinBodies(ship, ids) {
+  const bs = ids.filter(i => split(i)[0] === 'bodies' && partOf(ship, i));
+  if (bs.length < 2) return { fail: 'Select two or more bodies to join them (wings and rings cannot be joined: Group them instead, Ctrl+G).' };
+  const info = bs.map(id => {
+    const p = partOf(ship, id), px = listOf(p.position && p.position.x).map(Number), py = listOf(p.position && p.position.y).map(Number), pz = listOf(p.position && p.position.z).map(Number);
+    const W = listOf(p.width).map(Number), H = listOf(p.height).map(Number), n = Math.min(px.length || 1e9, py.length, W.length, H.length), o = Object.assign({ x: 0, y: 0, z: 0 }, p.offset);
+    return { id, p, px, py, pz, W, H, n, o: { x: Number(o.x) || 0, y: Number(o.y) || 0, z: Number(o.z) || 0 } };
+  });
+  for (const b of info) {
+    if (isMirrored('bodies', b.p)) return { fail: `${split(b.id)[1]} is mirrored by the game: use Separate mirror (P) first.` };
+    if (!(b.n >= 2) || !isFinite(b.n)) return { fail: `${split(b.id)[1]} has no sections to join.` };
+  }
+  const ref = info[0].p, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  for (const b of info.slice(1)) {
+    if (!same(b.p.section_segments, ref.section_segments)) return { fail: `${split(b.id)[1]} has a different number of sides (Sides): the bodies must match.` };
+    if ((Number(b.p.angle) || 0) !== (Number(ref.angle) || 0) || !!b.p.vertical !== !!ref.vertical) return { fail: `${split(b.id)[1]} is turned differently (angle / vertical).` };
+    if (b.p.laser || b.p.propeller) return { fail: `${split(b.id)[1]} has a cannon or booster: it would be lost. Remove it first, or join the other way round.` };
+  }
+  info.sort((a, b) => (a.py[0] + a.o.y) - (b.py[0] + b.o.y));
+  const first = info[0], X = [], Y = [], Z = [], W = [], H = [], T = []; let warn = false;
+  const texOf = (b, nseg) => { const t = b.p.texture, a = t == null ? [4] : Array.isArray(t) ? t : [t]; return Array.from({ length: nseg }, (_, i) => (a[i] !== undefined ? a[i] : a[a.length - 1])); };
+  info.forEach((b, j) => {
+    const dx = b.o.x - first.o.x, dy = b.o.y - first.o.y, dz = b.o.z - first.o.z;
+    if (j > 0) { const lastW = W[W.length - 1], lastH = H[H.length - 1]; if (lastW > 0 || lastH > 0 || b.W[0] > 0 || b.H[0] > 0) warn = true; T.push(T.length ? T[T.length - 1] : 4); }
+    for (let i = 0; i < b.n; i++) { X.push(r2((b.px[i] !== undefined ? b.px[i] : 0) + dx)); Y.push(r2(b.py[i] + dy)); Z.push(r2((b.pz[i] !== undefined ? b.pz[i] : b.pz.length ? b.pz[b.pz.length - 1] : 0) + dz)); W.push(b.W[i]); H.push(b.H[i]); }
+    T.push(...texOf(b, b.n - 1));
+  });
+  const p = first.p; p.position = { x: X, y: Y, z: Z }; p.width = W; p.height = H; p.texture = T;
+  for (const b of info.slice(1)) remove(ship, b.id);
+  return { id: first.id, msg: `Joined ${info.length} bodies into ${split(first.id)[1]}${warn ? '. Where the ends are not closed (width 0) a connecting band appears.' : '.'}` };
+}
 function rename(ship, id, name) {
   const [g, k] = split(id); name = String(name).trim().replace(/[^\w$]/g, '_');
   if (!name || name === k || !ship[g] || ship[g][k] === undefined || ship[g][name] !== undefined) return null;
@@ -548,5 +581,5 @@ function toFBX(model, ship) {
   return cat(out);
 }
 
-return { addPrimitive, removeSection, dupSection, movePoint, evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
+return { joinBodies, addPrimitive, removeSection, dupSection, movePoint, evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
 });
