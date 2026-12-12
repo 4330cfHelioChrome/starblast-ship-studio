@@ -17,7 +17,7 @@ function parts(ship) {
   const out = [];
   for (const g of Object.keys(GROUPS)) for (const key of Object.keys((ship && ship[g]) || {})) {
     const p = ship[g][key] || {};
-    out.push({ id: g + '.' + key, group: g, key, kind: GROUPS[g], laser: !!p.laser, propeller: !!p.propeller, mirrored: isMirrored(g, p) });
+    out.push({ id: g + '.' + key, group: g, key, kind: GROUPS[g], laser: !!p.laser, propeller: !!p.propeller, mirrored: isMirrored(g, p), grp: typeof p.group === 'string' ? p.group : '' });
   }
   return out;
 }
@@ -59,17 +59,32 @@ function rotate(ship, id, deg) {
   return false;
 }
 const mul = (a, f) => (Array.isArray(a) ? a.map(x => r2((Number(x) || 0) * f)) : typeof a === 'number' ? r2(a * f) : a);
+// f: one factor for all sizes, or per axis { x, y, z } (x sideways, y along the ship, z up). A body's width follows x, its length (position.y) y, its height z.
+const factors = f => (typeof f === 'number' ? { x: f, y: f, z: f } : { x: f.x === undefined ? 1 : f.x, y: f.y === undefined ? 1 : f.y, z: f.z === undefined ? 1 : f.z });
 function scaleBy(ship, id, f) {
-  const p = partOf(ship, id); if (!p || !(f > 0)) return false;
+  const p = partOf(ship, id), F = p && factors(f); if (!p || !(F.x > 0 && F.y > 0 && F.z > 0)) return false;
   const [g] = split(id);
-  if (g === 'bodies' || g === 'tori') {
-    p.width = mul(p.width, f); p.height = mul(p.height, f);
-    if (p.position) for (const a of ['x', 'y', 'z']) if (p.position[a] !== undefined) p.position[a] = mul(p.position[a], f);
-    if (g === 'tori' && p.radius !== undefined) p.radius = mul(p.radius, f);
+  if (g === 'bodies') {
+    p.width = mul(p.width, F.x); p.height = mul(p.height, F.z);
+    if (p.position) { if (p.position.x !== undefined) p.position.x = mul(p.position.x, F.x); if (p.position.y !== undefined) p.position.y = mul(p.position.y, F.y); if (p.position.z !== undefined) p.position.z = mul(p.position.z, F.z); }
+  } else if (g === 'tori') {
+    p.width = mul(p.width, F.y); p.height = mul(p.height, F.x);                 // a ring's width runs along the ship, its height across it
+    if (p.radius !== undefined) p.radius = mul(p.radius, F.x);
+    if (p.position) { if (p.position.x !== undefined) p.position.x = mul(p.position.x, F.x); if (p.position.y !== undefined) p.position.y = mul(p.position.y, F.y); }
   } else {
-    p.length = mul(p.length, f); p.width = mul(p.width, f); p.position = mul(p.position, f);
+    p.length = mul(p.length, F.x); p.width = mul(p.width, F.y); p.position = mul(p.position, F.y);
+    if (p.bump && typeof p.bump.size === 'number') p.bump.size = r2(p.bump.size * F.z);
   }
   return true;
+}
+// scale the distances between several parts about a centre c (data units), per axis: used when more than one part is scaled together
+function scaleOffsets(ship, ids, c, f) {
+  const F = factors(f);
+  for (const id of ids) {
+    const p = partOf(ship, id); if (!p) continue;
+    const o = p.offset = Object.assign({ x: 0, y: 0, z: 0 }, p.offset);
+    for (const a of ['x', 'y', 'z']) o[a] = r2(c[a] + ((Number(o[a]) || 0) - c[a]) * F[a]);
+  }
 }
 
 // ---------- one section (one value of each list) ----------
@@ -102,9 +117,10 @@ function moveSection(ship, id, i, d, side) {
   return false;
 }
 function scaleSection(ship, id, i, f) {
-  const p = partOf(ship, id); if (!p || !(f > 0)) return false;
-  const [g] = split(id), mulAt = path => { const v = getAt(p, path, i); if (typeof v === 'number') setAt(p, path, i, r2(v * f)); };
-  mulAt('width'); if (g !== 'wings') mulAt('height'); else if (i < listOf(p.length).length) mulAt('length');
+  const p = partOf(ship, id), F = p && factors(f); if (!p || !(F.x > 0 && F.y > 0 && F.z > 0)) return false;
+  const [g] = split(id), mulAt = (path, k) => { const v = getAt(p, path, i); if (typeof v === 'number') setAt(p, path, i, r2(v * k)); };
+  if (g === 'tori') { mulAt('width', F.y); mulAt('height', F.x); }
+  else { mulAt('width', g === 'wings' ? F.y : F.x); if (g !== 'wings') mulAt('height', F.z); else if (i < listOf(p.length).length) mulAt('length', F.x); }
   return true;
 }
 
@@ -169,6 +185,7 @@ function array(ship, ids, count, off) {
     const p = partOf(ship, id); if (!p) continue; const [g, k] = split(id);
     for (let i = 1; i < count; i++) {
       const key = freeKey(ship, g, k.replace(/_a\d+$/, '') + '_a' + i), c = clone(p);
+      if (c.group) c.group = c.group + '_a' + i;
       c.offset = Object.assign({ x: 0, y: 0, z: 0 }, c.offset);
       for (const a of ['x', 'y', 'z']) c.offset[a] = r2((Number(c.offset[a]) || 0) + i * (Number(off[a]) || 0));
       ship[g][key] = c; made.push(g + '.' + key);
@@ -176,6 +193,26 @@ function array(ship, ids, count, off) {
   }
   return made;
 }
+// ---------- groups: parts that belong together (this Studio's own `group` key; the game ignores it) ----------
+const cleanName = n => String(n).trim().replace(/[^\w$ -]/g, '_').slice(0, 40);
+function groupNames(ship) { return [...new Set(parts(ship).map(p => p.grp).filter(Boolean))]; }
+function freeGroup(ship, base) { const used = new Set(groupNames(ship)); let k = base, n = 2; while (used.has(k)) k = base + n++; return k; }
+function group(ship, ids, name) {
+  const list = ids.filter(i => partOf(ship, i)); if (list.length < 2) return null;
+  const g = name ? cleanName(name) : freeGroup(ship, 'group');
+  for (const i of list) partOf(ship, i).group = g;
+  return g;
+}
+function ungroup(ship, ids) { let n = 0; for (const i of ids) { const p = partOf(ship, i); if (p && p.group !== undefined) { delete p.group; n++; } } return n; }
+function renameGroup(ship, from, to) {
+  to = cleanName(to); if (!to || to === from || groupNames(ship).includes(to)) return null;
+  for (const p of parts(ship)) if (p.grp === from) partOf(ship, p.id).group = to;
+  return to;
+}
+const members = (ship, name) => parts(ship).filter(p => p.grp === name).map(p => p.id);
+// the ids to act on when `ids` are picked: every member of the group of each one
+function expand(ship, ids) { const out = new Set(); for (const i of ids) { const p = partOf(ship, i); if (!p) continue; if (p.group) members(ship, p.group).forEach(m => out.add(m)); else out.add(i); } return [...out]; }
+
 function remove(ship, id) { const [g, k] = split(id); if (!ship[g] || ship[g][k] === undefined) return false; delete ship[g][k]; if (!Object.keys(ship[g]).length) delete ship[g]; return true; }
 function rename(ship, id, name) {
   const [g, k] = split(id); name = String(name).trim().replace(/[^\w$]/g, '_');
@@ -343,5 +380,5 @@ function toFBX(model, ship) {
   return cat(out);
 }
 
-return { isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
+return { scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
 });
