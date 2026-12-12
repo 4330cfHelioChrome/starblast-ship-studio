@@ -26,3 +26,11 @@ test('compactCoffee puts plain arrays back on one line and wraps long ones', () 
   const objs = 'a: [\n  {\n    x: 1\n  }\n]\n';
   assert.equal(compactCoffee(objs), objs);                   // arrays of objects are left alone
 });
+
+test('viewLasers turns compiled cannons into editor units, and isMarker finds the team ring bodies', () => {
+  const { viewLasers, isMarker } = require('../parse');
+  const o = { size: 1.2, bodies: { a: {} }, typespec: { lasers: [{ x: 1.2, y: -2.4, z: 0, angle: 0, damage: [1, 2], rate: 2, number: 1 }] } };
+  const l = viewLasers(o); assert.deepEqual([l[0].x, l[0].y, l[0].z, l[0].rate], [50, -100, 0, 2]);
+  assert.equal(viewLasers({ ...o, bodies: { a: { laser: {} } } }), null); assert.equal(viewLasers({ ...o, lasers: [] }), null); assert.equal(viewLasers({ size: 1, bodies: {} }), null);
+  assert.ok(isMarker('teamMarker') && isMarker('teamMarkerOuter') && !isMarker('marker'));
+});
