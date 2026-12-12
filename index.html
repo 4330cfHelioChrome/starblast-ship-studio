@@ -39,6 +39,7 @@
       <div class="wsbar">
         <button type="button" data-add="body" title="Add a body">+ Body</button><button type="button" data-add="wing" title="Add a wing">+ Wing</button><button type="button" data-add="torus" title="Add a ring">+ Ring</button>
         <button type="button" id="isoBtn" title="Hide everything but the selection (Shift+H)">Isolate</button><button type="button" id="showAllWs" title="Show every part again (Alt+H)">Show all</button>
+        <button type="button" id="sepWs" title="Make a mirrored part and its mirror image two separate parts (P)">Separate</button><button type="button" id="arrWs" title="Repeat the selected parts (Alt+D)">Array</button>
         <button type="button" id="wsDup" title="Duplicate (Shift+D)">Copy</button><button type="button" id="wsDel" title="Delete (X)">Delete</button>
       </div>
       <input id="wsFilter" type="search" class="wsfilter" placeholder="Filter parts" aria-label="Filter parts" autocomplete="off">
@@ -53,7 +54,7 @@
       </div>
       <div class="cvwrap"><canvas id="modelCv" aria-label="3D preview of the ship; click a part to select it, drag to rotate, scroll or pinch to zoom" tabindex="0"></canvas><canvas id="selCv" aria-hidden="true"></canvas><div id="opLine" class="opline" role="status" hidden></div><p id="modelEmpty" class="cvempty" hidden>No 3D data in this code</p></div>
       <div class="vbar"><span class="dim">Drag: rotate · Shift+drag / right drag: move camera · wheel: zoom · Ctrl+wheel: zoom speed</span>
-        <span class="vbtns"><button type="button" id="xrayBtn" aria-pressed="false" title="See through the hull (Alt+Z)">X-ray</button><span class="menuwrap"><button type="button" id="showBtn" aria-haspopup="true" aria-expanded="false" title="Hide kinds of parts, or the booster flames, for a moment">Show ▾</button><div id="showMenu" class="menu showmenu" hidden><label><input type="checkbox" data-show="bodies" checked> Bodies</label><label><input type="checkbox" data-show="wings" checked> Wings</label><label><input type="checkbox" data-show="tori" checked> Rings</label><label><input type="checkbox" data-show="flames" checked> Booster flames</label><button type="button" id="showAll">Show everything</button></div></span><button type="button" id="invRot" aria-pressed="false" title="Swap the direction of up / down dragging (left / right stays)">Invert up/down</button><button type="button" data-view="top">Top</button><button type="button" data-view="side">Side</button><button type="button" data-view="front">Front</button><button type="button" data-view="iso">3D</button></span></div>
+        <span class="vbtns"><button type="button" id="snapBtn" aria-pressed="false" title="Snap moves, turns and scales to steps (Shift+Tab; hold Ctrl to switch while dragging)">Snap</button><select id="snapStep" class="snapstep" aria-label="Snap step in units" title="Snap step (units)"><option>1</option><option>2</option><option selected>5</option><option>10</option><option>25</option></select><button type="button" id="xrayBtn" aria-pressed="false" title="See through the hull (Alt+Z)">X-ray</button><span class="menuwrap"><button type="button" id="showBtn" aria-haspopup="true" aria-expanded="false" title="Hide kinds of parts, or the booster flames, for a moment">Show ▾</button><div id="showMenu" class="menu showmenu" hidden><label><input type="checkbox" data-show="bodies" checked> Bodies</label><label><input type="checkbox" data-show="wings" checked> Wings</label><label><input type="checkbox" data-show="tori" checked> Rings</label><label><input type="checkbox" data-show="flames" checked> Booster flames</label><button type="button" id="showAll">Show everything</button></div></span><button type="button" id="invRot" aria-pressed="false" title="Swap the direction of up / down dragging (left / right stays)">Invert up/down</button><button type="button" data-view="top">Top</button><button type="button" data-view="bottom">Bottom</button><button type="button" data-view="side">Side</button><button type="button" data-view="front">Front</button><button type="button" data-view="iso">3D</button></span></div>
       <p class="dim gunnote" id="gunInfo" hidden></p>
       <div class="huebox" role="group" aria-labelledby="hueLbl">
         <span class="huelbl" id="hueLbl">Ship color</span>
@@ -98,6 +99,12 @@
     <a class="gh" href="https://github.com/4330cfHelioChrome/starblast-ship-studio" target="_blank" rel="noopener" aria-label="GitHub repository" title="GitHub repository"><svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
   </footer>
 </div>
+<dialog id="arrayDlg" class="codedlg arraydlg" aria-labelledby="arrTitle">
+  <div class="dhead"><h2 id="arrTitle">Array</h2><button type="button" class="dclose" onclick="document.getElementById('arrayDlg').close()" aria-label="Close">×</button></div>
+  <p class="dnote">Repeat the selected parts. Each copy is moved by the offset from the one before it (ship data units). Copies are normal parts you can edit.</p>
+  <div class="arrgrid"><label>Count<input id="arrN" type="number" min="2" max="60" value="3"></label><label>X (sideways)<input id="arrX" type="number" value="0"></label><label>Y (along)<input id="arrY" type="number" value="30"></label><label>Z (up)<input id="arrZ" type="number" value="0"></label></div>
+  <div class="dfoot"><span class="dim">Count includes the original.</span><span><button type="button" class="dbtn ghost" id="arrCancel">Cancel</button> <button type="button" class="dbtn" id="arrGo">Make array</button></span></div>
+</dialog>
 <dialog id="findDlg" class="codedlg finddlg" aria-labelledby="findTitle">
   <div class="dhead"><h2 id="findTitle">Find a ship</h2><button type="button" class="dclose" id="findShipClose" aria-label="Close">×</button></div>
   <p class="dnote">Search every ship in the Ship Index (vanilla and mods). Its code is read live from the original source (the Starblast modding repository or the mod's own script) and opened here; the models belong to their authors.</p>
@@ -556,7 +563,7 @@ const viewer = (() => {
     if (ptrs.size >= 2) { const g = gap(), m2 = mid2(); zoom = Math.max(.2, Math.min(30, zoom * g / pinch)); pinch = g; pan = [pan[0] + m2.x - before.x, pan[1] + m2.y - before.y]; redraw(); return; }
     if (!drag) return;
     if (panning) { pan = [pan[0] + e.clientX - drag.x, pan[1] + e.clientY - drag.y]; drag = { x: e.clientX, y: e.clientY }; redraw(); return; }
-    yaw += (e.clientX - drag.x) * 0.01; pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, pitch + (e.clientY - drag.y) * 0.01 * flip));
+    yaw += (e.clientX - drag.x) * 0.01; pitch = Math.max(0, Math.min(Math.PI, pitch + (e.clientY - drag.y) * 0.01 * flip));
     drag = { x: e.clientX, y: e.clientY }; redraw();
   });
   const end = e => {
@@ -603,7 +610,7 @@ const viewer = (() => {
   });
   cv.addEventListener('dblclick', () => { if (hook && hook.dbl) return; zoom = 1; pan = [0, 0]; view('iso'); });
   function view(name) {
-    ({ top: () => { yaw = 0; pitch = 0; }, side: () => { yaw = Math.PI / 2; pitch = Math.PI / 2; }, front: () => { yaw = Math.PI; pitch = Math.PI / 2; }, iso: () => { yaw = -0.5; pitch = 0.9; } })[name]();
+    ({ top: () => { yaw = 0; pitch = 0; }, side: () => { yaw = Math.PI / 2; pitch = Math.PI / 2; }, front: () => { yaw = Math.PI; pitch = Math.PI / 2; }, bottom: () => { yaw = 0; pitch = Math.PI; }, iso: () => { yaw = -0.5; pitch = 0.9; } })[name]();
     redraw();
   }
   window.addEventListener('resize', () => { if (dlg.open) redraw(); });
