@@ -151,6 +151,36 @@ function scaleSection(ship, id, i, f) {
   return true;
 }
 
+// ---------- loop cut: new sections inside a segment ----------
+// Between section `seg` and the next, add `n` new sections spaced evenly; every list of the part gets interpolated entries (like Ctrl+R in Blender). Bodies and wings.
+function cutSegment(ship, id, seg, n) {
+  const p = partOf(ship, id); if (!p) return false; const [g] = split(id); n = Math.max(1, Math.min(30, Math.round(n)));
+  const lerp = (a, b, t) => r2(a + (b - a) * t);
+  const grow = (path, valid) => {                                                    // a list with one entry per section: insert the in-between values after seg
+    const a = listOf(getIn(p, path)).map(Number); if (a.length < seg + 2) return;
+    const out = a.slice(0, seg + 1);
+    for (let k = 1; k <= n; k++) out.push(lerp(a[seg], a[seg + 1], k / (n + 1)));
+    setIn(p, path, out.concat(a.slice(seg + 1)));
+  };
+  const dup = (path) => {                                                            // a list with one entry per segment: the cut segment becomes n + 1 of the same kind
+    const v = getIn(p, path); if (!Array.isArray(v) || v.length <= seg) return;
+    setIn(p, path, v.slice(0, seg + 1).concat(Array(n).fill(v[seg]), v.slice(seg + 1)));
+  };
+  if (g === 'bodies') {
+    if (listOf(p.position && p.position.y).length < seg + 2) return false;
+    for (const k of ['position.x', 'position.y', 'position.z', 'width', 'height']) grow(k);
+    dup('texture'); return true;
+  }
+  if (g === 'wings') {
+    if (listOf(p.width).length < seg + 2) return false;
+    grow('width'); grow('position');
+    const len = listOf(p.length).map(Number);                                      // the segment's length is shared out between the parts
+    if (len.length > seg) { const part = r2(len[seg] / (n + 1)); setIn(p, 'length', len.slice(0, seg).concat(Array(n + 1).fill(part), len.slice(seg + 1))); }
+    dup('angle'); dup('texture'); return true;
+  }
+  return false;
+}
+
 // ---------- adding, copying, removing ----------
 const DEFAULTS = {
   body: () => ({ section_segments: 12, offset: { x: 0, y: 0, z: 0 }, position: { x: [0, 0, 0, 0], y: [-50, -30, 30, 50], z: [0, 0, 0, 0] }, width: [0, 20, 20, 0], height: [0, 15, 15, 0], texture: [4] }),
@@ -448,5 +478,5 @@ function toFBX(model, ship) {
   return cat(out);
 }
 
-return { shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
+return { cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
 });
