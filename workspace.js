@@ -64,7 +64,45 @@ const Workspace = (() => {
     sel = set; if (!keepSub) subSel = null; if (lastSub && !set.includes(lastSub.id)) lastSub = null; changed();
   }
   const toggle = id => setSel(sel.includes(id) ? sel.filter(x => x !== id) : [...sel, id]);
-  function changed() { if (edit) editSync(); renderTree(); renderProps(); viewer.redraw(); codeFocus(true); }
+  function changed() { if (edit) editSync(); scheduleCheck(); renderTree(); renderProps(); viewer.redraw(); codeFocus(true); }
+
+  /* ---------- Check: things likely to go wrong in the game ---------- */
+  let checkTimer = 0, checkPanel = null, checkList = [];
+  function scheduleCheck() { clearTimeout(checkTimer); checkTimer = setTimeout(updateCheck, 500); }
+  function updateCheck() {
+    const b = $('checkBtn'); if (!b || !ship) return; checkList = E.validate(ship); const er = checkList.filter(x => x.level === 'error').length;
+    b.textContent = checkList.length ? `Check (${checkList.length})` : 'Check ✓'; b.dataset.state = er ? 'error' : checkList.length ? 'warn' : 'ok'; if (checkPanel && !checkPanel.hidden) renderCheck();
+  }
+  function renderCheck() {
+    checkPanel.innerHTML = '<h4>Check the ship</h4>' + (checkList.length ? '<p class="note">Click a line to select that part. These are likely problems, not rules: the game decides.</p>' +
+      checkList.map((x, i) => `<button type="button" class="chk ${x.level}" data-i="${i}"><b>${x.level === 'error' ? 'Error' : 'Warning'}</b> ${esc(x.msg)}</button>`).join('') : '<p class="note">Nothing found: every part has its lists, sides and textures in range, and a cannon exists.</p>');
+  }
+  function toggleCheck() {
+    if (!checkPanel) {
+      checkPanel = document.createElement('div'); checkPanel.className = 'refpanel chkpanel'; checkPanel.hidden = true; document.body.appendChild(checkPanel);
+      checkPanel.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; const x = checkList[+b.dataset.i]; if (x && x.id && E.partOf(ship, x.id)) { if (edit) editOff(true); setSel([x.id]); } });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && !checkPanel.hidden) checkPanel.hidden = true; });
+      document.addEventListener('pointerdown', e => { if (!checkPanel.hidden && !checkPanel.contains(e.target) && e.target !== $('checkBtn')) checkPanel.hidden = true; }, true);
+    }
+    checkPanel.hidden = !checkPanel.hidden;
+    if (!checkPanel.hidden) { updateCheck(); renderCheck(); const r = $('checkBtn').getBoundingClientRect(); checkPanel.style.left = Math.max(8, Math.min(innerWidth - 348, r.left)) + 'px'; checkPanel.style.top = Math.max(8, r.top - Math.min(checkPanel.offsetHeight, innerHeight * .7) - 6) + 'px'; }
+  }
+
+  /* ---------- reference images are kept in this browser (IndexedDB), nothing leaves it ---------- */
+  const refDB = (() => {
+    let db = null;
+    const open = () => new Promise((ok, no) => { if (db) return ok(db); try { const r = indexedDB.open('ship-studio-refs', 1); r.onupgradeneeded = () => r.result.createObjectStore('refs', { keyPath: 'id' }); r.onsuccess = () => { db = r.result; ok(db); }; r.onerror = () => no(r.error); } catch (e) { no(e); } });
+    const tx = (mode, f) => open().then(d => new Promise((ok, no) => { const t = d.transaction('refs', mode), s = t.objectStore('refs'), r = f(s); t.oncomplete = () => ok(r && r.result); t.onerror = () => no(t.error); }));
+    return { put: v => tx('readwrite', s => s.put(v)).catch(() => {}), del: id => tx('readwrite', s => s.delete(id)).catch(() => {}), all: () => tx('readonly', s => s.getAll()).catch(() => []) };
+  })();
+  const refSave = r => { clearTimeout(r._t); r._t = setTimeout(() => { if (!r.blob) return; const { id, name, blob, plane, w, x, y, op, flip, only, behind, show } = r; refDB.put({ id, name, blob, plane, w, x, y, op, flip, only, behind, show }); }, 300); };
+  async function refRestore() {
+    const all = await refDB.all(); if (!all || !all.length) return; let left = all.length;
+    for (const d of all) {
+      const url = URL.createObjectURL(d.blob), img = new Image();
+      img.onload = () => { refs.push({ ...d, img }); if (!--left) { refs.sort((a, b) => a.id - b.id); refSync(); renderRefs(); } }; img.onerror = () => { left--; }; img.src = url;
+    }
+  }
 
   /* ---------- reference images: a drawing behind or over the ship, in the front, side or top view (they stay in this browser, nothing is uploaded) ---------- */
   const refs = []; let refPanel = null;
@@ -73,7 +111,7 @@ const Workspace = (() => {
   function addRef(file) {
     if (!file || !/^image\//.test(file.type)) return;
     const url = URL.createObjectURL(file), img = new Image(), av = viewer.axisView(), pl = av ? Object.keys(PLANE_VIEWS).find(k => PLANE_VIEWS[k].includes(av)) : 'front';
-    img.onload = () => { refs.push({ name: file.name, img, plane: pl || 'front', w: 100, x: 0, y: 0, op: .5, flip: false, only: true, behind: false, show: true }); refSync(); renderRefs(); };
+    img.onload = () => { const r = { id: Date.now() + Math.random(), blob: file, name: file.name, img, plane: pl || 'front', w: 100, x: 0, y: 0, op: .5, flip: false, only: true, behind: false, show: true }; refs.push(r); refSave(r); refSync(); renderRefs(); };
     img.onerror = () => { URL.revokeObjectURL(url); viewer.toast('That file is not a picture the browser can read'); };
     img.src = url;
   }
@@ -103,7 +141,7 @@ const Workspace = (() => {
   }
   function renderRefs() {
     if (!refPanel) return;
-    refPanel.innerHTML = '<h4>Reference images</h4><p class="note">Pick a picture (or drop one on the 3D view). It sits in the front, side or top view like in Blender. Size is in ship units, X / Y move it. The pictures stay in this browser only.</p><button type="button" class="dbtn" id="refAdd">Add image…</button>' +
+    refPanel.innerHTML = '<h4>Reference images</h4><p class="note">Pick a picture (or drop one on the 3D view). It sits in the front, side or top view like in Blender. Size is in ship units, X / Y move it. The pictures are kept in this browser only (nothing is uploaded).</p><button type="button" class="dbtn" id="refAdd">Add image…</button>' +
       refs.map((r, i) => `<div class="refrow" data-i="${i}"><div class="rt"><b title="${esc(r.name)}">${esc(r.name)}</b><button type="button" data-a="show" aria-pressed="${r.show}">${r.show ? 'Shown' : 'Hidden'}</button><button type="button" data-a="del" title="Remove">✕</button></div>
         <div class="rg"><label>View <select data-k="plane">${['front', 'side', 'top'].map(p => `<option value="${p}"${p === r.plane ? ' selected' : ''}>${p[0].toUpperCase() + p.slice(1)}</option>`).join('')}</select></label>
         <label>Opacity <input type="range" data-k="op" min="0.05" max="1" step="0.05" value="${r.op}"></label></div>
@@ -116,13 +154,13 @@ const Workspace = (() => {
       refPanel.addEventListener('click', e => {
         if (e.target.id === 'refAdd') { $('refFile').click(); return; }
         const row = e.target.closest('.refrow'), a = e.target.closest('[data-a]'); if (!row || !a) return; const r = refs[+row.dataset.i];
-        if (a.dataset.a === 'del') refs.splice(+row.dataset.i, 1); else r.show = !r.show;
+        if (a.dataset.a === 'del') { refs.splice(+row.dataset.i, 1); refDB.del(r.id); } else { r.show = !r.show; refSave(r); }
         refSync(); renderRefs();
       });
       refPanel.addEventListener('input', e => {
         const row = e.target.closest('.refrow'), k = e.target.dataset.k; if (!row || !k) return; const r = refs[+row.dataset.i];
         r[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.tagName === 'SELECT' ? e.target.value : (parseFloat(e.target.value) || (k === 'w' ? r.w : 0));
-        if (k === 'w' && r.w < 1) r.w = 1; refSync();
+        if (k === 'w' && r.w < 1) r.w = 1; refSave(r); refSync();
       });
       $('refFile').onchange = e => { [...e.target.files].forEach(addRef); e.target.value = ''; };
       document.addEventListener('keydown', e => { if (e.key === 'Escape' && !refPanel.hidden) { refPanel.hidden = true; } });
@@ -132,6 +170,49 @@ const Workspace = (() => {
     }
     refPanel.hidden = force === undefined ? !refPanel.hidden : !force;
     if (!refPanel.hidden) { renderRefs(); const r = $('refBtn').getBoundingClientRect(); refPanel.style.left = Math.max(8, Math.min(innerWidth - refPanel.offsetWidth - 8, r.left)) + 'px'; refPanel.style.top = Math.max(8, r.top - Math.min(refPanel.offsetHeight, innerHeight * .7) - 6) + 'px'; }
+  }
+
+  /* ---------- options: pivot, snap target, proportional and mirror editing ---------- */
+  let pivot = 'median', snapMode = 'grid', propOn = false, propR = 2, mirOn = false;
+  const OPTKEY = 'ship-studio:opts';
+  function saveOpts() { try { localStorage.setItem(OPTKEY, JSON.stringify({ pivot, snapMode, propOn, propR, mirOn })); } catch (e) {} }
+  function initOpts() {
+    try { const o = JSON.parse(localStorage.getItem(OPTKEY) || '{}'); if (o.pivot) pivot = o.pivot; if (o.snapMode) snapMode = o.snapMode; propOn = !!o.propOn; if (o.propR) propR = o.propR; mirOn = !!o.mirOn; } catch (e) {}
+    const set = () => { $('pivotSel').value = pivot; $('snapTo').value = snapMode; $('propOn').checked = propOn; $('propR').value = String(propR); $('mirOn').checked = mirOn; };
+    set();
+    $('pivotSel').onchange = e => { pivot = e.target.value; saveOpts(); viewer.redraw(); }; $('snapTo').onchange = e => { snapMode = e.target.value; saveOpts(); };
+    $('propOn').onchange = e => { propOn = e.target.checked; saveOpts(); viewer.redraw(); }; $('propR').onchange = e => { propR = +e.target.value; saveOpts(); };
+    $('mirOn').onchange = e => { mirOn = e.target.checked; saveOpts(); };
+    window.__setProp = () => { propOn = !propOn; set(); saveOpts(); viewer.toast('Proportional editing ' + (propOn ? 'on' : 'off')); };
+  }
+  const smooth = x => x * x * (3 - 2 * x);
+  function ringTargets() {                                                    // the selected rings (weight 1) and, with proportional editing, their neighbours (weight falling off)
+    const n = ringCount(), side = edit.secs[0].side, set = edit.secs.map(s => s.sec), out = [];
+    for (let q = 0; q < n; q++) {
+      const d = Math.min(...set.map(s => Math.abs(q - s))); if (d === 0) out.push({ sec: q, side, w: 1 }); else if (propOn && d <= propR) out.push({ sec: q, side, w: smooth(1 - d / (propR + 1)) });
+    }
+    return out;
+  }
+  const mixF = (F, w) => (typeof F === 'number' ? 1 + (F - 1) * w : { x: 1 + (F.x - 1) * w, y: 1 + (F.y - 1) * w, z: 1 + (F.z - 1) * w });
+  const partnerOf = id => {                                                   // the other half of a separated pair: name_L or name_mirror
+    const [g, k] = E.split(id), base = k.replace(/_(L|mirror\d*)$/, '');
+    for (const c of base !== k ? [base] : [k + '_L', k + '_mirror']) if (c !== k && E.partOf(ship, g + '.' + c)) return g + '.' + c;
+    return null;
+  };
+  // points of the model other parts offer to snap to (screen positions are worked out once: the camera does not move during an operation)
+  function snapCandidates(skip) {
+    const m = viewer.model(); if (!m) return null; const out = [], P = projected(m), xs = [], ys = [];
+    for (let i = 0; i < m.vertices.length; i++) { if (skip.has(i)) continue; const q = P[i]; if (q.w <= 0) continue; out.push(m.vertices[i]); xs.push(q.x); ys.push(q.y); }
+    return { v: out, xs, ys };
+  }
+  function snapPoint(vec) {
+    const c = op.c, S = viewer.toScreen(add3(c, vec)), cd = op.cand; let bi = -1, bd = 18 * 18;
+    for (let i = 0; i < cd.xs.length; i++) { const dx = cd.xs[i] - S.x, dy = cd.ys[i] - S.y, d = dx * dx + dy * dy; if (d < bd) { bd = d; bi = i; } }
+    if (bi < 0) { op.snapT = null; return vec; }
+    const T = cd.v[bi], d = [T[0] - c[0], T[1] - c[1], T[2] - c[2]]; op.snapT = T;
+    if (op.axis) { const a = AX[op.axis], t = d[0] * a[0] + d[1] * a[1] + d[2] * a[2]; return a.map(x => x * t); }
+    if (op.plane) { const a = AX[op.plane], t = d[0] * a[0] + d[1] * a[1] + d[2] * a[2]; return d.map((x, i) => x - a[i] * t); }
+    return d;
   }
 
   /* ---------- Edit mode (Tab): the sections and points of one part; the other parts turn see-through ---------- */
@@ -174,6 +255,13 @@ const Workspace = (() => {
     const before = c => segs.filter(q => q < c).length;
     const keep = [...set].map(q => q + before(q)), made = segs.map(q => q + 1 + before(q)); edit.secs = [...new Set([...keep, ...made])].sort((a, b) => a - b).map(q => ({ sec: q, side }));
     mutate(s => { let ok = false; for (const q of segs.slice().reverse()) ok = E.cutSegment(s, id, q, 1) || ok; return ok ? undefined : false; }, [id]);
+  }
+  function editBevel(t) {                                                     // Ctrl+B: cut the corner at the selected rings (not the end ones)
+    const id = edit.id, side = edit.secs.length ? edit.secs[0].side : 1, list = [...new Set(edit.secs.map(s => s.sec))].sort((a, b) => a - b), n = ringCount(), ok = list.filter(q => q > 0 && q < n - 1);
+    if (!ok.length) { viewer.toast('Select a ring that is not at the end of the part, then press Ctrl+B'); return; }
+    edit.secs = ok.flatMap((q, j) => [{ sec: q + j, side }, { sec: q + j + 1, side }]);
+    mutate(s => { let r = false; for (const q of ok.slice().reverse()) r = E.bevelSection(s, id, q, t) || r; return r ? undefined : false; }, [id]);
+    viewer.toast('Bevel: the corner is cut. Press Ctrl+B again for a finer cut, or G to shape it.');
   }
   function editExtrude() {                                                    // E: copy the selected rings and carry them along the ship, like extruding the end face
     if (!edit.secs.length) { viewer.toast('Click a ring first (the end ring is the end face), then press E'); return; }
@@ -361,6 +449,35 @@ const Workspace = (() => {
     input.onkeydown = e => { if (e.key === 'Enter') finish(true); else if (e.key === 'Escape') finish(false); e.stopPropagation(); };
     input.onblur = () => finish(true);
   }
+  /* ---------- align and distribute ---------- */
+  const AXI = { x: 1, y: 0, z: 2 };                                               // the model's index of the data axes: x = sideways (F), y = along (L), z = up (A)
+  function partCenters(list) {
+    const m = viewer.model(), lo = {}, hi = {}; if (!m) return {};
+    for (const f of m.faces) if (list.includes(f.key)) for (const i of f.i) { const v = m.vertices[i], a = lo[f.key] || (lo[f.key] = [1e9, 1e9, 1e9]), b = hi[f.key] || (hi[f.key] = [-1e9, -1e9, -1e9]); for (let k = 0; k < 3; k++) { if (v[k] < a[k]) a[k] = v[k]; if (v[k] > b[k]) b[k] = v[k]; } }
+    const out = {}; for (const id of Object.keys(lo)) out[id] = lo[id].map((x, k) => (x + hi[id][k]) / 2); return out;
+  }
+  function shiftParts(moves, axis) {                                              // moves: id -> distance in model units along the axis
+    const skipped = []; const keep = sel.slice();
+    mutate(s => {
+      let any = false;
+      for (const [id, d] of Object.entries(moves)) {
+        if (Math.abs(d) < 1e-6) continue; const p = E.partOf(s, id); if (axis === 'x' && p && E.isMirrored(E.split(id)[0], p)) { skipped.push(id); continue; }
+        const vec = [0, 0, 0]; vec[AXI[axis]] = d; E.move(s, id, vec); any = true;
+      }
+      return any ? undefined : false;
+    }, keep);
+    if (skipped.length) viewer.toast(`${skipped.length} part${skipped.length > 1 ? 's are' : ' is'} mirrored by the game and stay${skipped.length > 1 ? '' : 's'} on the middle line (Separate mirror first)`);
+  }
+  function alignSel(axis) {
+    if (sel.length < 2) { viewer.toast('Select two or more parts: they line up with the last one picked'); return; }
+    const C = partCenters(sel), t = C[active()]; if (!t) return; const moves = {}; for (const id of sel) if (C[id] && id !== active()) moves[id] = t[AXI[axis]] - C[id][AXI[axis]];
+    shiftParts(moves, axis); viewer.toast(`Aligned on ${axis.toUpperCase()} with ${E.split(active())[1]}`);
+  }
+  function distributeSel(axis) {
+    if (sel.length < 3) { viewer.toast('Select three or more parts to spread them evenly'); return; }
+    const C = partCenters(sel), L = sel.filter(i => C[i]).sort((a, b) => C[a][AXI[axis]] - C[b][AXI[axis]]), a = C[L[0]][AXI[axis]], b = C[L[L.length - 1]][AXI[axis]], moves = {};
+    L.forEach((id, i) => { moves[id] = a + (b - a) * i / (L.length - 1) - C[id][AXI[axis]]; }); shiftParts(moves, axis); viewer.toast(`Spread evenly along ${axis.toUpperCase()}`);
+  }
   function mirrorCopy() {                                                      // Ctrl+M: the mirror image of the selected bodies, as bodies of their own
     let made = [];
     mutate(s => {
@@ -421,27 +538,31 @@ const Workspace = (() => {
     const n = sel.length, one = n === 1, bodies = sel.filter(i => E.split(i)[0] === 'bodies').length;
     if (edit) {
       const r = edit.secs.length > 0;
-      return [['Extrude', 'E', editExtrude, !r], ['Subdivide', 'W', editSubdivide, edit.secs.length < 2], ['Copy rings', 'Shift+D', editDup, !r], ['Delete rings', 'X', editDel, !r], '-',
+      return [['Extrude', 'E', editExtrude, !r], ['Subdivide', 'W', editSubdivide, edit.secs.length < 2], ['Bevel', 'Ctrl+B', () => editBevel(.3), !r], ['Copy rings', 'Shift+D', editDup, !r], ['Delete rings', 'X', editDel, !r], '-',
         ['Move', 'G', () => startOp('move', null, mouse), !(r || edit.pt)], ['Scale', 'S', () => startOp('scale', null, mouse), !r], '-',
         ['Select all rings', 'A', () => { const m = viewer.model(); edit.pt = null; edit.secs = m.sections.filter(x => x.key === edit.id).map(x => ({ sec: x.sec, side: x.side })); changed(); }, false],
-        ['Select more', 'Numpad +', () => growRings(true), !r], ['Select fewer', 'Numpad -', () => growRings(false), !r], '-', ['Leave Edit mode', 'Tab', () => editOff(), false]];
+        ['Proportional editing: ' + (propOn ? 'on' : 'off'), 'O', () => window.__setProp(), false], ['Select more', 'Numpad +', () => growRings(true), !r], ['Select fewer', 'Numpad -', () => growRings(false), !r], '-', ['Leave Edit mode', 'Tab', () => editOff(), false]];
     }
     return [['Move', 'G', () => startOp('move', null, mouse), false], ['Rotate', 'R', () => startOp('rotate', null, mouse), false], ['Scale', 'S', () => startOp('scale', null, mouse), false], '-',
       ['Copy', 'Shift+D', duplicate, false], ['Array…', 'Alt+D', openArray, false], ['Delete', 'X', del, false], '-',
       ['Join', 'Ctrl+J', joinSel, bodies < 2], ['Group', 'Ctrl+G', groupSel, n < 2], ['Ungroup', 'Ctrl+Shift+G', ungroupSel, false], ['Parent', 'Ctrl+P', parentSel, n < 2], ['Unparent', 'Alt+P', unparentSel, false], '-',
-      ['Separate mirror', 'P', separateSel, false], ['Mirror copy', 'Ctrl+M', mirrorCopy, !bodies], '-',
+      ['Separate mirror', 'P', separateSel, false], ['Mirror copy', 'Ctrl+M', mirrorCopy, !bodies], ['Align…', 'Shift+Alt+X', () => axisMenu(false), n < 2], ['Distribute…', 'Shift+Alt+1', () => axisMenu(true), n < 3], '-',
       ['Hide', 'H', () => toggleHide(sel.slice()), false], ['Isolate', 'Shift+H', isolate, false], ['Show all', 'Alt+H', showAll, false], '-',
       ['Select same kind', 'Shift+G', selectSimilar, false], ['Add children', '}', () => selectRelated(true), false], ['Add parent', '{', () => selectRelated(false), false], '-',
       ['Rename', 'F2', () => { $('wsTree').focus(); rename(active()); }, !one], ['Frame selection', 'Numpad .', frameSel, false], ['Edit mode', 'Tab', editOn, !one]];
   }
+  function axisMenu(dist) {                                                      // a small menu: which axis
+    const r = $('wsTree').getBoundingClientRect(), f = dist ? distributeSel : alignSel;
+    ctxOpen(Math.max(8, r.left + 20), Math.max(8, r.top + 60), { head: dist ? 'Distribute evenly along' : 'Align with the last picked', items: [['X (sideways)', dist ? 'Shift+Alt+1' : 'Shift+Alt+X', () => f('x'), false], ['Y (along the ship)', dist ? 'Shift+Alt+2' : 'Shift+Alt+Y', () => f('y'), false], ['Z (up)', dist ? 'Shift+Alt+3' : 'Shift+Alt+Z', () => f('z'), false]] });
+  }
   function ctxClose() { if (ctx) { ctx.remove(); ctx = null; } }
-  function ctxOpen(x, y) {
-    ctxClose(); const p = mouse ? { ...mouse } : null;
+  function ctxOpen(x, y, custom) {
+    ctxClose(); const p = mouse ? { ...mouse } : null; const list = custom ? custom.items : ctxItems();
     ctx = document.createElement('div'); ctx.className = 'ctxmenu'; ctx.setAttribute('role', 'menu');
-    ctx.innerHTML = `<div class="ctxhead">${edit ? 'Edit mode: ' + esc(E.split(edit.id)[1]) : sel.length > 1 ? sel.length + ' parts' : esc(E.split(sel[0])[1])}</div>` +
-      ctxItems().map((it, i) => (it === '-' ? '<hr>' : `<button type="button" role="menuitem" data-i="${i}"${it[3] ? ' disabled' : ''}>${it[0]}<kbd>${it[1]}</kbd></button>`)).join('');
+    ctx.innerHTML = `<div class="ctxhead">${custom ? custom.head : edit ? 'Edit mode: ' + esc(E.split(edit.id)[1]) : sel.length > 1 ? sel.length + ' parts' : esc(E.split(sel[0])[1])}</div>` +
+      list.map((it, i) => (it === '-' ? '<hr>' : `<button type="button" role="menuitem" data-i="${i}"${it[3] ? ' disabled' : ''}>${it[0]}<kbd>${it[1]}</kbd></button>`)).join('');
     document.body.appendChild(ctx);
-    const items = ctxItems();
+    const items = list;
     ctx.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b || b.disabled) return; const f = items[+b.dataset.i][2]; ctxClose(); if (p) mouse = p; f(); });
     ctx.addEventListener('contextmenu', e => e.preventDefault());
     const r = ctx.getBoundingClientRect(); ctx.style.left = Math.max(4, Math.min(x, innerWidth - r.width - 4)) + 'px'; ctx.style.top = Math.max(4, Math.min(y, innerHeight - r.height - 4)) + 'px';
@@ -928,6 +1049,7 @@ const Workspace = (() => {
     }
     if (edit) drawEdit(g, m, P);
     drawWrapCursor(g, w, h);
+    if (op && op.snapT) { const q = viewer.toScreen(op.snapT); g.save(); g.strokeStyle = '#ffd27a'; g.lineWidth = 2; g.beginPath(); g.arc(q.x, q.y, 9, 0, 7); g.stroke(); g.restore(); }
     drawBoxSel(g);
     const sc = secOf(m);
     if (sc && !edit) {
@@ -977,8 +1099,13 @@ const Workspace = (() => {
     if (edit && edit.pt && type === 'scale') { api.status('One point cannot be scaled: select a ring (click it) to scale.'); return false; }
     if (type === 'rotate' && (subSel || (edit && (edit.secs.length || edit.pt)))) { api.status('A single section cannot be turned: leave it (Alt+click) to turn the whole part.'); return false; }
     if (type === 'rotate' && !sel.some(i => kindOf(i) !== 'torus')) { api.status('Rings have no angle to turn.'); return false; }
-    const c = selBox(); if (!c) return false;
+    const c = pivot === 'origin' && !edit && type !== 'move' ? [0, 0, 0] : selBox(); if (!c) return false;
     op = { sub: subSel && { ...subSel }, secs: edit && !edit.pt && edit.secs.length ? edit.secs.map(s => ({ ...s })) : null, pt: edit && edit.pt ? { ...edit.pt } : null, eid: edit && edit.id, type, axis, m0: from || mouse || { x: viewer.canvas.clientWidth / 2, y: viewer.canvas.clientHeight / 2 }, base: E.clone(ship), ids: E.withDescendants(ship, sel), sel: sel.slice(), c, num: '', value: 0, snap: false, drag: !!from };       // the children of a moved part move with it
+    op.pivot = pivot; op.rings = op.secs ? ringTargets() : null;
+    if (type === 'move' && snapMode === 'points') {
+      const m = viewer.model(), skip = new Set();
+      if (m) { if (op.secs || op.pt) { for (const sc of m.sections) if (sc.key === op.eid && (op.pt ? sameSec(sc, op.pt) : op.secs.some(s => sameSec(s, sc)))) sc.v.forEach((vi, u) => { if (!op.pt || u === op.pt.u) skip.add(vi); }); } else for (const f of m.faces) if (op.ids.includes(f.key)) f.i.forEach(vi => skip.add(vi)); op.cand = snapCandidates(skip); }
+    }
     op.last = op.m0; viewer.canvas.classList.add('tool-grab'); updateOp(op.m0); lockPointer(); return true;
   }
   /* ---------- the pointer wraps round the view while G / R / S is on (the browser locks it and keeps count of the movement) ---------- */
@@ -1015,7 +1142,7 @@ const Workspace = (() => {
       const dx = m.x - op.m0.x, dy = m.y - op.m0.y;
       const sv3 = a => { const S = viewer.toScreen(add3(op.c, AX[a], .1)), O3 = viewer.toScreen(op.c); return [(S.x - O3.x) * 10, (S.y - O3.y) * 10, (S.d - O3.d) * 10]; };   // screen x, y and depth of one unit along an axis
       const sv = a => sv3(a).slice(0, 2);
-      const grid = t => (snapNow() ? Math.round(t * k / snapStep) * snapStep / k : t);
+      const grid = t => (snapNow() && snapMode === 'grid' ? Math.round(t * k / snapStep) * snapStep / k : t);
       if (op.num !== '' && Number.isFinite(parseFloat(op.num))) { const a = op.axis || (op.plane ? ['x', 'y', 'z'].find(q => q !== op.plane) : 'y'); vec = AX[a].map(x => x * parseFloat(op.num) / k); data = `${a.toUpperCase()}: ${parseFloat(op.num)}`; }
       else if (op.axis) {
         const sc2 = sv(op.axis), l2 = sc2[0] * sc2[0] + sc2[1] * sc2[1] || 1; const t = grid((dx * sc2[0] + dy * sc2[1]) / l2);
@@ -1037,7 +1164,10 @@ const Workspace = (() => {
       if (!op.sub && !op.secs && !op.pt && vec[1] !== 0) for (const id of op.ids) { const g2 = E.split(id)[0]; if (E.isMirrored(g2, E.partOf(next, id))) { const r = E.separate(next, id); if (r) extra.push(r[1]); } }
       op.extra = extra;
       if (extra.length) data += `   (${extra.length} mirrored part${extra.length > 1 ? 's' : ''} separated so they can move sideways)`;
-      if (op.pt) E.movePoint(next, op.eid, op.pt.sec, op.pt.u, vec, op.pt.side); else if (op.secs) for (const s of op.secs) E.moveSection(next, op.eid, s.sec, vec, s.side);
+      op.snapT = null; if (snapNow() && snapMode === 'points' && op.cand && op.num === '') { vec = snapPoint(vec); }
+      const pn = mirOn && op.eid ? partnerOf(op.eid) : null, vecM = [vec[0], -vec[1], vec[2]];
+      if (op.pt) { E.movePoint(next, op.eid, op.pt.sec, op.pt.u, vec, op.pt.side); if (pn) E.movePoint(next, pn, op.pt.sec, op.pt.u, vecM, op.pt.side); }
+      else if (op.rings) for (const s of op.rings) { const v2 = vec.map(x => x * s.w); E.moveSection(next, op.eid, s.sec, v2, s.side); if (pn) E.moveSection(next, pn, s.sec, [v2[0], -v2[1], v2[2]], s.side); }
       else if (op.sub) E.moveSection(next, op.sub.id, op.sub.sec, vec, op.sub.side); else for (const id of op.ids.concat(extra)) E.move(next, id, vec);
       txt = data; op.value = vec;
     } else if (op.type === 'rotate') {
@@ -1048,7 +1178,7 @@ const Workspace = (() => {
         deg = d * ROT_SIGN(); if (snapNow()) deg = Math.round(deg / 5) * 5;
       }
       deg = Math.round(deg * 100) / 100; for (const id of op.ids) E.rotate(next, id, deg);
-      if (op.ids.length > 1) { const sc2 = 0.01 * (Number(ship.scale) || 1); E.rotateOffsets(next, op.ids, { x: op.c[1] / sc2, y: op.c[0] / sc2 }, deg); }      // several parts (a group, a parent and its children) turn about their middle
+      if ((op.ids.length > 1 && op.pivot !== 'individual') || op.pivot === 'origin') { const sc2 = 0.01 * (Number(ship.scale) || 1); E.rotateOffsets(next, op.ids, { x: op.c[1] / sc2, y: op.c[0] / sc2 }, deg); }      // several parts (a group, a parent and its children) turn about their middle
       txt = `${deg}°`; op.value = deg;
     } else {
       let f;
@@ -1061,11 +1191,11 @@ const Workspace = (() => {
       }
       f = Math.max(.01, Math.round(f * 1000) / 1000);
       const F = op.axis ? { x: 1, y: 1, z: 1, [op.axis]: f } : op.plane ? { x: f, y: f, z: f, [op.plane]: 1 } : f;   // X / Y / Z: only that direction grows; Shift+X / Y / Z: all but that one
-      if (op.secs) for (const s of op.secs) E.scaleSection(next, op.eid, s.sec, F);
+      if (op.rings) { const pn = mirOn ? partnerOf(op.eid) : null; for (const s of op.rings) { const F2 = mixF(F, s.w); E.scaleSection(next, op.eid, s.sec, F2); if (pn) E.scaleSection(next, pn, s.sec, F2); } }
       else if (op.sub) E.scaleSection(next, op.sub.id, op.sub.sec, F);
       else {
         for (const id of op.ids) E.scaleBy(next, id, F);
-        if (op.ids.length > 1) { const sc2 = 0.01 * (Number(ship.scale) || 1); E.scaleOffsets(next, op.ids, { x: op.c[1] / sc2, y: op.c[0] / sc2, z: op.c[2] / sc2 }, F); }   // several parts: the gaps between them scale too
+        if ((op.ids.length > 1 && op.pivot !== 'individual') || op.pivot === 'origin') { const sc2 = 0.01 * (Number(ship.scale) || 1); E.scaleOffsets(next, op.ids, { x: op.c[1] / sc2, y: op.c[0] / sc2, z: op.c[2] / sc2 }, F); }   // several parts: the gaps between them scale too
       }
       txt = `×${f}${op.axis ? '  ' + op.axis.toUpperCase() + ' only' : op.plane ? '  all but ' + op.plane.toUpperCase() : '  all axes'}`;
       {                                                                                // say which parts ignore an axis (a wing is flat, a ring has no height), so it does not look broken
@@ -1176,6 +1306,7 @@ const Workspace = (() => {
       if (st) { e.preventDefault(); viewer.orbit(st[0], st[1]); return; } }
     if (mod && low === 'z') { e.preventDefault(); undo(e.shiftKey); return; }
     if (mod && low === 'y') { e.preventDefault(); undo(true); return; }
+    if (mod && low === 'b' && edit) { e.preventDefault(); if (edit.secs.length) editBevel(.3); else viewer.toast('Select a ring first'); return; }
     if (mod && low === 'j') { e.preventDefault(); joinSel(); return; }
     if (mod && low === 'm') { e.preventDefault(); mirrorCopy(); return; }
     if (mod && low === 'o') { e.preventDefault(); $('openBtn').click(); return; }
@@ -1194,7 +1325,9 @@ const Workspace = (() => {
     if (e.altKey && low === 'g') { e.preventDefault(); ungroupSel(); return; }
     if (e.altKey && low === 'd') { e.preventDefault(); openArray(); return; }
     if (e.altKey && low === 'h') { e.preventDefault(); showAll(); return; }
-    if (e.altKey && low === 'z') { e.preventDefault(); setXray(!xrayOn); return; }
+    if (e.altKey && !e.shiftKey && low === 'z') { e.preventDefault(); setXray(!xrayOn); return; }
+    if (e.altKey && e.shiftKey && ['x', 'y', 'z'].includes(low)) { e.preventDefault(); alignSel(low); return; }
+    if (e.altKey && e.shiftKey && /^Digit[1-3]$/.test(e.code)) { e.preventDefault(); distributeSel(['x', 'y', 'z'][+e.code.slice(5) - 1]); return; }
     if (e.altKey) return;
     if ((k === '[' || k === ']') && !mod) {                                          // snap step: [ smaller, ] larger
       e.preventDefault(); const opts = [...$('snapStep').options].map(o => Number(o.value)), i = Math.max(0, opts.indexOf(snapStep)), j = Math.max(0, Math.min(opts.length - 1, i + (k === ']' ? 1 : -1)));
@@ -1209,6 +1342,7 @@ const Workspace = (() => {
     if (k === '{' || k === '}') { e.preventDefault(); selectRelated(k === '}'); return; }
     if (e.code === 'NumpadDivide') { e.preventDefault(); localView(); return; }
     if (edit && (e.code === 'NumpadAdd' || e.code === 'NumpadSubtract')) { e.preventDefault(); growRings(e.code === 'NumpadAdd'); return; }
+    if (low === 'o' && !e.shiftKey) { e.preventDefault(); window.__setProp(); return; }
     if (low === 'b' && !e.shiftKey) { e.preventDefault(); boxArm = true; viewer.canvas.classList.add('tool-box'); viewer.toast('Box select: drag a rectangle (Shift adds, Esc cancels)'); return; }
     if (edit && !e.shiftKey && low === 'w') { e.preventDefault(); editSubdivide(); return; }
     if (edit && !e.shiftKey && low === 'e') { e.preventDefault(); editExtrude(); return; }
@@ -1269,6 +1403,9 @@ const Workspace = (() => {
     const a = document.createElement('a'), blob = data instanceof Blob ? data : new Blob([data], { type });
     a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
+  function texMap(done) {                                                         // the texture sheet (8 x 8 tiles; tile n is at column n % 8, row n / 8) as a picture
+    const cv = viewer.atlas(); if (!cv || !cv.toBlob) { api.status('The texture sheet is not ready yet.'); return; } cv.toBlob(b => (b ? done(b) : api.status('The texture sheet could not be saved.')), 'image/png');
+  }
   function bindExport() {
     const btn = $('exportBtn'), menu = $('exportMenu');
     const close = () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
@@ -1281,8 +1418,14 @@ const Workspace = (() => {
       switch (b.dataset.export) {
         case 'mod': save(E.modCode(s), E.fileName(s, '_mod.js'), 'text/javascript'); api.markSaved(); break;
         case 'png': case 'pngt': viewer.snapshot(b.dataset.export === 'pngt', blob => { if (blob) save(blob, E.fileName(s, '.png')); else api.status('The picture needs WebGL.'); }); break;
-        case 'obj': save(E.toOBJ(ShipModel.build(s), s), E.fileName(s, '.obj'), 'text/plain'); break;
-        case 'fbx': save(E.toFBX(ShipModel.build(s), s), E.fileName(s, '.fbx'), 'application/octet-stream'); break;
+        case 'obj': save(E.toOBJ(ShipModel.build(s), s, { tile: ShipTextures.tile, mtl: E.fileName(s, '.mtl') }), E.fileName(s, '.obj'), 'text/plain'); break;
+        case 'fbx': save(E.toFBX(ShipModel.build(s), s, { tile: ShipTextures.tile }), E.fileName(s, '.fbx'), 'application/octet-stream'); break;
+        case 'texmap': texMap(blob => save(blob, E.fileName(s, '_texture.png'))); break;
+        case 'objtex': {                                                              // the model, its material and the texture sheet: three files that belong together
+          const obj = E.toOBJ(ShipModel.build(s), s, { tile: ShipTextures.tile, mtl: E.fileName(s, '.mtl') }), mtl = `# Starblast Ship Studio\nnewmtl ship_texture\nKa 1 1 1\nKd 1 1 1\nd 1\nmap_Kd ${E.fileName(s, '_texture.png')}\n`;
+          save(obj, E.fileName(s, '.obj'), 'text/plain'); setTimeout(() => save(mtl, E.fileName(s, '.mtl'), 'text/plain'), 350); setTimeout(() => texMap(blob => save(blob, E.fileName(s, '_texture.png'))), 700);
+          api.status('Saved 3 files: the OBJ, its MTL and the texture PNG. Keep them in one folder; the UVs point into the 8 × 8 texture sheet.'); break;
+        }
         case 'code': $('codeDownload').click(); break;
       }
       void name;
@@ -1414,6 +1557,8 @@ const Workspace = (() => {
     });
     $('xrayBtn').onclick = () => setXray(!xrayOn);
     $('refBtn').onclick = e => { e.stopPropagation(); toggleRefs(); };
+    $('checkBtn').onclick = e => { e.stopPropagation(); toggleCheck(); };
+    initOpts(); refRestore(); scheduleCheck();
     $('editBtn').onclick = () => (edit ? editOff() : editOn());
     $('multiBtn').onclick = () => { multiOn = !multiOn; $('multiBtn').setAttribute('aria-pressed', String(multiOn)); };
     $('secBtn').onclick = () => { secOn = !secOn; $('secBtn').setAttribute('aria-pressed', String(secOn)); viewer.toast(secOn ? 'Tap a part to pick one section of it' : 'Whole parts again'); };
@@ -1432,7 +1577,7 @@ const Workspace = (() => {
     $('snapBtn').setAttribute('aria-pressed', String(snapOn)); $('snapStep').value = String(snapStep);
     $('parWs').onclick = parentSel; $('unparWs').onclick = unparentSel;
     $('grpWs').onclick = groupSel; $('ungrpWs').onclick = ungroupSel;
-    $('joinWs').onclick = joinSel; $('sepWs').onclick = separateSel; $('arrWs').onclick = openArray; $('arrGo').onclick = applyArray; $('arrCancel').onclick = () => $('arrayDlg').close();
+    $('joinWs').onclick = joinSel; $('alignWs').onclick = () => setTimeout(() => axisMenu(false), 0); $('distWs').onclick = () => setTimeout(() => axisMenu(true), 0); $('sepWs').onclick = separateSel; $('arrWs').onclick = openArray; $('arrGo').onclick = applyArray; $('arrCancel').onclick = () => $('arrayDlg').close();
     $('arrayDlg').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); applyArray(); } });
     $('isoBtn').onclick = isolate; $('showAllWs').onclick = showAll; $('showAll').onclick = showAll;
     const sb = $('showBtn'), sm = $('showMenu'), closeShow = () => { sm.hidden = true; sb.setAttribute('aria-expanded', 'false'); };
