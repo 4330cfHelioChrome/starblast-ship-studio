@@ -389,6 +389,26 @@ function joinBodies(ship, ids) {
   for (const b of info.slice(1)) remove(ship, b.id);
   return { id: first.id, msg: `Joined ${info.length} bodies into ${split(first.id)[1]}${warn ? '. Where the ends are not closed (width 0) a connecting band appears.' : '.'}` };
 }
+// Fill (F): close an open end of a body with a flat cap: a new section of width and height 0 on the same spot. Returns 'start' | 'end' | false.
+function capSection(ship, id, i) {
+  const p = partOf(ship, id), [g] = split(id); if (!p || g !== 'bodies') return false;
+  const L = sectionLists(p, g); if (i !== 0 && i !== L.n - 1) return false; const end = i !== 0;
+  if (!(Number(getAt(p, 'width', i)) > 0 || Number(getAt(p, 'height', i)) > 0)) return false;                    // already closed
+  for (const k of L.per) {
+    const a = getIn(p, k); if (!Array.isArray(a) || a.length <= i) continue; const z = k === 'width' || k === 'height' ? 0 : a[i];
+    setIn(p, k, end ? a.concat(z) : [z].concat(a));
+  }
+  for (const k of L.seg) { const a = getIn(p, k); if (Array.isArray(a) && a.length) setIn(p, k, end ? a.concat(a[a.length - 1]) : [a[0]].concat(a)); }
+  return end ? 'end' : 'start';
+}
+// Merge at center (M): the sections come together in one point (their middle), their width and height 0.
+function mergeSections(ship, id, list) {
+  const p = partOf(ship, id), [g] = split(id); if (!p || g !== 'bodies' || !list.length) return false;
+  const get = (k, i) => Number(getAt(p, k, i)) || 0, mid = k => r2(list.reduce((t, i) => t + get(k, i), 0) / list.length);
+  const x = mid('position.x'), y = mid('position.y'), z = mid('position.z');
+  for (const i of list) { setAt(p, 'position.x', i, x); setAt(p, 'position.y', i, y); setAt(p, 'position.z', i, z); setAt(p, 'width', i, 0); setAt(p, 'height', i, 0); }
+  return true;
+}
 // Bevel: the section i (not an end one) is replaced by two, one `t` of the way towards the section before it and one towards the section after it
 // (t = 0.5 would meet in the middle), which cuts the corner of the profile like Blender's bevel. Bodies only.
 function bevelSection(ship, id, i, t) {
@@ -406,7 +426,7 @@ function validate(ship) {
   const P = parts(ship); if (!P.length) add('', 'error', 'The ship has no parts.');
   if (P.length > 150) add('', 'warn', `The ship has ${P.length} parts: very many parts make it heavy to draw.`);
   const hasGun = P.some(q => { const p = partOf(ship, q.id); return p && p.laser; }) || (Array.isArray(ship.lasers) && ship.lasers.length > 0);
-  if (!hasGun) add('', 'warn', 'No part has a cannon (laser): the ship cannot shoot.');
+  if (!hasGun && !ship.ram) add('', 'warn', 'No part has a cannon (laser): the ship cannot shoot. (A ship that fights by ramming: set Attack to Ramming in Basics.)');
   if (!(Number(ship.size) > 0)) add('', 'warn', 'The ship has no size.');
   if (!(Number(ship.mass) > 0) && !(ship.specs && ship.specs.ship && ship.specs.ship.mass)) add('', 'warn', 'The ship has no mass.');
   for (const q of P) {
@@ -632,5 +652,5 @@ function toFBX(model, ship, opts) {
   return cat(out);
 }
 
-return { bevelSection, validate, faceUV, joinBodies, addPrimitive, removeSection, dupSection, movePoint, evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
+return { capSection, mergeSections, bevelSection, validate, faceUV, joinBodies, addPrimitive, removeSection, dupSection, movePoint, evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
 });
