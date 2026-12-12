@@ -19,14 +19,17 @@
   table.keys td:first-child { white-space: nowrap; width: 1%; padding-right: 22px; }
   .note { background: var(--panel); border-left: 3px solid var(--dim); padding: 8px 12px; margin: 12px 0; font-size: 13px; color: #cfd3da; }
   .back { display: inline-block; margin-bottom: 16px; font-size: 13px; }
+  figure { margin: 16px 0; } figure img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line2); } figcaption { font-size: 12px; color: var(--dim); margin-top: 6px; }
 </style></head>
 <body><div class="gwrap">
 <a class="back" href="index.html">← Back to the Studio</a>
 <h1>Starblast Ship Studio · Guide</h1>
 <p class="lead">A 3D editor for Starblast ship code. This guide lists every tool and shortcut. Nothing you do leaves your browser.</p>
-<div class="gtoc"><a href="#start">Quick start</a><a href="#select">Selecting</a><a href="#transform">Move, turn, scale</a><a href="#camera">Camera</a><a href="#parent">Parent and groups</a><a href="#mirror">Mirror</a><a href="#shape">Shape tools</a><a href="#textures">Textures</a><a href="#stats">Stats and upgrades</a><a href="#save">Saving and export</a><a href="#code">The code box</a><a href="#keys">All shortcuts</a><a href="#tips">Tips</a></div>
+<div class="gtoc"><a href="#start">Quick start</a><a href="#select">Selecting</a><a href="#edit">Edit mode</a><a href="#options">Options</a><a href="#check">Check</a><a href="#windows">Windows</a><a href="#reference">Reference images</a><a href="#transform">Move, turn, scale</a><a href="#camera">Camera</a><a href="#parent">Parent and groups</a><a href="#mirror">Mirror</a><a href="#shape">Shape tools</a><a href="#textures">Textures</a><a href="#stats">Stats and upgrades</a><a href="#save">Saving and export</a><a href="#code">The code box</a><a href="#keys">All shortcuts</a><a href="#tips">Tips</a></div>
 
 <h2 id="start">Quick start</h2>
+<figure><img src="guide-img/overview.jpg" alt="The Studio: Workspace on the left, the 3D view in the middle, Properties and Code on the right." loading="lazy"><figcaption>The Studio: Workspace on the left, the 3D view in the middle, Properties and Code on the right.</figcaption></figure>
+
 <ol>
   <li>Press <b>Find ship</b> (<kbd>Ctrl</kbd>+<kbd>K</kbd>) to load a ship that is already in the game, or <b>Open code</b> to paste your own ship editor code. The Studio starts with the Fly.</li>
   <li>Click a part in the 3D view, or its name in the <b>Workspace</b> on the left. The <b>Properties</b> panel on the right shows its numbers.</li>
@@ -70,10 +73,14 @@
 <p>Editing never moves the camera: scaling or moving a part, undo and code edits keep your zoom, position and angle.</p>
 
 <h2 id="join">Join and the right-click menu</h2>
+<figure><img src="guide-img/ctx.jpg" alt="The right-click menu: the tools with their keys." loading="lazy"><figcaption>The right-click menu: the tools with their keys.</figcaption></figure>
+
 <p><b>Join</b> (<kbd>Ctrl+J</kbd>, or Workspace → More → Join) makes two or more bodies one body: their sections follow each other, front to back, and offsets are folded into the section positions. The bodies need the same number of sides and angle, and only the first may carry a cannon or booster; mirrored bodies need Separate mirror first. If the ends that meet are not closed (width 0) a connecting band appears between them. Wings and rings cannot be joined: Group them (<kbd>Ctrl+G</kbd>).</p>
 <p><b>Right-click</b> a part in the 3D view or in the Workspace (without dragging) for a menu of what the keys do: move, rotate, scale, copy, array, delete, join, group, parent, mirror, hide, isolate, select same kind, rename, frame, Edit mode. In Edit mode it shows the ring tools (extrude, subdivide, copy, delete, select more / fewer). Greyed entries do not apply to the selection. A right <i>drag</i> still pans the view.</p>
 
 <h2 id="windows">Floating windows</h2>
+<figure><img src="guide-img/float.jpg" alt="The Workspace and the 3D view torn off and moved; the Properties column stays docked." loading="lazy"><figcaption>The Workspace and the 3D view torn off and moved; the Properties column stays docked.</figcaption></figure>
+
 <p>On a wide screen (1000 px or more) the Workspace, the 3D view and the Properties / Code column can float. Click the <b>⧉</b> button in the corner of a window, or drag its title away, to tear it off. Move it by its title bar, resize it from the lower right corner, click it to bring it to the front. <b>Dock</b> (or a double click on the title bar) puts it back. The other windows share the room that is left. The layout is remembered in this browser; on a narrow screen everything docks again.</p>
 
 <h2 id="parent">Parent and groups</h2>
@@ -99,15 +106,35 @@
 </ul>
 
 <h2 id="edit">Edit mode (Tab)</h2>
+<figure><img src="guide-img/edit.jpg" alt="Edit mode: the other parts are see-through, the body shows its rings of points; the selected rings are yellow." loading="lazy"><figcaption>Edit mode: the other parts are see-through, the body shows its rings of points; the selected rings are yellow.</figcaption></figure>
+
 <p>Select a body, wing or ring and press <kbd>Tab</kbd> (or the <b>Edit</b> button). The other parts turn see-through and every section of the part shows as a ring of points.</p>
 <ul>
 <li>Click a ring to select it (<kbd>Shift</kbd>+click adds more, <kbd>A</kbd> selects all rings, <kbd>Esc</kbd> clears). <kbd>G</kbd> moves and <kbd>S</kbd> scales the selected rings, or use the Move / Scale handles.</li>
 <li><kbd>Alt</kbd>+click selects one point of a ring. <kbd>G</kbd> pulls that point: the ring stretches towards it and the opposite side stays put (the game stores a body as sections with a width and a height, so a point cannot leave its ring). Moving along the ship moves the whole section.</li>
 <li><kbd>E</kbd> extrudes the selected rings: they are copied and carried along the ship with the mouse (click confirms, <kbd>Esc</kbd> cancels, or type a number). Select the end ring to extrude the end face.</li>
+<li><kbd>Ctrl+B</kbd> <b>bevels</b> the selected rings (not the end ones): each ring is replaced by two, cutting the corner of the profile. Press it again for a finer cut.</li>
+<li><kbd>O</kbd> turns <b>proportional editing</b> on: moving or scaling rings also pulls the rings next to them, less and less with distance (the Falloff in Options says how many).</li>
+<li><b>Mirror editing</b> (Options): a body that was separated from its mirror image (Separate mirror, or Ctrl+M mirror copy: names ending in <code>_L</code> or <code>_mirror</code>) follows: moving or scaling rings or a point on one side does the mirrored thing on the other.</li>
 <li><kbd>Tab</kbd> again (or <kbd>Esc</kbd> with nothing selected) leaves edit mode.</li>
 </ul>
+<h2 id="options">Options: pivot, snapping and more</h2>
+<p>The <b>Options ▾</b> menu under the 3D view holds the settings that change how G / R / S behave:</p>
+<ul>
+<li><b>Pivot</b>: what turning and scaling goes round: the middle of the selection (the gaps between parts turn and scale too), each part by itself, or the ship's origin.</li>
+<li><b>Snap to</b>: with Snap on (<kbd>Shift+Tab</kbd>), moves snap to grid steps, or to the <i>points of other parts</i> (a yellow circle shows the point; with an axis key the move snaps along that axis).</li>
+<li><b>Proportional editing</b> and its falloff, and <b>Mirror editing</b> (see Edit mode).</li>
+</ul>
+<figure><img src="guide-img/options.jpg" alt="The Options menu, and the Check button next to it." loading="lazy"><figcaption>The Options menu, and the Check button next to it.</figcaption></figure>
+<p><b>Align</b> (Workspace → More, or <kbd>Shift+Alt+X</kbd> / <kbd>Y</kbd> / <kbd>Z</kbd>) lines the selected parts up with the last one picked. <b>Distribute</b> (<kbd>Shift+Alt+1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> for X / Y / Z) spreads three or more parts evenly between the two outer ones. Parts the game mirrors stay on the middle line when aligning on X.</p>
+
+<h2 id="check">Check</h2>
+<p>The <b>Check</b> button shows how many likely problems the ship has: a body with fewer than two sections, lists of different lengths, fewer than 3 sides, negative sizes, textures outside 0 to 63, a missing parent, no cannon. Click it for the list; click a line to select that part. Red means an error, yellow a warning; these are hints, the game has the last word.</p>
+<figure><img src="guide-img/check.jpg" alt="The Check list." loading="lazy"><figcaption>The Check list.</figcaption></figure>
 <h2 id="reference">Reference images</h2>
-<p>The <b>Reference</b> button (under the 3D view) adds a picture, or drop an image file on the 3D view. Choose its view (Front, Side or Top), opacity, size, position and flip; it shows in that view only (switch that off to see it in every view), over the ship or behind it. Use the compass or Numpad <kbd>1</kbd> <kbd>3</kbd> <kbd>7</kbd> to look at the picture straight on. The pictures stay in your browser: they are not uploaded, saved in the ship code or exported.</p>
+<figure><img src="guide-img/reference.jpg" alt="A reference picture behind the ship in the front view." loading="lazy"><figcaption>A reference picture behind the ship in the front view.</figcaption></figure>
+
+<p>The <b>Reference</b> button (under the 3D view) adds a picture, or drop an image file on the 3D view. Choose its view (Front, Side or Top), opacity, size, position and flip; it shows in that view only (switch that off to see it in every view), over the ship or behind it. Use the compass or Numpad <kbd>1</kbd> <kbd>3</kbd> <kbd>7</kbd> to look at the picture straight on. The pictures are kept in your browser (they come back next time); they are not uploaded, saved in the ship code or exported.</p>
 
 <h2 id="shape">Shape tools</h2>
 <table class="keys">
@@ -127,8 +154,11 @@
 <h2 id="save">Saving and export</h2>
 <table class="keys">
 <tr><td>Save (<kbd>Ctrl+S</kbd>)</td><td>Downloads ship editor code (.txt) for the ship editor's <i>Load ship</i>. Also Download and Copy code in the Code tab.</td></tr>
-<tr><td>Export ▾</td><td>Modding code (.js, the ship as a JSON string for a mod's <code>ships</code> list), PNG (also with a transparent background), OBJ and binary FBX (X sideways, Y up, Z along the ship).</td></tr>
+<tr><td>Export ▾</td><td>Modding code (.js, the ship as a JSON string for a mod's <code>ships</code> list), PNG (also with a transparent background), OBJ and binary FBX (X sideways, Y up, Z along the ship), the <b>texture map</b> and the model with its textures.</td></tr>
 </table>
+<h3>Textures in Blender and other tools</h3>
+<p><b>Texture map (PNG)</b> saves the 8 × 8 sheet of the game's 64 textures as one picture (tile <i>n</i> is at column <i>n</i> mod 8, row <i>n</i> div 8). <b>3D model with textures</b> saves three files that belong together: the <code>.obj</code>, a <code>.mtl</code> that points at the PNG, and the PNG. Keep them in one folder and import the OBJ (Blender: File → Import → Wavefront). The UV coordinates already point into the sheet, so the model comes in textured. The FBX has the same UVs; load the PNG as its texture by hand. Two limits: where the game tints a texture with the ship color, the sheet shows the red base (tint it with a multiply node); and a texture that repeats along a long body is mapped once per face, so set the image's extension to <i>Repeat</i> if it looks cut off.</p>
+<figure><img src="guide-img/export.jpg" alt="The Export menu." loading="lazy"><figcaption>The Export menu.</figcaption></figure>
 <p>Your work is also autosaved in this browser and restored on your next visit. Reloading or closing the page with changes that were not saved, copied or exported asks first. Hidden parts are only hidden in the preview; exports always contain the whole ship.</p>
 
 <h2 id="code">The code box</h2>
@@ -151,6 +181,10 @@
 <tr><td><kbd>H</kbd>, <kbd>Alt+H</kbd>, <kbd>Shift+H</kbd></td><td>Hide, show all, isolate</td></tr>
 <tr><td><kbd>X</kbd> / <kbd>Delete</kbd>, <kbd>F2</kbd></td><td>Delete, rename</td></tr>
 <tr><td><kbd>B</kbd></td><td>Box select: then drag a rectangle (Shift adds). In Edit mode it selects rings.</td></tr>
+<tr><td><kbd>O</kbd></td><td>Proportional editing on / off</td></tr>
+<tr><td><kbd>Ctrl+B</kbd> (Edit mode)</td><td>Bevel the selected rings</td></tr>
+<tr><td><kbd>Shift+Alt+X</kbd> <kbd>Y</kbd> <kbd>Z</kbd></td><td>Align the selected parts on an axis</td></tr>
+<tr><td><kbd>Shift+Alt+1</kbd> <kbd>2</kbd> <kbd>3</kbd></td><td>Distribute evenly along X / Y / Z</td></tr>
 <tr><td><kbd>Ctrl+J</kbd></td><td>Join the selected bodies into one</td></tr>
 <tr><td>Right-click</td><td>Menu of the tools for the selection</td></tr>
 <tr><td><kbd>Ctrl+M</kbd></td><td>Mirror copy of the selected bodies</td></tr>
