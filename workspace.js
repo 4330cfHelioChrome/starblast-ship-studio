@@ -345,7 +345,12 @@ const Workspace = (() => {
   }
   function editExtrude() {                                                    // E: copy the selected rings and carry them along the ship, like extruding the end face
     if (!edit.secs.length) { viewer.toast('Click a ring first (the end ring is the end face), then press E'); return; }
-    editDup(false); if (edit.secs.length && startOp('move', 'y')) viewer.toast('Extrude: move with the mouse, click to confirm, Esc cancels');
+    const id = edit.id, n = ringCount(), side = edit.secs[0].side, list = [...new Set(edit.secs.map(s => s.sec))].sort((a, b) => a - b), runs = [];
+    for (const q of list) { const r = runs[runs.length - 1]; if (r && r.hi === q - 1) r.hi = q; else runs.push({ lo: q, hi: q }); }
+    let off = 0, sel2 = [];                                                    // every run of neighbouring rings is copied as one block, on the open side: after the last ring (the start end: before the first)
+    for (const r of runs) { r.before = r.lo === 0 && r.hi < n - 1; const len = r.hi - r.lo + 1, a = r.lo + off; for (let k = 0; k < len; k++) sel2.push({ sec: (r.before ? a : a + len) + k, side }); off += len; }
+    mutate(s => { let ok = false; runs.slice().reverse().forEach(r => { ok = E.dupRun(s, id, r.lo, r.hi, r.before) || ok; }); return ok ? undefined : false; }, [id]); edit.secs = sel2;
+    if (edit.secs.length && startOp('move', 'y')) viewer.toast('Extrude: move with the mouse, click to confirm, Esc cancels');
   }
   function growRings(more) {                                                  // Ctrl is not needed: Numpad + / - select the next / previous rings, or fewer
     const n = ringCount(); if (!edit.secs.length) return; const side = edit.secs[0].side, cur = new Set(edit.secs.map(s => s.sec)); let nx;
@@ -1373,7 +1378,7 @@ const Workspace = (() => {
         if (!(lock && op)) mouse = rel(e); altHeld = e.altKey;
         if (op) { if (!op.drag) { op.ctrl = e.ctrlKey; op.shift = e.shiftKey; updateOp(lock ? opPt(e) : mouse); } return; }                  // G / R / S: the mouse drives the operation
         if (hoverRaf) return;
-        hoverRaf = requestAnimationFrame(() => { hoverRaf = 0; if (cut) { updateCutHover(); return; } const ch = compassHit(mouse); if (ch !== cHover) { cHover = ch; cv.classList.toggle('tool-handle', !!ch); viewer.redraw(); } if (ch) return; updateGizmoHover(); const h = gHover ? null : pick(mouse.x, mouse.y); if (h !== hover) { hover = h; cv.classList.toggle('tool-pick', !!h); viewer.redraw(); } updateAltHover(); });
+        hoverRaf = requestAnimationFrame(() => { hoverRaf = 0; if (cut) { updateCutHover(); return; } const ch = compassHit(mouse); if (ch !== cHover) { cHover = ch; cv.classList.toggle('tool-handle', !!ch); viewer.redraw(); } if (ch) return; updateGizmoHover(); const h = gHover || edit ? null : pick(mouse.x, mouse.y); if (h !== hover) { hover = h; cv.classList.toggle('tool-pick', !!h); viewer.redraw(); } updateAltHover(); });
       },
       leave() { if (hover || hoverSec || gHover || cHover) { hover = null; hoverSec = null; gHover = null; cHover = null; viewer.redraw(); } },
       wheel(e) { if (!cut) return false; cut.n = Math.max(1, Math.min(30, cut.n + (e.deltaY < 0 ? 1 : -1))); cutText(); viewer.redraw(); return true; },
