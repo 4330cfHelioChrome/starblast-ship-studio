@@ -608,3 +608,10 @@ body.has-fab { padding-bottom: 96px; }
 body.resizing { cursor: col-resize; user-select: none; }
 body.resizing * { cursor: col-resize !important; }
 @media (max-width: 999px) { .split { display: none; } }
+.showmenu { min-width: 240px; }
+.showmenu .fovrow { border-top: 1px solid var(--line2); margin-top: 4px; padding: 8px 14px 6px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--dim); }
+.showmenu .fovrow span { display: flex; gap: 8px; align-items: center; }
+.showmenu .fovrow input[type=range] { flex: 1; min-width: 0; }
+.showmenu .fovrow output { min-width: 34px; color: var(--text); }
+.showmenu .fovrow button { border: 1px solid var(--line2); margin: 0; padding: 2px 8px; font-size: 11px; }
+.showmenu .fovrow small { font-size: 10px; }
