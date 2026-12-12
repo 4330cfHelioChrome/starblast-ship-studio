@@ -7,7 +7,7 @@ const Workspace = (() => {
   const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   let api = null, viewer = null;
   let ship = null;                                   // the ship as last read from the code
-  let cut = null, hlMode = 'edges', texPeek = false, cHover = null, gridOn = true, axesOn = true, gHover = null, snapOn = false, snapStep = 5, kindsOff = new Set(), xrayOn = false, lastSub = null, altHeld = false, hoverSec = null, pendingSub = null, subSel = null, sel = [], hidden = new Set(), hover = null, pendingSel = null, tool = 'select', op = null, mouse = null, filter = '';
+  let multiOn = false, secOn = false, cut = null, hlMode = 'edges', texPeek = false, cHover = null, gridOn = true, axesOn = true, gHover = null, snapOn = false, snapStep = 5, kindsOff = new Set(), xrayOn = false, lastSub = null, altHeld = false, hoverSec = null, pendingSub = null, subSel = null, sel = [], hidden = new Set(), hover = null, pendingSel = null, tool = 'select', op = null, mouse = null, filter = '';
   let toggleSnap = () => {};
   let hist = [], fut = [], lastKey = '';
 
@@ -419,8 +419,8 @@ const Workspace = (() => {
       const mode = e.target.closest('[data-mode]');
       if (mode) { if (mode.dataset.mode === 'part') subSel = null; else if (lastSub) subSel = { ...lastSub }; lastKey = ''; changed(); return; }
       if (e.target.id !== 'scaleGo') return;
-      const a = Number($('scaleIn').value), F = { x: a * Number($('scX').value), y: a * Number($('scY').value), z: a * Number($('scZ').value) };
-      if (!(F.x > 0 && F.y > 0 && F.z > 0)) { for (const id2 of ['scaleIn', 'scX', 'scY', 'scZ']) $(id2).classList.toggle('bad', !(Number($(id2).value) > 0)); return; }
+      const ev = id2 => E.evalExpr($(id2).value), a = ev('scaleIn'), F = { x: a * ev('scX'), y: a * ev('scY'), z: a * ev('scZ') };
+      if (!(F.x > 0 && F.y > 0 && F.z > 0)) { for (const id2 of ['scaleIn', 'scX', 'scY', 'scZ']) $(id2).classList.toggle('bad', !(ev(id2) > 0)); return; }
       const targets = sel.slice(), c = selBox(), k2 = 0.01 * (Number(ship.scale) || 1);
       mutate(s => { for (const i of targets) E.scaleBy(s, i, F); if (targets.length > 1 && c) E.scaleOffsets(s, targets, { x: c[1] / k2, y: c[0] / k2, z: c[2] / k2 }, F); });
     });
@@ -646,6 +646,10 @@ const Workspace = (() => {
     const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
     const m = viewer.model(); if (!m) return;
     const proj = viewer.projector(), P = m.vertices.map(v => proj(v));
+    if (altHeld) {                                                                    // Alt: every point of the model is shown (Alt+click picks a section)
+      g.save(); g.fillStyle = 'rgba(8,10,14,.6)'; for (const p of P) if (p.w > 0) g.fillRect(p.x - 2.5, p.y - 2.5, 5, 5);
+      g.fillStyle = '#e6eeff'; for (const p of P) if (p.w > 0) g.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); g.restore();
+    }
     if (gridOn) drawGrid(g, w, h, proj, m);
     if (cut) drawCut(g, proj);
     if (axesOn || activeAxes().length) drawAxes(g, w, h, m);
@@ -769,10 +773,12 @@ const Workspace = (() => {
         const [tx, ty, tz] = T.map(grid); vec = [ty, tx, tz];                             // AX: x -> [0,1,0], y -> [1,0,0], z -> [0,0,1]
         data = `X: ${+(tx * k).toFixed(2)}  Y: ${+(ty * k).toFixed(2)}  Z: ${+(tz * k).toFixed(2)}`;
       }
-      // a mirrored part moved sideways would pull its two halves apart: it stays put sideways (Separate it, or turn Mirror off, to move it freely)
-      const stuck = !op.sub && op.ids.some(id => E.isMirrored(E.split(id)[0], E.partOf(next, id)));
-      if (stuck && vec[1] !== 0) { vec = [vec[0], 0, vec[2]]; data += '   (mirrored: sideways is locked, see Separate)'; }
-      if (op.sub) E.moveSection(next, op.sub.id, op.sub.sec, vec, op.sub.side); else for (const id of op.ids) E.move(next, id, vec);
+      // a mirrored part moved sideways would pull its two halves apart: such parts are separated first (see Separate), the halves move together
+      const extra = [];
+      if (!op.sub && vec[1] !== 0) for (const id of op.ids) { const g2 = E.split(id)[0]; if (E.isMirrored(g2, E.partOf(next, id))) { const r = E.separate(next, id); if (r) extra.push(r[1]); } }
+      op.extra = extra;
+      if (extra.length) data += `   (${extra.length} mirrored part${extra.length > 1 ? 's' : ''} separated so they can move sideways)`;
+      if (op.sub) E.moveSection(next, op.sub.id, op.sub.sec, vec, op.sub.side); else for (const id of op.ids.concat(extra)) E.move(next, id, vec);
       txt = data; op.value = vec;
     } else if (op.type === 'rotate') {
       let deg;
@@ -813,7 +819,7 @@ const Workspace = (() => {
   }
   function endOp(apply) {
     if (!op) return; if (opPending) { updateOpNow(opPending); opPending = null; } const o = op; op = null; viewer.canvas.classList.remove('tool-grab'); $('opLine').hidden = true; delete $('opLine').dataset.op;
-    if (apply && o.next && JSON.stringify(o.next) !== JSON.stringify(o.base)) { pendingSub = o.sub; commit(o.next, o.sel); } else rebuild();
+    if (apply && o.next && JSON.stringify(o.next) !== JSON.stringify(o.base)) { pendingSub = o.sub; commit(o.next, o.sel.concat(o.extra || [])); } else rebuild();
     viewer.redraw();
   }
   // which way is "positive"? looking down on the ship (the top is nearer the viewer) the angle grows to the left; from below it flips
@@ -851,9 +857,10 @@ const Workspace = (() => {
       if (!downAt || e.button !== 0) return; const d = downAt; downAt = null;
       if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 4 || performance.now() - d.t > 600) return;      // it was a drag: the view turned
       if (cut) { mouse = d.p; updateCutHover(); confirmCut(); return; }
-      if (d.alt) { pickSection(d.p); return; }
+      if (d.alt || secOn) { pickSection(d.p); return; }
       const id = pick(d.p.x, d.p.y);
       if (!id) { if (!d.shift && !d.ctrl) setSel([]); return; }
+      if (multiOn) d.shift = true;                                                 // touch: the Multi button is a held Shift
       const grp = E.expand(ship, [id]).filter(i => i !== id).concat(id);        // a grouped part brings its whole group; the one clicked is the active one
       const allIn = grp.every(i => sel.includes(i));
       if (d.ctrl) setSel(allIn ? sel.filter(x => !grp.includes(x)) : [...sel.filter(x => !grp.includes(x)), ...grp]);
@@ -1058,6 +1065,8 @@ const Workspace = (() => {
       upg = b.dataset.u; document.querySelectorAll('#upgSeg [data-u]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); rebuild();
     });
     $('xrayBtn').onclick = () => setXray(!xrayOn);
+    $('multiBtn').onclick = () => { multiOn = !multiOn; $('multiBtn').setAttribute('aria-pressed', String(multiOn)); };
+    $('secBtn').onclick = () => { secOn = !secOn; $('secBtn').setAttribute('aria-pressed', String(secOn)); viewer.toast(secOn ? 'Tap a part to pick one section of it' : 'Whole parts again'); };
     try { const m = localStorage.getItem('ship-studio:hl'); if (m === 'full' || m === 'edges' || m === 'off') hlMode = m; } catch (e) {}
     document.querySelectorAll('#showMenu [name=hl]').forEach(r => { r.checked = r.value === hlMode; r.onchange = () => { hlMode = r.value; try { localStorage.setItem('ship-studio:hl', hlMode); } catch (e) {} viewer.redraw(); }; });
     try { gridOn = localStorage.getItem('ship-studio:grid') !== '0'; } catch (e) {}
