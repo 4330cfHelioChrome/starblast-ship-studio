@@ -20,7 +20,14 @@ const Workspace = (() => {
     for (const id of hidden) E.remove(c, id);
     return c;
   }
-  const build = s => ShipModel.build(withoutHidden(s));
+  // the model, with the cannons at the chosen upgrade level: none (the first number of each pair), full (the last) or the whole range
+  let upg = 'range';
+  function modelOf(s) {
+    const m = ShipModel.build(s);
+    if (upg !== 'range') { const i = upg === 'none' ? 0 : 1; for (const g of m.guns) { g.damage = [g.damage[i], g.damage[i]]; g.speed = [g.speed[i], g.speed[i]]; } }
+    return m;
+  }
+  const build = s => modelOf(withoutHidden(s));
 
   /* ---------- committing a change ---------- */
   const history = () => { const c = api.getCode(); if (hist[hist.length - 1] !== c) hist.push(c); if (hist.length > 100) hist.shift(); };
@@ -99,7 +106,7 @@ const Workspace = (() => {
     document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const before = new Set(ids()); mutate(s => { E.add(s, b.dataset.add); }, () => ids().filter(i => !before.has(i))); });
     $('wsDup').onclick = duplicate; $('wsDel').onclick = del;
   }
-  const rebuild = () => { viewer.show(build(ship), true); viewer.redraw(); };
+  const rebuild = () => { const m = build(ship); viewer.show(m, true); setGuns(m, true); viewer.redraw(); };
 
   // give a part a new name (a no-op when it is the same); the list and the code follow
   function applyName(id, name) {
@@ -148,6 +155,7 @@ const Workspace = (() => {
       paintTex(); return;
     }
     lastKey = key;
+    const fa = document.activeElement, desc = fa && box.contains(fa) && fa.dataset ? { k: fa.dataset.k, sk: fa.dataset.sk, pair: fa.dataset.pair, i: fa.dataset.i } : null;
     let html = '';
     if (id) html += `<div class="who"><button type="button" class="pname" title="Click to rename (F2)">${esc(E.split(id)[1])}</button><span class="dim">${kind}${sel.length > 1 ? ` · ${sel.length} selected (edits apply to all ${kind}s among them)` : ''}</span></div>`;
     if (id && subSel && subSel.id === id) {
@@ -155,12 +163,14 @@ const Workspace = (() => {
         E.sectionFields(ship, id, subSel.sec).map(([k, l]) => `<label class="fld"><span>${l} [${subSel.sec}]</span><input type="text" data-sk="${k}" value="${esc(E.fmtField('num', E.getAt(src, k, subSel.sec)))}" autocomplete="off" spellcheck="false"></label>`).join('') +
         '</div><p class="note dim">Only this one value of each list is shown and changed. G moves and S scales just this section.</p>';
     }
-    for (const sec of E.FIELDS[kind]) {
+    if (!id) html += shipHtml();
+    else for (const sec of E.FIELDS[kind]) {
       const has = sec.toggle ? !!src[sec.toggle] : true;
       html += `<h3>${sec.h}${sec.toggle ? `<label><input type="checkbox" data-toggle="${sec.toggle}" ${has ? 'checked' : ''}> ${has ? 'On' : 'Off'}</label>` : ''}</h3>`;
       if (!has) continue;
       html += '<div class="grid">' + sec.f.map(f => {
         const v = E.getIn(src, f.k);
+        if (f.t === 'pair') return pairRow(f.l, f.k, v);
         if (f.t === 'bool') return `<label class="fld chk wide"><input type="checkbox" data-k="${f.k}" data-t="bool" ${v ? 'checked' : ''}><span>${f.l}</span></label>`;
         return `<div class="fld ${f.wide ? 'wide' : ''}"><label class="lbl"><span>${f.l}${f.u ? ' (' + f.u + ')' : ''}</span><input type="text" data-k="${f.k}" data-t="${f.t}" value="${esc(E.fmtField(f.t, v))}" autocomplete="off" spellcheck="false"></label>${f.k === 'texture' ? '<div class="texrow" data-tex="texture"></div>' : ''}</div>`;
       }).join('') + '</div>';
@@ -169,7 +179,35 @@ const Workspace = (() => {
       <p class="note dim">Scale multiplies widths, heights and positions. Cannon and booster settings are under their own headings.</p>`;
     else html += '<p class="note dim">Click a part in the 3D view or in the Workspace to edit its location, shape, cannon and booster. Nothing selected: these are the ship\'s own settings.</p>';
     box.innerHTML = html; paintTex();
+    if (desc) {                                                                 // keep the focus where it was (Tab through the fields while the code is rewritten)
+      const sel2 = desc.k ? `[data-k="${desc.k}"]` : desc.sk ? `[data-sk="${desc.sk}"]` : desc.pair ? `[data-pair="${desc.pair}"][data-i="${desc.i}"]` : null;
+      const el = sel2 && box.querySelector('input' + sel2); if (el) { el.focus(); try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) {} }
+    }
   }
+  // two numbers side by side: no upgrade | full upgrade
+  const num = x => (x === undefined || x === null ? '' : String(x));
+  const pairRow = (label, path, v) => { const [a, b] = E.pairOf(v); return `<div class="fld wide pair"><span>${label}</span><span class="pairin"><label><i>None</i><input type="text" data-pair="${path}" data-i="0" value="${esc(num(a))}" autocomplete="off" spellcheck="false"></label><label><i>Full</i><input type="text" data-pair="${path}" data-i="1" value="${esc(num(b))}" autocomplete="off" spellcheck="false"></label></span></div>`; };
+  const pct = (a, b) => (a > 0 && b !== a ? `<em class="${b > a ? 'up' : 'dn'}">${b > a ? '+' : ''}${Math.round((b - a) / a * 100)}%</em>` : '');
+  // the ship itself: basic info, then every stat as "no upgrade | full upgrade" with the difference, then the cannons' damage and DPS
+  function shipHtml() {
+    let h = '<h3>Basics</h3><div class="grid">' + E.BASICS.map(f => {
+      const v = E.getIn(ship, f.k);
+      return `<label class="fld ${f.wide ? 'wide' : ''}"><span>${f.l}</span><input type="text" data-k="${f.k}" data-t="${f.t}" value="${esc(E.fmtField(f.t, v))}" autocomplete="off" spellcheck="false"></label>`;
+    }).join('') + '</div>';
+    h += '<h3>Upgrades <span class="dim cols"><i>None</i><i>Full</i><i>Change</i></span></h3><div class="stats">';
+    for (const [path, label] of E.STATS) {
+      const [a, b] = E.pairOf(E.getIn(ship, path));
+      h += `<div class="srow"><span>${label}</span><input type="text" data-pair="${path}" data-i="0" value="${esc(num(a))}" aria-label="${label}, no upgrade" autocomplete="off" spellcheck="false"><input type="text" data-pair="${path}" data-i="1" value="${esc(num(b))}" aria-label="${label}, full upgrade" autocomplete="off" spellcheck="false"><span class="chg">${a !== undefined && b !== undefined ? pct(a, b) : ''}</span></div>`;
+    }
+    const w = E.weaponStats(modelOfFull().guns);
+    if (w) {
+      h += `<div class="srow ro"><span>Damage <small>(all cannons, one volley)</small></span><b>${w.damage[0]}</b><b>${w.damage[1]}</b><span class="chg">${pct(w.damage[0], w.damage[1])}</span></div>`;
+      h += `<div class="srow ro"><span>DPS <small>(damage × shots/s)</small></span><b>${w.dps[0]}</b><b>${w.dps[1]}</b><span class="chg">${pct(w.dps[0], w.dps[1])}</span></div>`;
+    }
+    return h + '</div><p class="note dim">Type a number, or use Up / Down (Shift ×10, Alt ×0.1). Damage and speed of each cannon are under its body. The Upgrade switch above the 3D view shows the shots at no upgrade or full upgrade.</p>';
+  }
+  const modelOfFull = () => ShipModel.build(withoutHidden(ship));
+
   /* ---------- textures: see the picture, not only the number ---------- */
   const texList = v => (Array.isArray(v) ? v : v == null ? [] : [v]).map(Number).filter(Number.isFinite);
   const atlasNow = () => viewer.atlas() || (atlasFallback = atlasFallback || ShipTextures.atlas());
@@ -216,6 +254,21 @@ const Workspace = (() => {
         mutate(s => { for (const i of ids2) { const p = E.partOf(s, i); if (on) p[k] = E.clone(E.DEFAULT_LASER); else delete p[k]; } });
         return;
       }
+      if (t.dataset.pair) {
+        const path = t.dataset.pair, row = [...box.querySelectorAll(`input[data-pair="${path}"]`)], vals = [];
+        try { for (const el of row) { const v = E.parseField('num', el.value); el.classList.remove('bad'); vals.push(v); } } catch (err) { t.classList.add('bad'); t.title = err.message; return; }
+        const [a, b] = vals;
+        mutate(s => {
+          const id2 = active(), o = id2 && sel.length ? null : s;
+          const targets = id2 ? sel.filter(i => kindOf(i) === 'body') : [null];
+          for (const i of targets) {
+            const obj = i ? E.partOf(s, i) : s;
+            if (a === undefined && b === undefined) E.delIn(obj, path); else E.setIn(obj, path, [a === undefined ? b : a, b === undefined ? a : b]);
+          }
+          void o;
+        });
+        return;
+      }
       if (t.dataset.sk) {
         let v; try { v = E.parseField('num', t.value); t.classList.remove('bad'); } catch (err) { t.classList.add('bad'); t.title = err.message; return; }
         if (v === undefined) return; const sk = t.dataset.sk, sec = subSel.sec, id2 = subSel.id; pendingSub = { ...subSel };
@@ -244,7 +297,16 @@ const Workspace = (() => {
       const f = Number($('scaleIn').value); if (!(f > 0)) { $('scaleIn').classList.add('bad'); return; }
       const targets = sel.slice(); mutate(s => { for (const i of targets) E.scaleBy(s, i, f); });
     });
-    box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input[type=text]')) e.target.blur(); if (e.key === 'Escape') e.target.blur(); });
+    box.addEventListener('keydown', e => {
+      const t = e.target;
+      if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && t.matches('input[type=text]') && (t.dataset.pair || t.dataset.t === 'num' || t.dataset.t === 'int' || t.dataset.sk)) {
+        const v = parseFloat(t.value); if (Number.isFinite(v) || t.value === '') {
+          e.preventDefault(); const st = e.shiftKey ? 10 : e.altKey ? .1 : 1, n = (Number.isFinite(v) ? v : 0) + (e.key === 'ArrowUp' ? st : -st);
+          t.value = String(Math.round(n * 100) / 100); t.dispatchEvent(new Event('change', { bubbles: true })); return;
+        }
+      }
+      if (e.key === 'Enter' && t.matches('input[type=text]')) t.blur(); if (e.key === 'Escape') t.blur();
+    });
   }
 
   /* ---------- picking and the overlay ---------- */
@@ -390,7 +452,7 @@ const Workspace = (() => {
       else { const r0 = Math.hypot(op.m0.x - O.x, op.m0.y - O.y) || 1; f = Math.max(.05, Math.hypot(m.x - O.x, m.y - O.y) / r0); if (op.snap) f = Math.round(f * 10) / 10; }
       f = Math.max(.01, Math.round(f * 1000) / 1000); if (op.sub) E.scaleSection(next, op.sub.id, op.sub.sec, f); else for (const id of op.ids) E.scaleBy(next, id, f); txt = `×${f}`; op.value = f;
     }
-    op.next = next; viewer.show(ShipModel.build(withoutHidden(next)), true);
+    op.next = next; viewer.show(modelOf(withoutHidden(next)), true);
     const line = $('opLine'); line.hidden = false; line.dataset.op = '1'; line.textContent = `${label()}  ${txt}${op.type === 'move' && !op.axis && op.num === '' ? '' : ''}   (X Y Z: axis · type a number · Enter / click: apply · Esc: cancel)`;
   }
   function endOp(apply) {
@@ -521,6 +583,9 @@ const Workspace = (() => {
     api = a; viewer = a.viewer;
     bindTree(); bindProps(); bindViewport(); bindExport();
     document.querySelectorAll('#tools [data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
+    document.querySelectorAll('#upgSeg [data-u]').forEach(b => b.onclick = () => {
+      upg = b.dataset.u; document.querySelectorAll('#upgSeg [data-u]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); rebuild();
+    });
     $('undoBtn').onclick = () => undo(false); $('redoBtn').onclick = () => undo(true);
     document.addEventListener('keydown', onKey);
     $('codeText').addEventListener('focus', () => { history(); syncUndo(); });
