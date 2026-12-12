@@ -89,7 +89,8 @@
 <label class="chk"><input type="checkbox" id="propOn"> Proportional editing <kbd>O</kbd></label>
 <label>Falloff <select id="propR" title="How many rings on each side follow"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>6</option></select> rings</label>
 <label class="chk"><input type="checkbox" id="wrapOn"> Wrap the pointer at the view edge <span class="dim">(the browser then shows its own “press Esc” note)</span></label>
-<label>Picture <select id="qualSel" title="Auto draws fewer pixels when the page is slow; Sharp always draws every pixel"><option value="auto">Auto (faster when slow)</option><option value="full">Always sharp</option></select></label>
+<label class="chk"><input type="checkbox" id="flameOn"> Animate booster flames <span class="dim">(keeps the graphics card busy all the time; off by default)</span></label>
+<label>Picture <select id="qualSel" title="Auto draws fewer pixels when the page is slow; Sharp always draws every pixel"><option value="auto">Auto (fast, sharpens on small screens)</option><option value="fast">Fast (lowest load)</option><option value="full">Always sharp (the screen's own pixels)</option></select></label>
 <label class="chk"><input type="checkbox" id="mirOn"> Mirror editing <span class="dim">(rings of a part and its _L / _mirror copy move together)</span></label></div></span><button type="button" id="checkBtn" title="Check the ship for things that are likely to go wrong in the game">Check</button><span class="menuwrap"><button type="button" id="showBtn" aria-haspopup="true" aria-expanded="false" title="Hide kinds of parts or the booster flames for a moment, and the field of view">View ▾</button><div id="showMenu" class="menu showmenu" hidden><label><input type="checkbox" data-show="bodies" checked> Bodies</label><label><input type="checkbox" data-show="wings" checked> Wings</label><label><input type="checkbox" data-show="tori" checked> Rings</label><label><input type="checkbox" data-show="flames" checked> Booster flames</label><button type="button" id="showAll">Show everything</button><div class="hlrow"><span>Selection highlight</span><label><input type="radio" name="hl" value="edges" checked> Outline</label><label><input type="radio" name="hl" value="full"> All edges</label><label><input type="radio" name="hl" value="off"> Off</label><small>It also hides itself while you edit a texture.</small></div><div class="fovrow"><label for="fov">Field of view</label><span><input type="range" id="fov" min="10" max="120" step="1" value="35"><output id="fovOut" for="fov">35°</output><button type="button" id="fovReset" title="Back to 35°">Reset</button></span><small>Zooming moves the camera; it does not change this.</small></div></div></span></div>
         <div class="vgrp" role="group" aria-label="Camera"><em>Camera</em><button type="button" id="invRot" aria-pressed="false" title="Swap the direction of up / down dragging (left / right stays)">Invert up/down</button><button type="button" data-view="top">Top</button><button type="button" data-view="bottom">Bottom</button><button type="button" data-view="side">Side</button><button type="button" data-view="front">Front</button><button type="button" data-view="iso">3D</button></div>
       </div>
@@ -474,7 +475,7 @@ const viewer = (() => {
   if (window.ResizeObserver) new ResizeObserver(dirtyRect).observe(cv);
   window.addEventListener('resize', dirtyRect); window.addEventListener('scroll', dirtyRect, true); cv.addEventListener('pointerdown', dirtyRect, true);
   function size() {
-    const r = crect(), d = (window.devicePixelRatio || 1) * rscale;
+    const r = crect(), d = dprNow() * rscale;
     const w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d));
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     return { w, h, d };
@@ -622,9 +623,12 @@ const viewer = (() => {
     const k = Math.floor(t / 45);                                  // new random kick every ~45 ms
     if (k !== flickT) { flickT = k; flickV = Math.max(0.9, Math.min(1, 0.95 + 0.025 * Math.sin(t * 0.045) + 0.015 * Math.sin(t * 0.113) + (Math.random() - 0.5) * 0.03)); }
   };
+  // The picture is only redrawn when something changes. The booster flames flicker only while Fire is on, or when "Animate booster flames" is switched on in Options:
+  // an animation that never stops keeps the graphics card busy all the time, even when you do nothing.
+  let flameAnim = false; const needAnim = () => firing || (flameAnim && (model.flames || []).length > 0);
   let animOn = false, lastAnim = 0;
   const loop = t => {
-    if (!dlg.open || !model || !(firing || (model.flames || []).length)) { animOn = false; return; }
+    if (!dlg.open || !model || !needAnim()) { animOn = false; return; }
     if (t - lastAnim < 30) { requestAnimationFrame(loop); return; }                       // the flames and shots move at 30 pictures a second: half the work for the graphics card
     lastAnim = t; now = t; tick(t); draw(true); requestAnimationFrame(loop);
   };
@@ -633,6 +637,8 @@ const viewer = (() => {
   let overlayDirty = true;
   // Picture sharpness follows the speed: when the pictures come slowly (a slow graphics card, a huge ship, a very sharp screen) the 3D view is drawn with fewer
   // pixels (down to half) and stretched; it sharpens again when things are fast. busyUntil: the camera is being turned, so the overlay may skip its costly parts.
+  // pixels per CSS pixel: Auto never goes above 1.5 (a sharp 3x phone screen has 9 times the pixels of a normal one), Fast is 1, Sharp is the screen's own
+  const dprNow = () => Math.min(window.devicePixelRatio || 1, quality === 'full' ? 8 : quality === 'fast' ? 1 : 1.5);
   let rscale = 1, lastDraw = 0, slow = 0, fast = 0, quality = 'auto', busyUntil = 0, busyT = 0;
   const bump = () => { busyUntil = performance.now() + 170; clearTimeout(busyT); busyT = setTimeout(() => redraw(), 190); };
   const draw = anim => {
@@ -648,7 +654,7 @@ const viewer = (() => {
   const redraw = () => {
     overlayDirty = true;
     if (!framePending) { framePending = true; requestAnimationFrame(t => { framePending = false; now = t; draw(); }); }
-    if (!animOn && dlg.open && model && (firing || (model.flames || []).length)) { animOn = true; requestAnimationFrame(loop); }
+    if (!animOn && dlg.open && model && needAnim()) { animOn = true; requestAnimationFrame(loop); }
   };
   // one finger / mouse drag turns the ship; two fingers pinch to zoom (and a double tap resets the view)
   const ptrs = new Map(); let pinch = 0, lastTap = 0;
@@ -767,7 +773,7 @@ const viewer = (() => {
     bgA = transparent ? 0 : baseA; drawGL();
     cv.toBlob(b => { bgA = baseA; redraw(); done(b); }, 'image/png');
   };
-  return { setQuality(q) { quality = q; if (q !== 'auto') rscale = 1; redraw(); }, getZoom: () => zoom, sceneRadius: () => radius, setCam(z, px, py) { zoom = Math.max(.2, Math.min(30, z)); pan = [px, py]; redraw(); }, rect: crect, dirtyRect, busy: () => performance.now() < busyUntil, shipColor: () => hsv(hue / 360, .7, 1).map(x => x / 255), setBgAlpha(a) { baseA = bgA = a; redraw(); }, setGhost(k) { ghostKey = k; if (buf) { buf = null; } redraw(); }, show(m, keep = false) {
+  return { dpr: dprNow, setFlameAnim(on) { flameAnim = on; if (on) redraw(); }, setQuality(q) { quality = q; if (q !== 'auto') rscale = 1; redraw(); }, getZoom: () => zoom, sceneRadius: () => radius, setCam(z, px, py) { zoom = Math.max(.2, Math.min(30, z)); pan = [px, py]; redraw(); }, rect: crect, dirtyRect, busy: () => performance.now() < busyUntil, shipColor: () => hsv(hue / 360, .7, 1).map(x => x / 255), setBgAlpha(a) { baseA = bgA = a; redraw(); }, setGhost(k) { ghostKey = k; if (buf) { buf = null; } redraw(); }, show(m, keep = false) {
       load(m, keep);                                                   // a new ship is fitted in the view, but the camera (angle, zoom, position, perspective) stays as you had it
       if (keep || shown) redraw(); else { shown = true; zoom = 1; pan = [0, 0]; view('iso'); }
     }, view, redraw, fire, isFiring: () => firing, webgl: !!gl,
