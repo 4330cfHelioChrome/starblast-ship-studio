@@ -4,9 +4,8 @@
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css"><script src="model.js"></script><script src="parse.js"></script><script src="textures.js"></script><script src="editor.js"></script><script src="ship-edit.js"></script><script src="workspace.js"></script></head><body>
 <div class="wrap">
-  <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1><span class="mastr"><a class="sitelink" href="https://4330cfheliochrome.github.io/starblast-ship-index/" title="Browse and compare every ship: the Starblast Ship Index">Ship Index <span aria-hidden="true">↗</span></a><a class="sitelink" href="https://4330cfheliochrome.github.io/starblast-sector-index/" title="Which sectors are open right now: the Starblast Sector Index">Sector Index <span aria-hidden="true">↗</span></a></span></header>
-  <p class="tagline">Edit Starblast ship code in 3D. Click a part to select it, then move, turn and scale it like in Blender. Save the ship as ship editor code, or export a modding script, a picture or a 3D file. Everything stays in your browser. <a href="guide.html" target="_blank" rel="noopener">Read the guide</a>.</p>
-  <div class="studiobar">
+  <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
+<div class="studiobar">
     <button type="button" class="dbtn" id="findShipBtn" title="Search the ships already in the game and load their code (Ctrl+K)">Find ship</button>
     <button type="button" class="dbtn ghost" id="openBtn" title="Open ship editor code or a modding script">Open code</button>
     <button type="button" class="dbtn" id="saveBtn" title="Save the ship as ship editor code (.txt), ready for the ship editor's Load ship (Ctrl+S)">Save</button>
@@ -24,6 +23,7 @@
     <button type="button" class="helpbtn" id="aboutBtn" aria-expanded="false" aria-controls="aboutBox" title="Quick help: the main controls at a glance"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v4"/><circle cx="8" cy="4.7" r=".4" fill="currentColor"/></svg><span>Help</span></button>
     <a class="helpbtn" href="guide.html" target="_blank" rel="noopener" title="The full guide: every tool and shortcut">Guide ↗</a>
   </div>
+<span class="mastr"><a class="sitelink" href="https://4330cfheliochrome.github.io/starblast-ship-index/" title="Browse and compare every ship: the Starblast Ship Index">Ship Index <span aria-hidden="true">↗</span></a><a class="sitelink" href="https://4330cfheliochrome.github.io/starblast-sector-index/" title="Which sectors are open right now: the Starblast Sector Index">Sector Index <span aria-hidden="true">↗</span></a></span></header>
   <div id="aboutBox" class="aboutbox" hidden>
     <div class="aboutgrid">
       <section><h4>Select</h4><p>Click a part in the 3D view or the Workspace. <kbd>Shift</kbd>+click adds, <kbd>Ctrl</kbd>+click toggles, <kbd>Ctrl+A</kbd> all, <kbd>Alt+A</kbd> none. <kbd>Alt</kbd>+click picks one section of a part.</p></section>
@@ -323,7 +323,7 @@ const viewer = (() => {
     const img = new Image(); img.crossOrigin = 'anonymous'; img.referrerPolicy = 'no-referrer';
     img.onload = () => {
       try {
-        ShipTextures.fromChart(atlasCv, img);
+        ShipTextures.fromChart(atlasCv, img); refreshAtlasUrl();
         gl.bindTexture(gl.TEXTURE_2D, atlasTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlasCv);
         redraw();
       } catch (e) { /* tainted canvas or lost context: keep the drawn tiles */ }
@@ -385,7 +385,12 @@ const viewer = (() => {
         vec3 c = (mix(uCol, vec3(1.0), 0.25 + 0.3 * hot) * (0.65 + 0.3 * tube) * (0.9 + 0.2 * rear) * body * (1.0 - 0.5 * white) + vec3(1.0) * white * body * 0.75 + vec3(1.0) * core * (0.6 + 0.6 * hot) + mix(uCol, vec3(1.0), 0.3) * bloom) * 1.0;
         float a = clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0) * vA; gl_FragColor = vec4(c * vA, a); }`);
   }
-  let atlasTex = null;
+  let atlasTex = null, atlasObj = null; const atlasListeners = [];
+  // the texture sheet as a picture address, for the texture chips in Properties (CSS pictures: no canvas is drawn for them)
+  function refreshAtlasUrl() {
+    if (!atlasCv || !atlasCv.toBlob) return;
+    atlasCv.toBlob(b => { if (!b) return; if (atlasObj) URL.revokeObjectURL(atlasObj); atlasObj = URL.createObjectURL(b); atlasListeners.forEach(f => f()); });
+  }
   function freeBuf() { buf = null; }                           // (the buffers themselves are kept and refilled by upload)
   // The graphics-card buffers are made once and refilled on every upload (no new ones per edit); the data is built in typed arrays.
   const glb = {};
@@ -424,7 +429,7 @@ const viewer = (() => {
       flame: fp.length ? fill('flame', new Float32Array(fp)) : null, flameUv: fu.length ? fill('flameUv', new Float32Array(fu)) : null, nf: fp.length / 3 };
     if (!atlasTex) {                                          // the texture sheet is drawn once, then improved from the wiki's chart
       atlasTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, atlasTex);
-      atlasCv = ShipTextures.atlas(); fetchChart();
+      atlasCv = ShipTextures.atlas(); refreshAtlasUrl(); fetchChart();
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlasCv);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -719,7 +724,7 @@ const viewer = (() => {
       load(m, keep);                                                   // a new ship is fitted in the view, but the camera (angle, zoom, position, perspective) stays as you had it
       if (keep || shown) redraw(); else { shown = true; zoom = 1; pan = [0, 0]; view('iso'); }
     }, view, redraw, fire, isFiring: () => firing, webgl: !!gl,
-    toScreen, projector, setFov, getFov: () => fov, viewAxis, setOrtho, isOrtho: () => ortho, orbit: (dy, dp) => { yaw += dy; pitch = Math.max(0, Math.min(Math.PI, pitch + dp)); ortho = false; axisView = null; redraw(); }, axisView: () => (ortho ? axisView : null), snapshot, canvas: cv, setXray: on => { xray = on; redraw(); }, isXray: () => xray, toast, panTo: (x, y) => { pan = [x, y]; redraw(); }, getPan: () => pan.slice(), resetCamera: () => { pan = [0, 0]; zoom = 1; if (model) { const keepM = model; load(keepM, false); } redraw(); }, atlas: () => atlasCv, model: () => model, setHook: h => { hook = h; }, setAfterDraw: f => { afterDraw = f; }, scale: () => Math.min(cv.clientWidth, cv.clientHeight) * .5 / radius * zoom };   // keep: an edit of the code keeps the angle, the zoom and Fire
+    toScreen, projector, setFov, getFov: () => fov, viewAxis, setOrtho, isOrtho: () => ortho, orbit: (dy, dp) => { yaw += dy; pitch = Math.max(0, Math.min(Math.PI, pitch + dp)); ortho = false; axisView = null; redraw(); }, axisView: () => (ortho ? axisView : null), snapshot, canvas: cv, setXray: on => { xray = on; redraw(); }, isXray: () => xray, toast, panTo: (x, y) => { pan = [x, y]; redraw(); }, getPan: () => pan.slice(), resetCamera: () => { pan = [0, 0]; zoom = 1; if (model) { const keepM = model; load(keepM, false); } redraw(); }, atlas: () => atlasCv, atlasUrl: () => atlasObj, onAtlas: f => atlasListeners.push(f), camSig: () => [yaw, pitch, zoom, pan[0], pan[1], fov, ortho, radius, mid[0], mid[1], mid[2], cv.clientWidth, cv.clientHeight].join(','), model: () => model, setHook: h => { hook = h; }, setAfterDraw: f => { afterDraw = f; }, scale: () => Math.min(cv.clientWidth, cv.clientHeight) * .5 / radius * zoom };   // keep: an edit of the code keeps the angle, the zoom and Fire
 })();
 
 document.querySelectorAll('.vbtns button[data-view]').forEach(b => b.onclick = () => viewer.view(b.dataset.view));
