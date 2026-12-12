@@ -84,3 +84,11 @@ test('sections: the model lists them, and one value of each list can be read, mo
   assert.deepEqual(E.sectionFields(s, 'wings.w', 1).map(x => x[0]), ['width', 'position', 'texture']);   // no length / angle for the last section
   assert.deepEqual(E.sectionFields(s, 'wings.w', 0).map(x => x[0]), ['width', 'position', 'length', 'angle', 'texture']);
 });
+
+test('upgrade pairs and weapon stats', () => {
+  assert.deepEqual(E.pairOf([75, 100]), [75, 100]); assert.deepEqual(E.pairOf(60), [60, 60]); assert.deepEqual(E.pairOf(undefined), [undefined, undefined]);
+  const m = build(ship());
+  const w = E.weaponStats([{ damage: [6, 8], rate: 3, number: 1 }, { damage: [6, 8], rate: 3, number: 2 }]);
+  assert.deepEqual(w, { guns: 2, damage: [18, 24], dps: [54, 72] });
+  assert.equal(E.weaponStats(m.guns).guns, m.guns.length); assert.equal(E.weaponStats([]), null);
+});
