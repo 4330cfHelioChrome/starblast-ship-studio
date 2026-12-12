@@ -160,9 +160,15 @@
 
   function build(ship) {
     const m = { vertices: [], faces: [], lasers: [], flames: [] };
-    for (const key in (ship.bodies || {})) { addBody(m, ship.bodies[key]); if (ship.bodies[key].propeller) addFlames(m, ship.bodies[key]); }
-    for (const key in (ship.tori || {})) addTorus(m, ship.tori[key]);
-    for (const key in (ship.wings || {})) { addWing(m, ship.wings[key], 1); addWing(m, ship.wings[key], -1); }
+    // every face remembers its part ("bodies.main"), so the Studio can select parts by clicking the model
+    const tag = (id, from) => { for (let i = from; i < m.faces.length; i++) m.faces[i].key = id; };
+    for (const key in (ship.bodies || {})) {
+      const n = m.faces.length, nf = m.flames.length;
+      addBody(m, ship.bodies[key]); if (ship.bodies[key].propeller) addFlames(m, ship.bodies[key]);
+      tag('bodies.' + key, n); for (let i = nf; i < m.flames.length; i++) m.flames[i].key = 'bodies.' + key;
+    }
+    for (const key in (ship.tori || {})) { const n = m.faces.length; addTorus(m, ship.tori[key]); tag('tori.' + key, n); }
+    for (const key in (ship.wings || {})) { const n = m.faces.length; addWing(m, ship.wings[key], 1); addWing(m, ship.wings[key], -1); tag('wings.' + key, n); }
     const sc = num(ship.scale, 1);
     if (sc !== 1) for (const p of m.vertices) { p[0] *= sc; p[1] *= sc; p[2] *= sc; }
     for (const q of m.flames) for (const p of q) { p[0] *= sc; p[1] *= sc; p[2] *= sc; }
@@ -174,13 +180,14 @@
       m.lasers.push([.01 * y * sc, .01 * x * sc, .01 * z * sc]);
       m.guns.push({ p: [.01 * y * sc, .01 * x * sc, .01 * z * sc], d: [-Math.cos(ang), 0 - Math.sin(ang) * side, 0],
         rate: num(l.rate, 1), speed: [num(sp[0], 100), num(sp[sp.length - 1], 100)], damage: [num(dm[0], 0), num(dm[dm.length - 1], 0)],
-        number: Math.max(1, Math.min(100, num(l.number, 1))), spread: num(l.spread), recoil: num(l.recoil), error: num(l.error, 0), type: num(l.type, 1) });
+        number: Math.max(1, Math.min(100, num(l.number, 1))), spread: num(l.spread), recoil: num(l.recoil), error: num(l.error, 0), type: num(l.type, 1), key: gunKey });
     };
+    let gunKey = 'lasers';
     for (const l of list(ship.lasers)) gun(num(l.x), num(l.y), num(l.z), l, 1);   // (compiled lasers: `angle` is the direction, `spread` the fan)
     // a body's own `angle` turns it about its offset, so its gun points that way (Odyssey's side guns with angle 180 fire backward);
     // the mirrored twin turns the opposite way
     for (const key in (ship.bodies || {})) {
-      const b = ship.bodies[key]; if (!b || !b.laser) continue;
+      const b = ship.bodies[key]; if (!b || !b.laser) continue; gunKey = 'bodies.' + key;
       const off = Object.assign({ x: 0, y: 0, z: 0 }, b.offset), P = b.position || {};
       const x0 = num(list(P.x)[0]), y0 = num(list(P.y)[0]), z = num(off.z) + num(list(P.z)[0]);
       for (const side of num(off.x) !== 0 ? [1, -1] : [1]) {
