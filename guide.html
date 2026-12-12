@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guide · Starblast Ship Studio</title>
+<link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<style>
+  body { overflow: auto; height: auto; }
+  .gwrap { max-width: 980px; margin: 0 auto; padding: 28px 24px 80px; }
+  .gwrap h1 { font-size: 22px; letter-spacing: .12em; text-transform: uppercase; margin: 0 0 6px; }
+  .gwrap h2 { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; margin: 38px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line2); }
+  .gwrap h3 { font-size: 14px; margin: 20px 0 6px; }
+  .gwrap p, .gwrap li { font-size: 14px; line-height: 1.65; color: #cfd3da; }
+  .gwrap p.lead { color: var(--dim); }
+  .gwrap a { color: var(--text); }
+  .gwrap ul, .gwrap ol { padding-left: 22px; }
+  .gtoc { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 16px 0 0; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line2); font-size: 13px; }
+  table.keys { width: 100%; border-collapse: collapse; margin: 8px 0 4px; font-size: 13px; }
+  table.keys td { padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.keys td:first-child { white-space: nowrap; width: 1%; padding-right: 22px; }
+  .note { background: var(--panel); border-left: 3px solid var(--dim); padding: 8px 12px; margin: 12px 0; font-size: 13px; color: #cfd3da; }
+  .back { display: inline-block; margin-bottom: 16px; font-size: 13px; }
+</style></head>
+<body><div class="gwrap">
+<a class="back" href="index.html">← Back to the Studio</a>
+<h1>Starblast Ship Studio · Guide</h1>
+<p class="lead">A 3D editor for Starblast ship code. This guide lists every tool and shortcut. Nothing you do leaves your browser.</p>
+<div class="gtoc"><a href="#start">Quick start</a><a href="#select">Selecting</a><a href="#transform">Move, turn, scale</a><a href="#camera">Camera</a><a href="#parent">Parent and groups</a><a href="#mirror">Mirror</a><a href="#shape">Shape tools</a><a href="#textures">Textures</a><a href="#stats">Stats and upgrades</a><a href="#save">Saving and export</a><a href="#code">The code box</a><a href="#keys">All shortcuts</a><a href="#tips">Tips</a></div>
+
+<h2 id="start">Quick start</h2>
+<ol>
+  <li>Press <b>Find ship</b> (<kbd>Ctrl</kbd>+<kbd>K</kbd>) to load a ship that is already in the game, or <b>Open code</b> to paste your own ship editor code. The Studio starts with the Fly.</li>
+  <li>Click a part in the 3D view, or its name in the <b>Workspace</b> on the left. The <b>Properties</b> panel on the right shows its numbers.</li>
+  <li>Move it with <kbd>G</kbd>, turn it with <kbd>R</kbd>, scale it with <kbd>S</kbd>, or use the tools in the bar above the 3D view.</li>
+  <li>Press <b>Save</b> (<kbd>Ctrl</kbd>+<kbd>S</kbd>) to download the ship as ship editor code (.txt). In the ship editor use <i>Load ship</i>.</li>
+</ol>
+<p>Every change rewrites the <b>Code</b> tab, and every change in the code shows in 3D. Comments you typed in the code are not kept when you edit with the mouse. <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes your mouse edits.</p>
+
+<h2 id="select">Selecting</h2>
+<table class="keys">
+<tr><td>Click</td><td>Select the part under the mouse (a grouped part brings its whole group).</td></tr>
+<tr><td><kbd>Shift</kbd>+click</td><td>Add to the selection. The last one picked is the <i>active</i> part (shown in Properties).</td></tr>
+<tr><td><kbd>Ctrl</kbd>+click</td><td>Toggle a part in or out of the selection.</td></tr>
+<tr><td><kbd>Ctrl+A</kbd> or <kbd>A</kbd></td><td>Select all. <kbd>Alt+A</kbd> selects none, <kbd>Ctrl+I</kbd> inverts.</td></tr>
+<tr><td><kbd>Alt</kbd>+click</td><td>Pick a single <b>section</b> of a part (one value of each list). While <kbd>Alt</kbd> is held, the section under the mouse is outlined. Properties then shows a <i>Section</i> tab; <kbd>Esc</kbd> returns to the whole part.</td></tr>
+<tr><td><kbd>H</kbd> / <kbd>Alt+H</kbd></td><td>Hide the selection / show everything. <kbd>Shift+H</kbd> hides everything except the selection.</td></tr>
+</table>
+<p>In the Workspace, <kbd>Shift</kbd>+click selects a range, <kbd>F2</kbd> or a double click renames, and the dot at the end of a row hides the part. Use the <b>Show</b> and <b>View</b> menus under the 3D view to hide whole kinds of parts or the booster flames for a moment.</p>
+
+<h2 id="transform">Move, turn, scale</h2>
+<p>Press <kbd>G</kbd> (move), <kbd>R</kbd> (turn) or <kbd>S</kbd> (scale) and move the mouse; the result follows the mouse. Click or <kbd>Enter</kbd> applies, <kbd>Esc</kbd> or right click cancels. You can also choose a tool (<kbd>1</kbd> Select, <kbd>2</kbd> Move, <kbd>3</kbd> Rotate, <kbd>4</kbd> Scale) and drag the handles on the selection.</p>
+<table class="keys">
+<tr><td><kbd>X</kbd> <kbd>Y</kbd> <kbd>Z</kbd></td><td>Lock to one axis: X is sideways, Y is along the ship, Z is up. The axis is drawn as a bright line through the selection.</td></tr>
+<tr><td><kbd>Shift</kbd>+<kbd>X</kbd>/<kbd>Y</kbd>/<kbd>Z</kbd></td><td>Use the other two axes (everything except that one).</td></tr>
+<tr><td>Type a number</td><td>Set the exact value (units, degrees or a factor), then <kbd>Enter</kbd>. <kbd>Backspace</kbd> corrects.</td></tr>
+<tr><td><kbd>Shift+Tab</kbd></td><td>Snap on / off. <kbd>[</kbd> and <kbd>]</kbd> change the snap step (1, 2, 5, 10, 25). Hold <kbd>Ctrl</kbd> while dragging to switch snapping for a moment. The floor grid shows the snap step.</td></tr>
+</table>
+<p>Scaling one axis changes: <b>X</b> the width (for a wing its span), <b>Y</b> the length (for a wing its chord), <b>Z</b> the height. A wing is flat, so its Z only changes the bump size; a ring has no height. The status line says so when an axis does nothing.</p>
+<p>Turning only works around the vertical axis (the game's <code>angle</code>). Turning several parts turns their positions around their common middle.</p>
+
+<h2 id="camera">Camera</h2>
+<table class="keys">
+<tr><td>Drag</td><td>Turn the camera (down to the underside as well). <i>Invert up/down</i> swaps the up / down direction.</td></tr>
+<tr><td><kbd>Shift</kbd>+drag, right drag</td><td>Move the camera sideways. Two fingers on a touch screen.</td></tr>
+<tr><td>Wheel</td><td>Zoom towards the mouse. Zooming moves the camera; the <b>field of view</b> (View menu) is a setting of its own. <kbd>Ctrl</kbd>+wheel sets how fast the wheel zooms.</td></tr>
+<tr><td>Compass (top right)</td><td>Six balls, both ends of X, Y and Z. Click one to look along that axis. The hovered ball is highlighted.</td></tr>
+<tr><td>Number pad</td><td><kbd>1</kbd> front, <kbd>3</kbd> right, <kbd>7</kbd> top; with <kbd>Ctrl</kbd> the opposite side. <kbd>5</kbd> perspective on / off, <kbd>0</kbd> the angled view, <kbd>4</kbd> <kbd>6</kbd> <kbd>8</kbd> <kbd>2</kbd> turn in steps, <kbd>.</kbd> frames the selection. <kbd>Home</kbd> fits the view.</td></tr>
+</table>
+<p>A view along an axis is <b>orthographic</b> (flat, no perspective) and the grid is drawn on the plane you are looking at. Turning the camera by hand brings perspective and the floor grid back. The buttons under the 3D view switch the <b>Grid</b>, the <b>Axes</b> and <b>X-ray</b> (see through the hull).</p>
+<p>Editing never moves the camera: scaling or moving a part, undo and code edits keep your zoom, position and angle.</p>
+
+<h2 id="parent">Parent and groups</h2>
+<h3>Parent and children</h3>
+<p>A child follows its parent: when you move, turn or scale the parent, its children do the same. Copying a parent copies its children.</p>
+<ol>
+  <li>Select the <b>children</b> first.</li>
+  <li>Add the <b>parent last</b> (<kbd>Ctrl</kbd>+click): the last part picked is the parent.</li>
+  <li>Press <kbd>Ctrl</kbd>+<kbd>P</kbd> (or <b>Link ▾ → Parent</b>).</li>
+</ol>
+<p>Or simply <b>drag a part onto another part in the Workspace</b>: the dragged part (or the whole selection) becomes its child. Drop on the ship's name to free it. <kbd>Alt</kbd>+<kbd>P</kbd> (Unparent) frees the selected parts. Children are listed under their parent with a <b>↳</b>. A part cannot become the child of itself or of its own child.</p>
+<h3>Groups</h3>
+<p><kbd>Ctrl</kbd>+<kbd>G</kbd> binds the selected parts in a group (a folder in the Workspace). Clicking one of them in the 3D view selects them all; click a single row in the Workspace to pick one only. <kbd>Ctrl+Shift+G</kbd> or <kbd>Alt+G</kbd> ungroups. Double-click the folder to rename it.</p>
+<div class="note">Parent and group are stored as <code>parent</code> and <code>group</code> keys on the parts. The game ignores them, so they never change how the ship looks in the game.</div>
+
+<h2 id="mirror">Mirror</h2>
+<p>The game builds a body that sits off center (offset X not 0) twice, as a left and a right half, and builds every wing on both sides. In Properties, <b>Mirror</b> shows this and lets you change it:</p>
+<ul>
+<li><b>Mirror off</b> (bodies): only the right half stays, as a single body. This is exactly what the game can show, so it also works in the game.</li>
+<li><b>Separate</b> (<kbd>P</kbd>, <b>More ▾ → Separate mirror</b>): the part and its mirror image become two ordinary bodies, <code>name</code> and <code>name_L</code>, that you can edit one by one. Ships with a one-sided look are made this way.</li>
+<li>Moving a mirrored body sideways is locked (it would pull the halves apart): separate it first.</li>
+<li><b>Wings</b> are always mirrored in the game. Turning Mirror off for a wing only works in the Studio's preview; the game still draws both sides. Use a body for a one-sided wing shape.</li>
+</ul>
+
+<h2 id="shape">Shape tools</h2>
+<table class="keys">
+<tr><td><kbd>Ctrl</kbd>+<kbd>R</kbd></td><td><b>Loop cut</b>: point at a body or wing; new section lines are previewed. The wheel changes the number of cuts, a click cuts, <kbd>Esc</kbd> cancels. The shape stays the same; you get new sections to edit.</td></tr>
+<tr><td><kbd>Shift+D</kbd></td><td>Copy the selection (children and groups come along).</td></tr>
+<tr><td><kbd>Alt+D</kbd></td><td><b>Array</b>: repeat the selection N times, each copy moved by an offset.</td></tr>
+<tr><td><kbd>X</kbd> / <kbd>Delete</kbd></td><td>Delete the selection.</td></tr>
+<tr><td>+ Add ▾</td><td>Add a body, a wing or a ring.</td></tr>
+</table>
+
+<h2 id="textures">Textures</h2>
+<p>In Properties every texture number is shown as a small picture. Click one to choose another from the grid of all 64; <b>+</b> adds one for the next section, <b>×</b> removes one. A number with a decimal part (3.9, 10.24 ...) is not another texture: the game reads the texture sheet at <code>number × 1/8</code> across, so the decimal part slides the window sideways: 3.9 shows (almost) texture 4. The picker has a <b>Decimal part</b> slider. The selection outline hides itself while you work on a texture (View menu → Selection highlight).</p>
+
+<h2 id="stats">Stats and upgrades</h2>
+<p>With nothing selected, Properties shows the ship's name, tier, model, size, scale and mass, and every stat as two numbers: <b>None</b> (no upgrades) and <b>Full</b> (all upgrades), with the change in percent. Damage and DPS of all cannons are worked out for both. A cannon's own damage and speed are two boxes the same way (under its body, Cannon). The <b>Upgrade</b> switch above the 3D view (None / Full / Range) shows the cannon preview at that level. <kbd>Up</kbd> / <kbd>Down</kbd> change a number (<kbd>Shift</kbd> ×10, <kbd>Alt</kbd> ×0.1). The <b>Fire</b> button (<kbd>F</kbd>) shows the cannons firing.</p>
+
+<h2 id="save">Saving and export</h2>
+<table class="keys">
+<tr><td>Save (<kbd>Ctrl+S</kbd>)</td><td>Downloads ship editor code (.txt) for the ship editor's <i>Load ship</i>. Also Download and Copy code in the Code tab.</td></tr>
+<tr><td>Export ▾</td><td>Modding code (.js, the ship as a JSON string for a mod's <code>ships</code> list), PNG (also with a transparent background), OBJ and binary FBX (X sideways, Y up, Z along the ship).</td></tr>
+</table>
+<p>Your work is also autosaved in this browser and restored on your next visit. Reloading or closing the page with changes that were not saved, copied or exported asks first. Hidden parts are only hidden in the preview; exports always contain the whole ship.</p>
+
+<h2 id="code">The code box</h2>
+<p>The Code tab is a small editor for the ship's CoffeeScript: colors like an editor, <kbd>Tab</kbd> / <kbd>Shift+Tab</kbd> indent, <kbd>Enter</kbd> keeps the indentation, brackets and quotes close themselves, <kbd>Ctrl+Space</kbd> suggests the ship keys that fit the place, <kbd>Ctrl+F</kbd> finds and replaces. <kbd>Esc</kbd> then <kbd>Tab</kbd> leaves the box.</p>
+
+<h2 id="keys">All shortcuts</h2>
+<table class="keys">
+<tr><td><kbd>Ctrl+K</kbd></td><td>Find a ship</td></tr>
+<tr><td><kbd>Ctrl+S</kbd></td><td>Save as ship editor code</td></tr>
+<tr><td><kbd>Ctrl+Z</kbd>, <kbd>Ctrl+Shift+Z</kbd></td><td>Undo, redo</td></tr>
+<tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> / <kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd></td><td>Select, Move, Rotate, Scale tool</td></tr>
+<tr><td><kbd>G</kbd> <kbd>R</kbd> <kbd>S</kbd></td><td>Move, turn, scale with the mouse</td></tr>
+<tr><td><kbd>X</kbd> <kbd>Y</kbd> <kbd>Z</kbd>, <kbd>Shift</kbd>+them</td><td>Lock an axis, leave an axis out (during G / R / S)</td></tr>
+<tr><td><kbd>Shift+Tab</kbd>, <kbd>[</kbd> <kbd>]</kbd></td><td>Snap on / off, snap step down / up</td></tr>
+<tr><td><kbd>Ctrl+A</kbd>, <kbd>Alt+A</kbd>, <kbd>Ctrl+I</kbd></td><td>Select all, none, invert</td></tr>
+<tr><td><kbd>Ctrl+P</kbd>, <kbd>Alt+P</kbd></td><td>Parent (children first, parent last), unparent</td></tr>
+<tr><td><kbd>Ctrl+G</kbd>, <kbd>Ctrl+Shift+G</kbd> / <kbd>Alt+G</kbd></td><td>Group, ungroup</td></tr>
+<tr><td><kbd>Ctrl+R</kbd></td><td>Loop cut</td></tr>
+<tr><td><kbd>Shift+D</kbd>, <kbd>Alt+D</kbd>, <kbd>P</kbd></td><td>Copy, array, separate mirror</td></tr>
+<tr><td><kbd>H</kbd>, <kbd>Alt+H</kbd>, <kbd>Shift+H</kbd></td><td>Hide, show all, isolate</td></tr>
+<tr><td><kbd>X</kbd> / <kbd>Delete</kbd>, <kbd>F2</kbd></td><td>Delete, rename</td></tr>
+<tr><td><kbd>F</kbd>, <kbd>Alt+Z</kbd></td><td>Fire, X-ray</td></tr>
+<tr><td><kbd>Numpad 1 3 7</kbd> (+<kbd>Ctrl</kbd>), <kbd>5</kbd>, <kbd>0</kbd>, <kbd>4 6 8 2</kbd>, <kbd>.</kbd></td><td>Axis views, perspective, angled view, turn in steps, frame selection</td></tr>
+<tr><td><kbd>Home</kbd></td><td>Fit the view</td></tr>
+</table>
+
+<h2 id="tips">Tips</h2>
+<ul>
+<li>Drag the gaps between the Workspace, the 3D view and Properties to change their widths (double-click a gap to reset).</li>
+<li>The preview is approximate: the shape follows the ship editor, the textures are new drawings in the same style, and the cannon motion is illustrative.</li>
+<li>Models of ships loaded with <b>Find ship</b> belong to their authors. They are read live from the original source and never stored here.</li>
+</ul>
+<p style="margin-top:36px"><a href="index.html">← Back to the Studio</a></p>
+</div></body></html>
