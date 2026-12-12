@@ -112,7 +112,7 @@
       </section>
     <section id="paneCode" class="dpane" role="tabpanel" aria-label="Ship code" hidden>
       <div class="codebar">
-        <button type="button" id="findBtn" class="dbtn ghost" title="Find and replace in the code (Ctrl+F)">Find / Replace</button>
+        <button type="button" id="foldBtn" class="dbtn ghost" title="Fold the parts: every part under Bodies, Wings and Rings shrinks to its name line (click the ▾ in the margin to fold one block)">Fold parts</button><button type="button" id="unfoldBtn" class="dbtn ghost" title="Open every folded block">Unfold</button><button type="button" id="findBtn" class="dbtn ghost" title="Find and replace in the code (Ctrl+F)">Find / Replace</button>
         <span class="grow"></span>
         <button type="button" id="codeDownload" class="dbtn ghost" title="Save the code as a .txt file (for the ship editor's Load ship)">Download</button>
         <button type="button" id="codeCopy" class="dbtn ghost">Copy code</button>
@@ -811,12 +811,14 @@ wideQ.addEventListener('change', () => pane(curPane));
 document.querySelectorAll('.dtabs button').forEach(b => b.onclick = () => pane(b.dataset.pane));
 
 /* colours, Tab / Enter indentation and key suggestions in the code box (helpers live in editor.js) */
+// the text the box shows (with folded blocks collapsed); ta.value itself gives the whole code, folded or not (see the folding below)
+const NATIVE_VALUE = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value'), taShown = el => NATIVE_VALUE.get.call(el);
 const colorize = (() => {
   const ta = $('codeText'), col = $('codeColor'), list = $('acList'), wrap = ta.parentNode;
   const sync = () => { col.scrollTop = ta.scrollTop; col.scrollLeft = ta.scrollLeft; hideList(); };
   const paneOff = () => { const e = $('paneCode'); return e.hidden || e.classList.contains('off'); };
   let stale = false;
-  const paint = () => { if (paneOff()) { stale = true; return; } stale = false; col.innerHTML = ShipEditor.highlight(ta.value) + '\n'; col.scrollTop = ta.scrollTop; col.scrollLeft = ta.scrollLeft; };
+  const paint = () => { if (paneOff()) { stale = true; return; } stale = false; col.innerHTML = ShipEditor.highlight(taShown(ta)) + '\n'; col.scrollTop = ta.scrollTop; col.scrollLeft = ta.scrollLeft; };
   ta.addEventListener('scroll', sync);
   // apply an edit as typing, so Ctrl+Z still works
   const edit = ed => {
@@ -875,6 +877,70 @@ const colorize = (() => {
   return paint;
 })();
 
+/* folding: a line that ends with ":" opens a block (the lines below it that are indented more); its margin arrow collapses the block to one line.
+   The folds are for reading: the box shows the shortened text, ta.value still gives the whole code, and the first edit (a key, a paste) or a new
+   text from the Workspace opens everything again, so editing always happens on the real text. */
+window.codeFold = (() => {
+  const ta = $('codeText'), wrap = ta.parentNode, gut = document.createElement('div'); gut.id = 'codeGutter'; gut.setAttribute('aria-hidden', 'true'); wrap.appendChild(gut);
+  const folds = new Map(); let seq = 0, raf = 0;
+  const MARK = /^( *)\u2026 (\d+) lines? folded ([\u200b\u200c]+)\u200d$/, dec = z => parseInt(z.replace(/\u200b/g, '0').replace(/\u200c/g, '1'), 2), enc = n => n.toString(2).replace(/0/g, '\u200b').replace(/1/g, '\u200c') + '\u200d', indentOf = l => l.length - l.trimStart().length;
+  const expand = t => { let out = t, n = 0; while (n++ < 20) { let hit = false; out = out.split('\n').map(l => { const m = MARK.exec(l); if (m && folds.has(dec(m[3]))) { hit = true; return folds.get(dec(m[3])); } return l; }).join('\n'); if (!hit) break; } return out; };
+  Object.defineProperty(ta, 'value', { configurable: true, get() { return folds.size ? expand(taShown(ta)) : taShown(ta); }, set(v) { folds.clear(); NATIVE_VALUE.set.call(ta, v); render(); } });
+  const block = (lines, i) => {                                                  // [first, last] of the block below header line i, or null
+    const L = lines[i]; if (!/:\s*$/.test(L) || MARK.test(L)) return null; const h = indentOf(L); let j = i + 1, last = -1;
+    while (j < lines.length) { const t = lines[j]; if (t.trim() === '') { j++; continue; } if (indentOf(t) > h) { last = j; j++; } else break; }
+    return last > i && !(last === i + 1 && MARK.test(lines[last])) ? [i + 1, last] : null;           // (a block that is already folded is only its marker line)
+  };
+  function foldAt(i, quiet) {
+    const lines = taShown(ta).split('\n'), b = block(lines, i); if (!b) return false;
+    const id = ++seq, hidden = lines.slice(b[0], b[1] + 1); folds.set(id, hidden.join('\n'));
+    lines.splice(b[0], b[1] - b[0] + 1, ' '.repeat(indentOf(lines[i]) + 2) + `\u2026 ${hidden.length} line${hidden.length > 1 ? 's' : ''} folded ${enc(id)}`);
+    NATIVE_VALUE.set.call(ta, lines.join('\n')); if (!quiet) { colorize(); render(); } return true;
+  }
+  function unfoldAt(i) {                                                         // i: the marker line
+    const lines = taShown(ta).split('\n'), m = MARK.exec(lines[i]); if (!m) return; const t = folds.get(dec(m[3])); folds.delete(dec(m[3]));
+    lines.splice(i, 1, ...t.split('\n')); NATIVE_VALUE.set.call(ta, lines.join('\n')); colorize(); render();
+  }
+  const caretFull = off => {                                                     // an offset in the shown text -> the same place in the whole text
+    const lines = taShown(ta).split('\n'); let pos = 0, full = 0;
+    for (const l of lines) { const m = MARK.exec(l), len = l.length + 1; if (off < pos + len) return m && folds.has(dec(m[3])) ? full : full + (off - pos); pos += len; full += (m && folds.has(dec(m[3])) ? expand(l).length : l.length) + 1; }
+    return full;
+  };
+  function unfoldAll() {
+    if (!folds.size) return; const a = ta.selectionStart, b = ta.selectionEnd, st = ta.scrollTop, A = caretFull(a), B = caretFull(b), whole = expand(taShown(ta));
+    folds.clear(); NATIVE_VALUE.set.call(ta, whole); ta.setSelectionRange(A, B); ta.scrollTop = st; colorize(); render();
+  }
+  function foldParts() {                                                         // every part (the blocks two levels in: bodies.main, wings.top ...) shrinks to its name
+    unfoldAll(); let lines = taShown(ta).split('\n'), done = true;
+    while (done) {
+      done = false; lines = taShown(ta).split('\n');
+      for (let i = lines.length - 1; i >= 0; i--) if (indentOf(lines[i]) === 4 && block(lines, i)) { foldAt(i, true); done = true; break; }
+    }
+    colorize(); render(); ta.scrollTop = 0;
+  }
+  function render() {
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(() => {
+      const pane = $('paneCode'); if (pane.hidden || pane.classList.contains('off')) return;
+      const cs = getComputedStyle(ta), lh = parseFloat(cs.lineHeight) || 18, pad = (parseFloat(cs.paddingTop) || 10) + 1, lines = taShown(ta).split('\n');
+      const first = Math.max(0, Math.floor((ta.scrollTop - pad) / lh) - 1), last = Math.min(lines.length - 1, Math.ceil((ta.scrollTop + ta.clientHeight) / lh) + 1); let h = '';
+      for (let i = first; i <= last; i++) {
+        const mk = MARK.test(lines[i]), b = !mk && block(lines, i); if (!mk && !b) continue;
+        h += `<button type="button" tabindex="-1" data-line="${i}" data-open="${mk ? 1 : 0}" title="${mk ? 'Open this block' : 'Fold this block'}" style="top:${pad + i * lh - ta.scrollTop}px;height:${lh}px">${mk ? '▸' : '▾'}</button>`;
+      }
+      gut.innerHTML = h;
+    });
+  }
+  gut.addEventListener('mousedown', e => e.preventDefault());                    // (the text box keeps its caret)
+  gut.addEventListener('click', e => { const b = e.target.closest('[data-line]'); if (!b) return; const i = +b.dataset.line; if (b.dataset.open === '1') unfoldAt(i); else foldAt(i); });
+  ta.addEventListener('scroll', render); ta.addEventListener('input', render);
+  const editKey = e => !e.ctrlKey && !e.metaKey && !e.altKey && (e.key.length === 1 || ['Enter', 'Backspace', 'Delete', 'Tab'].includes(e.key)) || ((e.ctrlKey || e.metaKey) && ['v', 'x', 'z', 'y'].includes(e.key.toLowerCase()));
+  ta.addEventListener('keydown', e => { if (folds.size && editKey(e)) unfoldAll(); }, true);
+  ta.addEventListener('beforeinput', () => { if (folds.size) unfoldAll(); }, true);
+  $('foldBtn').onclick = foldParts; $('unfoldBtn').onclick = unfoldAll;
+  new ResizeObserver(render).observe(ta); render();
+  return { active: () => folds.size > 0, unfoldAll, render };
+})();
+
 /* find and replace in the code (Ctrl+F while the code is shown) */
 (() => {
   const ta = $('codeText'), fi = $('findIn'), ri = $('replIn'), bar = $('findBar'), cs = $('findCase');
@@ -904,6 +970,7 @@ const colorize = (() => {
   };
   const changed = () => { ta.dispatchEvent(new Event('input', { bubbles: true })); if (!bar.hidden) paint(matches(), -1); };       // the 3D model follows the edit
   const open = () => {
+    if (window.codeFold) codeFold.unfoldAll();                                              // the matches are found in the whole text
         if (getComputedStyle($('paneCode')).display === 'none') pane('code');                // narrow screens: switch to the Code tab (side by side on wide ones)
     bar.hidden = false; $('findBtn').setAttribute('aria-pressed', 'true');
     const sel = ta.value.slice(ta.selectionStart, ta.selectionEnd); if (sel && !sel.includes('\n')) fi.value = sel;
