@@ -451,7 +451,7 @@ function validate(ship) {
     } else if (g === 'tori') {
       if (!(Number(p.radius) > 0)) add(q.id, 'warn', `${name}: the radius is 0 or less.`);
     }
-    for (const t of listOf(p.texture)) if (!(Number(t) >= 0 && Number(t) < 64)) { add(q.id, 'warn', `${name}: texture ${t} does not exist (0 to 63).`); break; }
+    for (const t of listOf(p.texture)) if (!((Number(t) >= 0 && Number(t) < 64) || Math.floor(Number(t)) === 111)) { add(q.id, 'warn', `${name}: texture ${t} does not exist (0 to 63).`); break; }
     const par = p.parent; if (typeof par === 'string' && par && !partOf(ship, par)) add(q.id, 'warn', `${name}: its parent ${par} does not exist.`);
   }
   return out;
