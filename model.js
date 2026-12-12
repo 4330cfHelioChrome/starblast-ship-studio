@@ -13,7 +13,7 @@
   const texAt = (t, i) => (t == null ? 0 : typeof t === 'number' ? t : (t[i] != null ? t[i] : t[t.length - 1]) || 0);
 
   function addBody(m, e, t) {
-    if (t === undefined) { addBody(m, e, 1); if (num(e.offset && e.offset.x) !== 0) addBody(m, e, -1); return; }
+    if (t === undefined) { addBody(m, e, 1); if (e.mirror !== false && num(e.offset && e.offset.x) !== 0) addBody(m, e, -1); return; }
     const off = Object.assign({ x: 0, y: 0, z: 0 }, e.offset), pos = e.position || {};
     const px = list(pos.x), py = list(pos.y), pz = list(pos.z), W = list(e.width), H = list(e.height);
     const d = Math.min(px.length, py.length, W.length, H.length) - 1;
@@ -93,7 +93,8 @@
   }
 
   // One half of a wing; `side` is 1 for the right side and -1 for the mirrored one (the editor builds both).
-  function addWing(m, e, side) {
+  function addWing(m, e, side, free) {                        // free: a single wing (mirror off): offset.x is used as it is
+
     const off = Object.assign({ x: 0, y: 0, z: 0 }, e.offset), bump = Object.assign({ size: 0, position: 0 }, e.bump);
     const len = list(e.length), wid = list(e.width), ang = list(e.angle), pos = list(e.position);
     const p = Math.min(len.length, wid.length - 1, ang.length, pos.length - 1);
@@ -102,7 +103,7 @@
     let v = 0, T = 0;
     for (let o = 0; o <= p; o++) {
       const c = .01 * pos[o], y = .01 * wid[o];
-      const ox = .01 * off.x * side;
+      const ox = .01 * off.x * (free ? 1 : side);
       m.vertices.push([.01 * off.y + c - y / 2, ox + v, .01 * off.z + T]);
       if (o < p) {
         let t = Math.cos(ang[o] * D2R), s = Math.sin(ang[o] * D2R);
@@ -151,7 +152,7 @@
     const j = .01 * W[v] * 2, p = .01 * H[v] * 2, I = 5 * j;
     if (!(j > 0) || !(I > 0)) return;
     const x0 = .01 * (py[v] + off.y) + I / 4, z0 = .01 * off.z;
-    const sides = num(off.x) !== 0 ? [1, -1] : [1];
+    const sides = num(off.x) !== 0 && e.mirror !== false ? [1, -1] : [1];
     for (const side of sides) {
       const y0 = .01 * (px[v] + off.x) * side;
       for (let c = 0; c < 6; c++) {
@@ -171,7 +172,12 @@
       tag('bodies.' + key, n, ns); for (let i = nf; i < m.flames.length; i++) m.flames[i].key = 'bodies.' + key;
     }
     for (const key in (ship.tori || {})) { const n = m.faces.length, ns = m.sections.length; addTorus(m, ship.tori[key]); tag('tori.' + key, n, ns); }
-    for (const key in (ship.wings || {})) { const n = m.faces.length, ns = m.sections.length; addWing(m, ship.wings[key], 1); addWing(m, ship.wings[key], -1); tag('wings.' + key, n, ns); }
+    for (const key in (ship.wings || {})) {
+      const n = m.faces.length, ns = m.sections.length, w = ship.wings[key];
+      if (w.mirror === false) addWing(m, w, w.flip ? -1 : 1, true);          // a single wing (mirror off); flip: it points to the left
+      else { addWing(m, w, 1); addWing(m, w, -1); }
+      tag('wings.' + key, n, ns);
+    }
     const sc = num(ship.scale, 1);
     if (sc !== 1) for (const p of m.vertices) { p[0] *= sc; p[1] *= sc; p[2] *= sc; }
     for (const q of m.flames) for (const p of q) { p[0] *= sc; p[1] *= sc; p[2] *= sc; }
@@ -193,7 +199,7 @@
       const b = ship.bodies[key]; if (!b || !b.laser) continue; gunKey = 'bodies.' + key;
       const off = Object.assign({ x: 0, y: 0, z: 0 }, b.offset), P = b.position || {};
       const x0 = num(list(P.x)[0]), y0 = num(list(P.y)[0]), z = num(off.z) + num(list(P.z)[0]);
-      for (const side of num(off.x) !== 0 ? [1, -1] : [1]) {
+      for (const side of num(off.x) !== 0 && b.mirror !== false ? [1, -1] : [1]) {
         const ba = -side * Math.PI / 180 * num(b.angle), lx = side * x0, ly = y0;
         const bx = side * num(off.x) + lx * Math.cos(ba) - ly * Math.sin(ba), by = num(off.y) + lx * Math.sin(ba) + ly * Math.cos(ba);
         // the editor's `laser.angle` is the direction when there is one shot, and the whole fan (centered on the body's direction) when there are several
