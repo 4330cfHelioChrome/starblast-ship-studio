@@ -55,7 +55,7 @@
       </div>
       <div class="cvwrap"><canvas id="modelCv" aria-label="3D preview of the ship; click a part to select it, drag to rotate, scroll or pinch to zoom" tabindex="0"></canvas><canvas id="selCv" aria-hidden="true"></canvas><div id="opLine" class="opline" role="status" hidden></div><p id="modelEmpty" class="cvempty" hidden>No 3D data in this code</p></div>
       <div class="vbar"><span class="dim">Drag: rotate · Shift+drag / right drag: move camera · wheel: zoom · Ctrl+wheel: zoom speed</span>
-        <span class="vbtns"><button type="button" id="snapBtn" aria-pressed="false" title="Snap moves, turns and scales to steps (Shift+Tab; hold Ctrl to switch while dragging)">Snap</button><select id="snapStep" class="snapstep" aria-label="Snap step in units" title="Snap step (units)"><option>1</option><option>2</option><option selected>5</option><option>10</option><option>25</option></select><button type="button" id="gridBtn" aria-pressed="true" title="Show the floor grid (with Snap on, the cells are the snap step)">Grid</button><button type="button" id="axesBtn" aria-pressed="true" title="Show the X, Y and Z axes (red, green, blue)">Axes</button><button type="button" id="xrayBtn" aria-pressed="false" title="See through the hull (Alt+Z)">X-ray</button><span class="menuwrap"><button type="button" id="showBtn" aria-haspopup="true" aria-expanded="false" title="Hide kinds of parts, or the booster flames, for a moment">Show ▾</button><div id="showMenu" class="menu showmenu" hidden><label><input type="checkbox" data-show="bodies" checked> Bodies</label><label><input type="checkbox" data-show="wings" checked> Wings</label><label><input type="checkbox" data-show="tori" checked> Rings</label><label><input type="checkbox" data-show="flames" checked> Booster flames</label><button type="button" id="showAll">Show everything</button></div></span><button type="button" id="invRot" aria-pressed="false" title="Swap the direction of up / down dragging (left / right stays)">Invert up/down</button><button type="button" data-view="top">Top</button><button type="button" data-view="bottom">Bottom</button><button type="button" data-view="side">Side</button><button type="button" data-view="front">Front</button><button type="button" data-view="iso">3D</button></span></div>
+        <span class="vbtns"><button type="button" id="snapBtn" aria-pressed="false" title="Snap moves, turns and scales to steps (Shift+Tab; hold Ctrl to switch while dragging)">Snap</button><select id="snapStep" class="snapstep" aria-label="Snap step in units" title="Snap step (units)"><option>1</option><option>2</option><option selected>5</option><option>10</option><option>25</option></select><button type="button" id="gridBtn" aria-pressed="true" title="Show the floor grid (with Snap on, the cells are the snap step)">Grid</button><button type="button" id="axesBtn" aria-pressed="true" title="Show the X, Y and Z axes (red, green, blue)">Axes</button><button type="button" id="xrayBtn" aria-pressed="false" title="See through the hull (Alt+Z)">X-ray</button><span class="menuwrap"><button type="button" id="showBtn" aria-haspopup="true" aria-expanded="false" title="Hide kinds of parts or the booster flames for a moment, and the field of view">View ▾</button><div id="showMenu" class="menu showmenu" hidden><label><input type="checkbox" data-show="bodies" checked> Bodies</label><label><input type="checkbox" data-show="wings" checked> Wings</label><label><input type="checkbox" data-show="tori" checked> Rings</label><label><input type="checkbox" data-show="flames" checked> Booster flames</label><button type="button" id="showAll">Show everything</button><div class="fovrow"><label for="fov">Field of view</label><span><input type="range" id="fov" min="10" max="120" step="1" value="35"><output id="fovOut" for="fov">35°</output><button type="button" id="fovReset" title="Back to 35°">Reset</button></span><small>Zooming moves the camera; it does not change this.</small></div></div></span><button type="button" id="invRot" aria-pressed="false" title="Swap the direction of up / down dragging (left / right stays)">Invert up/down</button><button type="button" data-view="top">Top</button><button type="button" data-view="bottom">Bottom</button><button type="button" data-view="side">Side</button><button type="button" data-view="front">Front</button><button type="button" data-view="iso">3D</button></span></div>
       <p class="dim gunnote" id="gunInfo" hidden></p>
       <div class="huebox" role="group" aria-labelledby="hueLbl">
         <span class="huelbl" id="hueLbl">Ship color</span>
@@ -202,7 +202,7 @@ const viewer = (() => {
   const cv = $('modelCv');
   const gl = cv.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: false });
   const ctx = gl ? null : cv.getContext('2d');
-  let reach = 0, model = null, pan = [0, 0], zk = 1, flip = 1, xray = false, ortho = false, yaw = 0, pitch = 0.9, zoom = 1, drag = null, radius = 1, mid = [0, 0, 0], buf = null;
+  let reach = 0, model = null, pan = [0, 0], zk = 1, flip = 1, xray = false, ortho = false, fov = 35, yaw = 0, pitch = 0.9, zoom = 1, drag = null, radius = 1, mid = [0, 0, 0], buf = null;
   let hue = 190;                                           // the "ship color": what the color-based textures follow
   let ACCENT = [88, 178, 196];                             // the same color as plain RGB, for the 2D fallback
   const mix = (a, b, t) => a.map((x, i) => Math.round(x * (1 - t) + b[i] * t));
@@ -319,7 +319,7 @@ const viewer = (() => {
     prog = compile(`attribute vec3 aPos; attribute vec3 aNor; attribute vec2 aUv; attribute vec3 aTile;
       uniform mat3 uRot; uniform vec2 uScale; uniform vec2 uPan; uniform float uDepth; uniform float uPers; varying vec3 vNor; varying vec2 vUv; varying vec3 vTile;
       void main() { vec3 p = uRot * aPos; vNor = uRot * aNor; vUv = aUv; vTile = aTile;
-        float w = max(0.15, 1.0 - uPers * p.z); gl_Position = vec4(p.x * uScale.x + uPan.x * w, p.y * uScale.y + uPan.y * w, -p.z * uDepth * w, w); }`,
+        float w = 1.0 - uPers * p.z; gl_Position = vec4(p.x * uScale.x + uPan.x * w, p.y * uScale.y + uPan.y * w, -p.z * uDepth * w, w); }`,
       `precision mediump float; varying vec3 vNor; varying vec2 vUv; varying vec3 vTile; uniform vec3 uLight; uniform sampler2D uTex; uniform vec3 uShip; uniform float uAlpha;
       void main() {
         vec2 local = vec2(fract(vUv.x), clamp(vUv.y, 0.0, 1.0));
@@ -329,7 +329,7 @@ const viewer = (() => {
         float lit = abs(dot(normalize(vNor), uLight));
         gl_FragColor = vec4(col * (0.35 + 0.65 * lit), uAlpha); }`);
     fprog = compile(`attribute vec3 aPos; attribute vec2 aUv; uniform mat3 uRot; uniform vec2 uScale; uniform vec2 uPan; uniform float uDepth; uniform float uPers; varying vec2 vUv;
-      void main() { vec3 p = uRot * aPos; vUv = aUv; float w = max(0.15, 1.0 - uPers * p.z); gl_Position = vec4(p.x * uScale.x + uPan.x * w, p.y * uScale.y + uPan.y * w, -p.z * uDepth * w, w); }`,
+      void main() { vec3 p = uRot * aPos; vUv = aUv; float w = 1.0 - uPers * p.z; gl_Position = vec4(p.x * uScale.x + uPan.x * w, p.y * uScale.y + uPan.y * w, -p.z * uDepth * w, w); }`,
       `precision mediump float; varying vec2 vUv; uniform vec3 uFlame; uniform vec2 uFlick;
       void main() { float along = min(vUv.y / uFlick.x, 1.0), across = abs(vUv.x * 2.0 - 1.0);
         float core = along < 0.25 ? smoothstep(0.0, 0.25, along) : pow(max(0.0, 1.0 - (along - 0.25) / 0.75), 2.2);
@@ -392,7 +392,9 @@ const viewer = (() => {
     }
   }
   // perspective: how strongly things nearer the camera grow (1 / camera distance, in scene units); 0 in an orthographic view
-  const pers = () => (ortho ? 0 : 1 / (radius * 3.2));
+  // Zooming moves the camera (a dolly), it does not change the field of view: the further in, the closer the camera and the stronger the perspective.
+  // The field of view is a setting of its own (View menu). distance = radius / tan(fov / 2), shrinking as 1 / zoom.
+  const pers = () => (ortho ? 0 : zoom * Math.tan(fov * Math.PI / 360) / radius);
   const rot = () => {
     const c = Math.cos(yaw), s = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
     return [c, cp * s, -sp * s, -s, cp * c, -sp * c, 0, sp, cp];          // column-major: tilt after turn
@@ -596,6 +598,13 @@ const viewer = (() => {
   };
   try { setFlip(localStorage.getItem('ship-studio:invert') === '1', false); } catch (e) {}
   const invBtn = $('invRot'); if (invBtn) invBtn.onclick = () => { setFlip(flip === 1); toast(flip === -1 ? 'Up / down drag inverted' : 'Up / down drag normal'); };
+  const setFov = (d, save = true) => {
+    fov = Math.max(10, Math.min(120, Math.round(d))); const i = $('fov'); if (i) i.value = fov; const o = $('fovOut'); if (o) o.textContent = fov + '°';
+    if (save) { try { localStorage.setItem('ship-studio:fov', String(fov)); } catch (e) {} }
+    redraw();
+  };
+  try { const f = parseFloat(localStorage.getItem('ship-studio:fov')); if (f >= 10 && f <= 120) setFov(f, false); else setFov(fov, false); } catch (e) { setFov(fov, false); }
+  const fovIn = $('fov'); if (fovIn) { fovIn.oninput = () => setFov(+fovIn.value); $('fovReset').onclick = () => setFov(35); }
   let toastT = 0;
   const toast = t => { const el = $('opLine'); if (!el || !el.hidden && el.dataset.op) return; el.hidden = false; el.textContent = t; clearTimeout(toastT); toastT = setTimeout(() => { if (!el.dataset.op) el.hidden = true; }, 1300); };
   const zoomAt = (f, x, y) => {                                                         // keep the point under (x, y) where it is
@@ -650,7 +659,9 @@ const viewer = (() => {
   const projector = () => {
     const r = cv.getBoundingClientRect(), W = r.width, H = r.height, sc = Math.min(W, H) * .5 / radius * zoom, M = rot(), pe = pers();
     return v => {
-      const q = scene(v), zr = M[2] * q[0] + M[5] * q[1] + M[8] * q[2], k = 1 / Math.max(.15, 1 - pe * zr);
+      const q = scene(v), zr = M[2] * q[0] + M[5] * q[1] + M[8] * q[2], den = 1 - pe * zr;
+      if (den <= .02) return { x: NaN, y: NaN, d: -zr, w: 0 };                              // behind the camera
+      const k = 1 / den;
       return { x: W / 2 + pan[0] + sc * k * (M[0] * q[0] + M[3] * q[1] + M[6] * q[2]), y: H / 2 + pan[1] - sc * k * (M[1] * q[0] + M[4] * q[1] + M[7] * q[2]), d: -zr, w: 1 / k };
     };
   };
@@ -662,7 +673,7 @@ const viewer = (() => {
     cv.toBlob(b => { bgA = 1; redraw(); done(b); }, 'image/png');
   };
   return { show(m, keep = false) { load(m, keep); if (keep) redraw(); else { zoom = 1; pan = [0, 0]; view('iso'); } }, view, redraw, fire, isFiring: () => firing, webgl: !!gl,
-    toScreen, projector, viewAxis, setOrtho, isOrtho: () => ortho, orbit: (dy, dp) => { yaw += dy; pitch = Math.max(0, Math.min(Math.PI, pitch + dp)); ortho = false; redraw(); }, snapshot, canvas: cv, setXray: on => { xray = on; redraw(); }, isXray: () => xray, toast, panTo: (x, y) => { pan = [x, y]; redraw(); }, getPan: () => pan.slice(), resetCamera: () => { pan = [0, 0]; zoom = 1; if (model) { const keepM = model; load(keepM, false); } redraw(); }, atlas: () => atlasCv, model: () => model, setHook: h => { hook = h; }, setAfterDraw: f => { afterDraw = f; }, scale: () => Math.min(cv.clientWidth, cv.clientHeight) * .5 / radius * zoom };   // keep: an edit of the code keeps the angle, the zoom and Fire
+    toScreen, projector, setFov, getFov: () => fov, viewAxis, setOrtho, isOrtho: () => ortho, orbit: (dy, dp) => { yaw += dy; pitch = Math.max(0, Math.min(Math.PI, pitch + dp)); ortho = false; redraw(); }, snapshot, canvas: cv, setXray: on => { xray = on; redraw(); }, isXray: () => xray, toast, panTo: (x, y) => { pan = [x, y]; redraw(); }, getPan: () => pan.slice(), resetCamera: () => { pan = [0, 0]; zoom = 1; if (model) { const keepM = model; load(keepM, false); } redraw(); }, atlas: () => atlasCv, model: () => model, setHook: h => { hook = h; }, setAfterDraw: f => { afterDraw = f; }, scale: () => Math.min(cv.clientWidth, cv.clientHeight) * .5 / radius * zoom };   // keep: an edit of the code keeps the angle, the zoom and Fire
 })();
 
 document.querySelectorAll('.vbtns button[data-view]').forEach(b => b.onclick = () => viewer.view(b.dataset.view));
