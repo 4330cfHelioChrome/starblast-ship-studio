@@ -68,6 +68,42 @@ function scaleBy(ship, id, f) {
   return true;
 }
 
+// ---------- one section (one value of each list) ----------
+// A body, wing or ring is described by lists with one entry per section; Alt+click in the 3D view picks one section, and only
+// that entry of each list is shown and edited. Lists shorter than the index are padded with their last entry, as the game does.
+const SECTION = {
+  body: [['width', 'Width'], ['height', 'Height'], ['position.x', 'Pos X'], ['position.y', 'Pos Y'], ['position.z', 'Pos Z'], ['texture', 'Texture']],
+  wing: [['width', 'Width'], ['position', 'Position'], ['length', 'Length'], ['angle', 'Angle'], ['texture', 'Texture']],
+  torus: [['width', 'Width'], ['height', 'Height'], ['position.x', 'Pos X'], ['position.y', 'Pos Y'], ['texture', 'Texture']],
+};
+const listOf = v => (Array.isArray(v) ? v : v == null ? [] : [v]);
+// fields that exist for this section (a wing has one fewer length / angle than widths: the last section has none)
+function sectionFields(ship, id, i) {
+  const p = partOf(ship, id); if (!p) return [];
+  const kind = GROUPS[split(id)[0]];
+  return SECTION[kind].filter(([k]) => { if (kind === 'wing' && (k === 'length' || k === 'angle')) return i < listOf(getIn(p, k)).length; return true; });
+}
+function getAt(o, path, i) { const a = listOf(getIn(o, path)); return a.length ? (a[i] !== undefined ? a[i] : a[a.length - 1]) : undefined; }
+function setAt(o, path, i, v) {
+  const a = listOf(getIn(o, path)).slice(), last = a.length ? a[a.length - 1] : 0;
+  while (a.length <= i) a.push(last);
+  a[i] = v; setIn(o, path, a);
+}
+// d = move in model units [L, F, A]; side = which half (-1: the mirrored left half, whose sideways axis is flipped)
+function moveSection(ship, id, i, d, side) {
+  const p = partOf(ship, id); if (!p) return false;
+  const [g] = split(id), k = 1 / (0.01 * (Number(ship.scale) || 1)), add = (path, dv) => setAt(p, path, i, r2((Number(getAt(p, path, i)) || 0) + dv));
+  if (g === 'bodies') { add('position.y', d[0] * k); add('position.x', d[1] * k * (side || 1)); add('position.z', d[2] * k); return true; }
+  if (g === 'wings') { add('position', d[0] * k); return true; }
+  return false;
+}
+function scaleSection(ship, id, i, f) {
+  const p = partOf(ship, id); if (!p || !(f > 0)) return false;
+  const [g] = split(id), mulAt = path => { const v = getAt(p, path, i); if (typeof v === 'number') setAt(p, path, i, r2(v * f)); };
+  mulAt('width'); if (g !== 'wings') mulAt('height'); else if (i < listOf(p.length).length) mulAt('length');
+  return true;
+}
+
 // ---------- adding, copying, removing ----------
 const DEFAULTS = {
   body: () => ({ section_segments: 12, offset: { x: 0, y: 0, z: 0 }, position: { x: [0, 0, 0, 0], y: [-50, -30, 30, 50], z: [0, 0, 0, 0] }, width: [0, 20, 20, 0], height: [0, 15, 15, 0], texture: [4] }),
@@ -243,5 +279,5 @@ function toFBX(model, ship) {
   return cat(out);
 }
 
-return { GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
+return { SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
 });
