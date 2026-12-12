@@ -52,3 +52,8 @@ test('capSection closes an end, mergeSections pinches rings to a point', () => {
   const t = ship(); assert.ok(E.mergeSections(t, 'bodies.main', [0, 1])); assert.deepEqual(t.bodies.main.width, [0, 0, 10]); assert.deepEqual(t.bodies.main.position.y, [-10, -10, 20]);
   assert.ok(M.build(s).faces.length > 0);
 });
+test('cloneFor copies only the touched parts', () => {
+  const s = ship(); s.bodies.two = JSON.parse(JSON.stringify(s.bodies.main));
+  const c = E.cloneFor(s, ['bodies.main']); c.bodies.main.width[0] = 99;
+  assert.equal(s.bodies.main.width[0], 10); assert.strictEqual(c.bodies.two, s.bodies.two); assert.notStrictEqual(c.bodies, s.bodies);
+});
