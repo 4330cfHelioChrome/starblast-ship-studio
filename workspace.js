@@ -784,6 +784,7 @@ const Workspace = (() => {
     const f0 = Math.round((cur - Math.floor(cur)) * 100) / 100;
     let html = `<div class="texhead"><b>Textures</b><span class="dim">click one · Esc closes</span></div><label class="shiftopt" title="The decimal part of a texture number (3.9, 10.24 ...) slides the sampling window sideways over the sheet: 3.9 shows texture 4">Decimal part <input type="range" id="texShift" min="0" max="0.99" step="0.01" value="${f0}"><output id="texShiftOut">.${String(Math.round(f0 * 100)).padStart(2, '0')}</output></label><div class="texgrid">`;
     for (let n = 0; n < N; n++) html += `<button type="button" class="tcell ${n === Math.floor(cur) ? 'on' : ''}" data-n="${n}" title="Texture ${n}"><span class="sw" style="${swStyle(n + f0, 70, 18)}"></span><b>${n}</b></button>`;
+    html += `<button type="button" class="tcell ${Math.floor(cur) === 111 ? 'on' : ''}" data-n="111" title="Texture 111: the rainbow"><span class="sw" style="${swStyle(111 + f0, 70, 18)}"></span><b>111</b></button>`;
     pop.innerHTML = html + '</div>'; document.body.appendChild(pop);
     const r = anchor.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
     pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px';
@@ -1446,8 +1447,9 @@ const Workspace = (() => {
     if (mod && low === 'r') { e.preventDefault(); cutOn(!cut); return; }
     if (cut && k === 'Escape') { e.preventDefault(); cutOn(false); return; }
     if (mod && low === 'p') { e.preventDefault(); parentSel(); return; }
+    if (mod && low === 'g' && !e.shiftKey && codeShown() && $('findBtn').getAttribute('aria-pressed') === 'true') return;   // Find next belongs to the open Find bar
     if (mod && low === 'g') { e.preventDefault(); e.shiftKey ? ungroupSel() : groupSel(); return; }
-    if (mod && low === 'd') { e.preventDefault(); duplicate(); return; }
+    if (mod && low === 'd') { e.preventDefault(); if (edit) { if (edit.secs.length) editDup(); else viewer.toast('Select rings first'); } else duplicate(); return; }
     if (mod && low === 'f' && !e.shiftKey && codeShown()) return;                    // on the Code tab Ctrl+F is Find / Replace
     if (mod && low === 'f' && !e.shiftKey) { e.preventDefault(); const fb = $('fireBtn'); if (!fb.disabled) fb.click(); else viewer.toast('This ship has no cannon to fire'); return; }
     if (mod || (e.target.closest && e.target.closest('dialog'))) return;
@@ -1480,7 +1482,7 @@ const Workspace = (() => {
     if (edit && !e.shiftKey && low === 'w') { e.preventDefault(); editSubdivide(); return; }
     if (edit && !e.shiftKey && low === 'e') { e.preventDefault(); editExtrude(); return; }
     if (edit && e.shiftKey && low === 'd') { e.preventDefault(); editDup(); return; }
-    if (edit && (low === 'x' || k === 'Delete') && edit.secs.length) { e.preventDefault(); editDel(); return; }
+    if (edit && (low === 'x' || k === 'Delete')) { e.preventDefault(); if (edit.secs.length) editDel(); else viewer.toast('Select rings first (the part itself stays: leave Edit mode with Tab to delete it)'); return; }
     if (low === 'z' && !e.shiftKey) { e.preventDefault(); setXray(!xrayOn); return; }
     if (k === 'Tab' && !e.shiftKey) { e.preventDefault(); edit ? editOff() : editOn(); return; }
     if (k === 'Tab' && e.shiftKey) { e.preventDefault(); toggleSnap(); return; }
