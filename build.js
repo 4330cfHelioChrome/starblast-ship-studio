@@ -26,6 +26,7 @@ function main() {
   fs.copyFileSync('guide.html', 'dist/guide.html');                                   // the guide: a page of its own
   copyDir('vendor', 'dist/vendor');
   copyDir('images', 'dist/images');
+  if (fs.existsSync('guide-img')) copyDir('guide-img', 'dist/guide-img');                // the pictures of the guide
   console.log('Wrote dist/ (version ' + version + ')');
 }
 
