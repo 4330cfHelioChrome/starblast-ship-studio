@@ -7,7 +7,7 @@ const Workspace = (() => {
   const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   let api = null, viewer = null;
   let ship = null;                                   // the ship as last read from the code
-  let altHeld = false, hoverSec = null, pendingSub = null, subSel = null, sel = [], hidden = new Set(), hover = null, pendingSel = null, tool = 'select', op = null, mouse = null, filter = '';
+  let lastSub = null, altHeld = false, hoverSec = null, pendingSub = null, subSel = null, sel = [], hidden = new Set(), hover = null, pendingSel = null, tool = 'select', op = null, mouse = null, filter = '';
   let hist = [], fut = [], busy = false, lastKey = '';
 
   const ids = () => E.parts(ship || {}).map(p => p.id);
@@ -50,7 +50,7 @@ const Workspace = (() => {
   /* ---------- selection ---------- */
   function setSel(list, keepSub) {
     const set = []; for (const id of list) if (!set.includes(id) && E.partOf(ship, id)) set.push(id);
-    sel = set; if (!keepSub) subSel = null; changed();
+    sel = set; if (!keepSub) subSel = null; if (lastSub && !set.includes(lastSub.id)) lastSub = null; changed();
   }
   const toggle = id => setSel(sel.includes(id) ? sel.filter(x => x !== id) : [...sel, id]);
   function changed() { renderTree(); renderProps(); viewer.redraw(); }
@@ -147,7 +147,7 @@ const Workspace = (() => {
   /* ---------- properties ---------- */
   function renderProps() {
     const box = $('props'); if (!box || !ship) return;
-    const id = active(), kind = id ? kindOf(id) : 'ship', key = kind + '|' + (id || '') + '|' + sel.length + '|' + !!(id && E.partOf(ship, id).laser) + '|' + (subSel ? subSel.sec : '-');
+    const id = active(), kind = id ? kindOf(id) : 'ship', key = kind + '|' + (id || '') + '|' + sel.length + '|' + !!(id && E.partOf(ship, id).laser) + '|' + (subSel ? subSel.sec : '-') + '|' + (lastSub ? lastSub.id : '');
     const src = id ? E.partOf(ship, id) : ship;
     if (key === lastKey && box.querySelector('input')) {                      // same layout: only update the values (keeps the focus while tabbing)
       if (subSel) box.querySelectorAll('input[data-sk]').forEach(i => { if (i !== document.activeElement) i.value = E.fmtField('num', E.getAt(src, i.dataset.sk, subSel.sec)); });
@@ -158,13 +158,15 @@ const Workspace = (() => {
     const fa = document.activeElement, desc = fa && box.contains(fa) && fa.dataset ? { k: fa.dataset.k, sk: fa.dataset.sk, pair: fa.dataset.pair, i: fa.dataset.i } : null;
     let html = '';
     if (id) html += `<div class="who"><button type="button" class="pname" title="Click to rename (F2)">${esc(E.split(id)[1])}</button><span class="dim">${kind}${sel.length > 1 ? ` · ${sel.length} selected (edits apply to all ${kind}s among them)` : ''}</span></div>`;
-    if (id && subSel && subSel.id === id) {
-      html += `<h3>Section ${subSel.sec}<button type="button" class="linkbtn" id="subOff" title="Back to the whole part (Esc)">Whole part</button></h3><div class="grid">` +
+    const secOn = !!(id && subSel && subSel.id === id), hasSec = secOn || !!(id && lastSub && lastSub.id === id);
+    if (hasSec) html += `<div class="modebar" role="tablist" aria-label="What you are editing"><button type="button" role="tab" data-mode="part" aria-selected="${!secOn}">Whole part</button><button type="button" role="tab" class="sec" data-mode="sec" aria-selected="${secOn}">Section ${(secOn ? subSel : lastSub).sec}</button></div>`;
+    if (secOn) {
+      html += `<div class="secbox"><h3>Section ${subSel.sec} of ${esc(E.split(id)[1])}</h3><div class="grid">` +
         E.sectionFields(ship, id, subSel.sec).map(([k, l]) => `<label class="fld"><span>${l} [${subSel.sec}]</span><input type="text" data-sk="${k}" value="${esc(E.fmtField('num', E.getAt(src, k, subSel.sec)))}" autocomplete="off" spellcheck="false"></label>`).join('') +
-        '</div><p class="note dim">Only this one value of each list is shown and changed. G moves and S scales just this section.</p>';
-    }
+        '</div><p class="note">Only this one entry of each list changes (cyan outline in the 3D view). G moves and S scales just this section. Switch to <b>Whole part</b> to edit the part itself.</p></div>';
+    } else if (id) html += hasSec ? '' : '<p class="note dim hint">Whole part. Alt+click in the 3D view to edit a single section instead.</p>';
     if (!id) html += shipHtml();
-    else for (const sec of E.FIELDS[kind]) {
+    else if (!secOn) for (const sec of E.FIELDS[kind]) {
       const has = sec.toggle ? !!src[sec.toggle] : true;
       html += `<h3>${sec.h}${sec.toggle ? `<label><input type="checkbox" data-toggle="${sec.toggle}" ${has ? 'checked' : ''}> ${has ? 'On' : 'Off'}</label>` : ''}</h3>`;
       if (!has) continue;
@@ -175,9 +177,9 @@ const Workspace = (() => {
         return `<div class="fld ${f.wide ? 'wide' : ''}"><label class="lbl"><span>${f.l}${f.u ? ' (' + f.u + ')' : ''}</span><input type="text" data-k="${f.k}" data-t="${f.t}" value="${esc(E.fmtField(f.t, v))}" autocomplete="off" spellcheck="false"></label>${f.k === 'texture' ? '<div class="texrow" data-tex="texture"></div>' : ''}</div>`;
       }).join('') + '</div>';
     }
-    if (id) html += `<h3>Scale</h3><div class="row"><input type="text" id="scaleIn" value="1" aria-label="Scale factor" autocomplete="off"><button type="button" id="scaleGo" title="Multiply the size of the selected parts (S)">Apply ×</button></div>
+    if (id && !secOn) html += `<h3>Scale</h3><div class="row"><input type="text" id="scaleIn" value="1" aria-label="Scale factor" autocomplete="off"><button type="button" id="scaleGo" title="Multiply the size of the selected parts (S)">Apply ×</button></div>
       <p class="note dim">Scale multiplies widths, heights and positions. Cannon and booster settings are under their own headings.</p>`;
-    else html += '<p class="note dim">Click a part in the 3D view or in the Workspace to edit its location, shape, cannon and booster. Nothing selected: these are the ship\'s own settings.</p>';
+    else if (!id) html += '<p class="note dim">Click a part in the 3D view or in the Workspace to edit its location, shape, cannon and booster. Nothing selected: these are the ship\'s own settings.</p>';
     box.innerHTML = html; paintTex();
     if (desc) {                                                                 // keep the focus where it was (Tab through the fields while the code is rewritten)
       const sel2 = desc.k ? `[data-k="${desc.k}"]` : desc.sk ? `[data-sk="${desc.sk}"]` : desc.pair ? `[data-pair="${desc.pair}"][data-i="${desc.i}"]` : null;
@@ -292,7 +294,8 @@ const Workspace = (() => {
     box.addEventListener('click', e => {
       if (texAct(e)) return;
       if (e.target.closest('.pname')) { renameInProps(active()); return; }
-      if (e.target.id === 'subOff') { subSel = null; lastKey = ''; changed(); return; }
+      const mode = e.target.closest('[data-mode]');
+      if (mode) { if (mode.dataset.mode === 'part') subSel = null; else if (lastSub) subSel = { ...lastSub }; lastKey = ''; changed(); return; }
       if (e.target.id !== 'scaleGo') return;
       const f = Number($('scaleIn').value); if (!(f > 0)) { $('scaleIn').classList.add('bad'); return; }
       const targets = sel.slice(); mutate(s => { for (const i of targets) E.scaleBy(s, i, f); });
@@ -356,7 +359,7 @@ const Workspace = (() => {
   function pickSection(p) {
     const r = sectionAt(p); if (!r) return; const { id } = r, best = r.sc;
     if (subSel && subSel.id === id && subSel.sec === best.sec && subSel.side === best.side) { subSel = null; changed(); return; }
-    sel = [id]; subSel = { id, sec: best.sec, side: best.side }; lastKey = ''; changed();
+    sel = [id]; subSel = { id, sec: best.sec, side: best.side }; lastSub = { ...subSel }; lastKey = ''; changed();
     viewer.toast(`${E.split(id)[1]}: section ${best.sec} (Alt+click again to leave)`);
   }
   // model unit vectors for the data axes: x = sideways (F), y = along the ship (L), z = up (A)
@@ -560,6 +563,7 @@ const Workspace = (() => {
     if (low === 'x' || k === 'Delete') { if (sel.length) { e.preventDefault(); del(); } return; }
     if (low === 'h' && !e.shiftKey) { if (sel.length) { e.preventDefault(); toggleHide(sel.slice()); } return; }
     if (k === 'F2' && active()) { e.preventDefault(); $('wsTree').focus(); rename(active()); return; }
+    if (low === 'f' && !e.shiftKey) { const fb = $('fireBtn'); if (!fb.disabled) fb.click(); e.preventDefault(); return; }
     if (/^Digit[1-4]$/.test(e.code) && !e.shiftKey) setTool(['select', 'move', 'rotate', 'scale'][+e.code.slice(5) - 1]);
     else if (low === 'q') setTool('select'); else if (low === 'w') setTool('move'); else if (low === 'e') setTool('rotate'); else if (low === 't') setTool('scale');
     else if (k === 'Escape') { if (subSel) { subSel = null; lastKey = ''; changed(); } else if (sel.length) setSel([]); }
