@@ -113,6 +113,7 @@
 <li>Click a ring to select it (<kbd>Shift</kbd>+click adds more, <kbd>A</kbd> selects all rings, <kbd>Esc</kbd> clears). <kbd>G</kbd> moves and <kbd>S</kbd> scales the selected rings, or use the Move / Scale handles.</li>
 <li><kbd>Alt</kbd>+click selects one point of a ring. <kbd>G</kbd> pulls that point: the ring stretches towards it and the opposite side stays put (the game stores a body as sections with a width and a height, so a point cannot leave its ring). Moving along the ship moves the whole section.</li>
 <li><kbd>E</kbd> extrudes the selected rings: they are copied and carried along the ship with the mouse (click confirms, <kbd>Esc</kbd> cancels, or type a number). Select the end ring to extrude the end face.</li>
+<li><kbd>F</kbd> <b>fills</b> an open end: select the first or last ring and a flat ring of width 0 closes it (an end that is already closed says so). <kbd>M</kbd> <b>merges</b> the selected rings at their middle into one point.</li>
 <li><kbd>Ctrl+B</kbd> <b>bevels</b> the selected rings (not the end ones): each ring is replaced by two, cutting the corner of the profile. Press it again for a finer cut.</li>
 <li><kbd>O</kbd> turns <b>proportional editing</b> on: moving or scaling rings also pulls the rings next to them, less and less with distance (the Falloff in Options says how many).</li>
 <li><b>Mirror editing</b> (Options): a body that was separated from its mirror image (Separate mirror, or Ctrl+M mirror copy: names ending in <code>_L</code> or <code>_mirror</code>) follows: moving or scaling rings or a point on one side does the mirrored thing on the other.</li>
@@ -127,6 +128,9 @@
 </ul>
 <figure><img src="guide-img/options.jpg" alt="The Options menu, and the Check button next to it." loading="lazy"><figcaption>The Options menu, and the Check button next to it.</figcaption></figure>
 <p><b>Align</b> (Workspace → More, or <kbd>Shift+Alt+X</kbd> / <kbd>Y</kbd> / <kbd>Z</kbd>) lines the selected parts up with the last one picked. <b>Distribute</b> (<kbd>Shift+Alt+1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> for X / Y / Z) spreads three or more parts evenly between the two outer ones. Parts the game mirrors stay on the middle line when aligning on X.</p>
+
+<h2 id="ram">Ramming ships</h2>
+<p>A ship that fights by crashing into enemies: select the ship itself (click empty space, nothing selected) and set <b>Attack</b> in Basics to <i>Ramming</i>. The Upgrades table then shows a <b>Ram impact</b> row (mass × speed ÷ 100, no upgrade and full upgrade) to compare ramming ships, and Check stops asking for a cannon. The setting is saved in the code as <code>ram: true</code>; this is a Studio note, the game does not use it, and it is not known whether the ship editor accepts the extra key.</p>
 
 <h2 id="check">Check</h2>
 <p>The <b>Check</b> button shows how many likely problems the ship has: a body with fewer than two sections, lists of different lengths, fewer than 3 sides, negative sizes, textures outside 0 to 63, a missing parent, no cannon. Click it for the list; click a line to select that part. Red means an error, yellow a warning; these are hints, the game has the last word.</p>
@@ -198,6 +202,7 @@
 <tr><td><kbd>Shift+F</kbd>, <kbd>Shift+E</kbd></td><td>Floor grid, axes on / off</td></tr>
 <tr><td><kbd>Shift+C</kbd>, <kbd>Home</kbd></td><td>Reset the camera</td></tr>
 <tr><td><kbd>Ctrl+O</kbd>, <kbd>Ctrl+E</kbd></td><td>Open code, Export menu</td></tr>
+<tr><td><kbd>F</kbd>, <kbd>M</kbd> (Edit mode)</td><td>Fill an open end with a flat ring, merge the selected rings at their middle</td></tr>
 <tr><td><kbd>E</kbd> (Edit mode)</td><td>Extrude the selected rings</td></tr>
 <tr><td><kbd>Tab</kbd></td><td>Edit mode (rings and points of the selected part)</td></tr>
 <tr><td><kbd>X</kbd>, <kbd>Shift+D</kbd>, <kbd>Numpad +</kbd> / <kbd>-</kbd> (Edit mode)</td><td>Delete the selected rings, copy them, select more / fewer rings</td></tr>
