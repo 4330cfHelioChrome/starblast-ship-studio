@@ -88,6 +88,24 @@ const Workspace = (() => {
     if (!edit) return; edit = null; subSel = null; viewer.setGhost(null); $('editBtn').setAttribute('aria-pressed', 'false'); lastKey = '';
     if (!quiet) changed(); else viewer.redraw();
   }
+  const ringCount = () => { const m = viewer.model(); return m ? m.sections.filter(x => x.key === edit.id && x.side === (edit.secs[0] ? edit.secs[0].side : 1)).length : 0; };
+  function editDel() {                                                        // X: delete the selected rings (at least two stay)
+    const n = ringCount(), list = [...new Set(edit.secs.map(s => s.sec))].sort((a, b) => b - a);
+    if (n - list.length < 2) { viewer.toast('A part needs at least two sections'); return; }
+    const id = edit.id; edit.secs = []; mutate(s => { let ok = false; for (const i of list) ok = E.removeSection(s, id, i) || ok; return ok ? undefined : false; }, [id]);
+  }
+  function editDup() {                                                        // Shift+D: copy the selected rings (they sit on the originals: G moves them)
+    const id = edit.id, list = [...new Set(edit.secs.map(s => s.sec))].sort((a, b) => a - b), side = edit.secs.length ? edit.secs[0].side : 1; if (!list.length) return;
+    edit.secs = list.map((q, j) => ({ sec: q + j + 1, side }));
+    mutate(s => { let ok = false; list.slice().reverse().forEach(q => { ok = E.dupSection(s, id, q) || ok; }); return ok ? undefined : false; }, [id]);
+    viewer.toast('Copied: the new rings are selected, press G');
+  }
+  function growRings(more) {                                                  // Ctrl is not needed: Numpad + / - select the next / previous rings, or fewer
+    const n = ringCount(); if (!edit.secs.length) return; const side = edit.secs[0].side, cur = new Set(edit.secs.map(s => s.sec)); let nx;
+    if (more) { nx = new Set(cur); for (const q of cur) { if (q > 0) nx.add(q - 1); if (q < n - 1) nx.add(q + 1); } }
+    else nx = new Set([...cur].filter(q => cur.has(q - 1) && cur.has(q + 1)));                     // fewer: the rings at the ends of each run drop out
+    edit.pt = null; edit.secs = [...nx].sort((a, b) => a - b).map(q => ({ sec: q, side })); lastKey = ''; changed();
+  }
   function editClick(d) {                                                    // a click in edit mode: the nearest point of the part is a ring (all its points), or with Alt one point
     const m = viewer.model(); if (!m) return; const P = projected(m); let best = null, bd = 14;
     for (const sc of m.sections) if (sc.key === edit.id) sc.v.forEach((vi, u) => { const q = P[vi]; if (q.w <= 0) return; const dd = Math.hypot(q.x - d.p.x, q.y - d.p.y); if (dd < bd) { bd = dd; best = { sec: sc.sec, side: sc.side, u }; } });
@@ -244,6 +262,13 @@ const Workspace = (() => {
     input.onkeydown = e => { if (e.key === 'Enter') finish(true); else if (e.key === 'Escape') finish(false); e.stopPropagation(); };
     input.onblur = () => finish(true);
   }
+  function selectSimilar() { const a = active(); if (!a) return; const g = E.split(a)[0]; setSel(ids().filter(i => E.split(i)[0] === g && !hidden.has(i))); viewer.toast('Selected every ' + ({ bodies: 'body', wings: 'wing', tori: 'ring' })[g]); }
+  function selectRelated(children) {                                           // { parents, } children
+    const out = new Set(sel); for (const id of sel) { if (children) E.descendants(ship, id).forEach(c => out.add(c)); else { const q = E.parentOf(ship, id); if (q) out.add(q); } }
+    setSel([...out]);
+  }
+  let localOn = false;
+  function localView() { if (localOn) { showAll(); localOn = false; viewer.toast('Local view off'); } else if (sel.length) { isolate(); localOn = true; frameSel(); viewer.toast('Local view: only the selection (Numpad / again to leave)'); } }
   function toggleHide(list) {
     const allHidden = list.every(i => hidden.has(i));
     for (const i of list) allHidden ? hidden.delete(i) : hidden.add(i);
@@ -806,7 +831,11 @@ const Workspace = (() => {
   const label = () => ({ move: 'Move', rotate: 'Rotate', scale: 'Scale' })[op.type];
   // The mouse can report many times per frame: the operation is worked out once per frame, with the latest position.
   let opRaf = 0, opPending = null;
-  function updateOp(m) { if (!op) return; op.last = m; opPending = m; if (!opRaf) opRaf = requestAnimationFrame(() => { opRaf = 0; const q = opPending; opPending = null; if (op && q) updateOpNow(q); }); }
+  function updateOp(m) {
+    if (!op) return;
+    if (!op.eff) { op.eff = { x: op.m0.x, y: op.m0.y }; op.prev = { x: op.m0.x, y: op.m0.y }; }
+    const kk = op.shift ? .1 : 1; op.eff = { x: op.eff.x + (m.x - op.prev.x) * kk, y: op.eff.y + (m.y - op.prev.y) * kk }; op.prev = { x: m.x, y: m.y };      // Shift held: fine control, the mouse counts a tenth
+    m = op.eff; op.last = m; opPending = m; if (!opRaf) opRaf = requestAnimationFrame(() => { opRaf = 0; const q = opPending; opPending = null; if (op && q) updateOpNow(q); }); }
   function updateOpNow(m) {
     if (!op) return; op.last = m;
     const next = E.clone(op.base), O = viewer.toScreen(op.c), k = 1 / (0.01 * (Number(ship.scale) || 1));
@@ -903,11 +932,11 @@ const Workspace = (() => {
         downAt = { x: e.clientX, y: e.clientY, t: performance.now(), shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey, p };
         return false;
       },
-      move(e) { const p = rel(e); mouse = p; if (op) { op.ctrl = e.ctrlKey; updateOp(p); } },
+      move(e) { const p = rel(e); mouse = p; if (op) { op.ctrl = e.ctrlKey; op.shift = e.shiftKey; updateOp(p); } },
       up() { if (op && op.drag) endOp(true); },
       hover(e) {
         mouse = rel(e); altHeld = e.altKey;
-        if (op) { if (!op.drag) { op.ctrl = e.ctrlKey; updateOp(mouse); } return; }                  // G / R / S: the mouse drives the operation
+        if (op) { if (!op.drag) { op.ctrl = e.ctrlKey; op.shift = e.shiftKey; updateOp(mouse); } return; }                  // G / R / S: the mouse drives the operation
         if (hoverRaf) return;
         hoverRaf = requestAnimationFrame(() => { hoverRaf = 0; if (cut) { updateCutHover(); return; } const ch = compassHit(mouse); if (ch !== cHover) { cHover = ch; cv.classList.toggle('tool-handle', !!ch); viewer.redraw(); } if (ch) return; updateGizmoHover(); const h = gHover ? null : pick(mouse.x, mouse.y); if (h !== hover) { hover = h; cv.classList.toggle('tool-pick', !!h); viewer.redraw(); } updateAltHover(); });
       },
@@ -933,7 +962,7 @@ const Workspace = (() => {
     });
     cv.addEventListener('dblclick', () => { zoomReset(); });
     cv.addEventListener('contextmenu', e => e.preventDefault());
-    document.addEventListener('pointermove', e => { if (op && !op.drag && e.target !== cv) { const p = rel(e); mouse = p; updateOp(p); } });
+    document.addEventListener('pointermove', e => { if (op && !op.drag && e.target !== cv) { const p = rel(e); mouse = p; op.shift = e.shiftKey; updateOp(p); } });
     viewer.setAfterDraw(drawOverlay);
   }
   const zoomReset = () => viewer.view('iso');
@@ -965,6 +994,8 @@ const Workspace = (() => {
       if (st) { e.preventDefault(); viewer.orbit(st[0], st[1]); return; } }
     if (mod && low === 'z') { e.preventDefault(); undo(e.shiftKey); return; }
     if (mod && low === 'y') { e.preventDefault(); undo(true); return; }
+    if (mod && low === 'o') { e.preventDefault(); $('openBtn').click(); return; }
+    if (mod && low === 'e') { e.preventDefault(); $('exportBtn').click(); return; }
     if (mod && low === 'a' && edit) { e.preventDefault(); const m = viewer.model(); edit.pt = null; edit.secs = m.sections.filter(x => x.key === edit.id).map(x => ({ sec: x.sec, side: x.side })); changed(); return; }
     if (mod && low === 'a') { e.preventDefault(); setSel(ids().filter(i => !hidden.has(i))); return; }
     if (mod && low === 'i') { e.preventDefault(); setSel(ids().filter(i => !sel.includes(i) && !hidden.has(i))); return; }
@@ -986,6 +1017,17 @@ const Workspace = (() => {
       snapStep = opts[j]; $('snapStep').value = String(snapStep); try { localStorage.setItem('ship-studio:snapstep', String(snapStep)); } catch (er) {} viewer.redraw();
       viewer.toast(`Snap step ${snapStep}${snapOn ? '' : ' (Snap is off: Shift+Tab turns it on)'}`); return;
     }
+    if (e.shiftKey && low === 'a') { e.preventDefault(); const b = document.querySelector('[data-menu="addMenu"]'); if (b) b.click(); return; }
+    if (e.shiftKey && low === 'g') { e.preventDefault(); selectSimilar(); return; }
+    if (e.shiftKey && low === 'c') { e.preventDefault(); viewer.resetCamera(); return; }
+    if (e.shiftKey && low === 'f') { e.preventDefault(); $('gridBtn').click(); return; }
+    if (e.shiftKey && low === 'e') { e.preventDefault(); $('axesBtn').click(); return; }
+    if (k === '{' || k === '}') { e.preventDefault(); selectRelated(k === '}'); return; }
+    if (e.code === 'NumpadDivide') { e.preventDefault(); localView(); return; }
+    if (edit && (e.code === 'NumpadAdd' || e.code === 'NumpadSubtract')) { e.preventDefault(); growRings(e.code === 'NumpadAdd'); return; }
+    if (edit && e.shiftKey && low === 'd') { e.preventDefault(); editDup(); return; }
+    if (edit && (low === 'x' || k === 'Delete') && edit.secs.length) { e.preventDefault(); editDel(); return; }
+    if (low === 'z' && !e.shiftKey) { e.preventDefault(); setXray(!xrayOn); return; }
     if (k === 'Tab' && !e.shiftKey) { e.preventDefault(); edit ? editOff() : editOn(); return; }
     if (k === 'Tab' && e.shiftKey) { e.preventDefault(); toggleSnap(); return; }
     if (low === 'p' && !e.shiftKey) { if (sel.length) { e.preventDefault(); separateSel(); } return; }
