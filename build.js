@@ -23,6 +23,7 @@ function main() {
     fs.copyFileSync(f, path.join('dist', f));
   }
   fs.writeFileSync('dist/index.html', html);
+  fs.copyFileSync('guide.html', 'dist/guide.html');                                   // the guide: a page of its own
   copyDir('vendor', 'dist/vendor');
   copyDir('images', 'dist/images');
   console.log('Wrote dist/ (version ' + version + ')');
