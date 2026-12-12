@@ -383,7 +383,7 @@ const Workspace = (() => {
   /* ---------- picking and the overlay ---------- */
   function pick(x, y) {
     const m = viewer.model(); if (!m) return null;
-    const P = m.vertices.map(v => viewer.toScreen(v)); let best = null, bd = Infinity;
+    const proj = viewer.projector(), P = m.vertices.map(v => proj(v)); let best = null, bd = Infinity;
     for (const f of m.faces) {
       const a = P[f.i[0]], b = P[f.i[1]], c = P[f.i[2]];
       const den = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y); if (Math.abs(den) < 1e-9) continue;
@@ -394,8 +394,14 @@ const Workspace = (() => {
     return best;
   }
   const rel = e => { const r = viewer.canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-  function selBox() {                                                          // the middle of the selected parts, in model coordinates
+  let boxMemo = null;
+  function selBox() {                                                          // the middle of the selected parts, in model coordinates (remembered for the same model and selection)
     const m = viewer.model(); if (!m || !sel.length) return null;
+    const mk = sel.join('|') + (subSel ? '#' + subSel.id + subSel.sec + subSel.side : '');
+    if (boxMemo && boxMemo.m === m && boxMemo.k === mk) return boxMemo.v;
+    const v = selBox0(m); boxMemo = { m, k: mk, v }; return v;
+  }
+  function selBox0(m) {
     if (subSel) { const sc = secOf(m); if (sc) { const c = [0, 0, 0]; for (const i of sc.v) for (let k = 0; k < 3; k++) c[k] += m.vertices[i][k] / sc.v.length; return c; } }
     const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; let n = 0;
     for (const f of m.faces) if (sel.includes(f.key)) for (const i of f.i) { n++; for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], m.vertices[i][k]); hi[k] = Math.max(hi[k], m.vertices[i][k]); } }
@@ -623,7 +629,10 @@ const Workspace = (() => {
     op.last = op.m0; viewer.canvas.classList.add('tool-grab'); updateOp(op.m0); return true;
   }
   const label = () => ({ move: 'Move', rotate: 'Rotate', scale: 'Scale' })[op.type];
-  function updateOp(m) {
+  // The mouse can report many times per frame: the operation is worked out once per frame, with the latest position.
+  let opRaf = 0, opPending = null;
+  function updateOp(m) { if (!op) return; op.last = m; opPending = m; if (!opRaf) opRaf = requestAnimationFrame(() => { opRaf = 0; const q = opPending; opPending = null; if (op && q) updateOpNow(q); }); }
+  function updateOpNow(m) {
     if (!op) return; op.last = m;
     const next = E.clone(op.base), O = viewer.toScreen(op.c), k = 1 / (0.01 * (Number(ship.scale) || 1));
     let txt = '';
@@ -680,11 +689,11 @@ const Workspace = (() => {
       }
       txt = `×${f}${op.axis ? '  ' + op.axis.toUpperCase() + ' only' : op.plane ? '  all but ' + op.plane.toUpperCase() : '  all axes'}`; op.value = f;
     }
-    op.next = next; viewer.show(modelOf(withoutHidden(next)), true);
+    op.next = next; viewer.show(modelOf(hidden.size || kindsOff.size ? withoutHidden(next) : next), true);
     const line = $('opLine'); line.hidden = false; line.dataset.op = '1'; line.textContent = `${label()}  ${txt}${op.type === 'move' && !op.axis && op.num === '' ? '' : ''}   (X / Y / Z: one axis · Shift+X / Y / Z: all but that axis · type a number · Enter / click: apply · Esc: cancel)`;
   }
   function endOp(apply) {
-    if (!op) return; const o = op; op = null; viewer.canvas.classList.remove('tool-grab'); $('opLine').hidden = true; delete $('opLine').dataset.op;
+    if (!op) return; if (opPending) { updateOpNow(opPending); opPending = null; } const o = op; op = null; viewer.canvas.classList.remove('tool-grab'); $('opLine').hidden = true; delete $('opLine').dataset.op;
     if (apply && o.next && JSON.stringify(o.next) !== JSON.stringify(o.base)) { pendingSub = o.sub; commit(o.next, o.ids); } else rebuild();
     viewer.redraw();
   }
@@ -747,6 +756,7 @@ const Workspace = (() => {
   function onKey(e) {
     if (typing(e.target) && !(op && e.target === document.body)) return;
     const k = e.key, low = k.length === 1 ? k.toLowerCase() : k, mod = e.ctrlKey || e.metaKey;
+    if (e.repeat && /^[a-z]$/i.test(k)) { if (op || sel.length) e.preventDefault(); return; }          // a held key does not toggle again and again (axis on / off flicker)
     if (op) {                                                                    // the modal operation owns the keys
       if (k === 'Escape') { endOp(false); e.preventDefault(); return; }
       if (k === 'Enter') { endOp(true); e.preventDefault(); return; }
@@ -825,10 +835,64 @@ const Workspace = (() => {
     });
   }
 
+  /* ---------- panel sizes: drag the gap between the Workspace, the 3D view and Properties / Code (wide screens) ---------- */
+  function initSplitters() {
+    const main = document.querySelector('main.studio'), work = $('paneWork'), model = $('paneModel');
+    const DEF = { w: 250, p: null }, KEY = 'ship-studio:cols';
+    let sizes = { ...DEF };
+    try { const t = JSON.parse(localStorage.getItem(KEY) || 'null'); if (t && typeof t === 'object') sizes = { ...DEF, ...t }; } catch (e) {}
+    const wide = () => matchMedia('(min-width: 1000px)').matches;
+    const gap = () => parseFloat(getComputedStyle(main).columnGap) || 20;
+    const limits = () => { const tot = main.clientWidth, g = gap(); return { wMax: Math.max(160, tot - 2 * g - 300 - 300), pMax: Math.max(300, tot - 2 * g - 160 - 300) }; };
+    const apply = () => {
+      if (!wide()) { main.style.removeProperty('--wcol'); main.style.removeProperty('--pcol'); return; }
+      const lim = limits();
+      const w = Math.max(160, Math.min(lim.wMax, sizes.w)); main.style.setProperty('--wcol', w + 'px');
+      if (sizes.p) main.style.setProperty('--pcol', Math.max(300, Math.min(lim.pMax, sizes.p)) + 'px'); else main.style.removeProperty('--pcol');
+      place();
+    };
+    const mk = id => { const d = document.createElement('div'); d.className = 'split'; d.id = id; d.setAttribute('role', 'separator'); d.setAttribute('aria-orientation', 'vertical'); d.tabIndex = 0; d.title = 'Drag to resize (double-click to reset)'; main.appendChild(d); return d; };
+    const s1 = mk('split1'), s2 = mk('split2');
+    function place() {
+      if (!wide()) { s1.hidden = s2.hidden = true; return; }
+      s1.hidden = s2.hidden = false;
+      const mr = main.getBoundingClientRect(), a = work.getBoundingClientRect(), b = model.getBoundingClientRect(), g = gap();
+      s1.style.left = (a.right - mr.left + g / 2 - 5) + 'px'; s2.style.left = (b.right - mr.left + g / 2 - 5) + 'px';
+    }
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(sizes)); } catch (e) {} };
+    const drag = (el, which) => {
+      let start = null;
+      el.addEventListener('pointerdown', e => {
+        if (e.button !== 0) return; e.preventDefault(); el.setPointerCapture(e.pointerId); el.classList.add('on'); document.body.classList.add('resizing');
+        const side = $('paneCode').classList.contains('off') ? $('paneProps') : $('paneCode');
+        start = { x: e.clientX, w: work.getBoundingClientRect().width, p: (side.hidden ? $('paneProps') : side).getBoundingClientRect().width };
+      });
+      el.addEventListener('pointermove', e => {
+        if (!start) return; const dx = e.clientX - start.x, lim = limits();
+        if (which === 1) sizes.w = Math.max(160, Math.min(lim.wMax, start.w + dx)); else sizes.p = Math.max(300, Math.min(lim.pMax, start.p - dx));
+        apply(); viewer.redraw();
+      });
+      const end = () => { if (!start) return; start = null; el.classList.remove('on'); document.body.classList.remove('resizing'); save(); };
+      el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+      el.addEventListener('dblclick', () => { if (which === 1) sizes.w = DEF.w; else sizes.p = null; apply(); save(); viewer.redraw(); });
+      el.addEventListener('keydown', e => {                                   // keyboard: arrows resize
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault();
+        const step = (e.shiftKey ? 60 : 20) * (e.key === 'ArrowRight' ? 1 : -1), lim = limits();
+        if (which === 1) sizes.w = Math.max(160, Math.min(lim.wMax, (work.getBoundingClientRect().width) + step));
+        else { const cur = (sizes.p || $('paneProps').getBoundingClientRect().width || $('paneCode').getBoundingClientRect().width); sizes.p = Math.max(300, Math.min(lim.pMax, cur - step)); }
+        apply(); save(); viewer.redraw();
+      });
+    };
+    drag(s1, 1); drag(s2, 2);
+    window.addEventListener('resize', apply); matchMedia('(min-width: 1000px)').addEventListener('change', apply);
+    if (window.ResizeObserver) { new ResizeObserver(() => { place(); viewer.redraw(); }).observe(main); new ResizeObserver(() => viewer.redraw()).observe(viewer.canvas); }
+    apply();
+  }
+
   /* ---------- wiring ---------- */
   function init(a) {
     api = a; viewer = a.viewer;
-    bindTree(); bindProps(); bindViewport(); bindExport();
+    bindTree(); bindProps(); bindViewport(); bindExport(); initSplitters();
     document.querySelectorAll('#tools [data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
     document.querySelectorAll('#upgSeg [data-u]').forEach(b => b.onclick = () => {
       upg = b.dataset.u; document.querySelectorAll('#upgSeg [data-u]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); rebuild();
