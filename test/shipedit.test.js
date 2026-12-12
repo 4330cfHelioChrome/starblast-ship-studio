@@ -140,3 +140,22 @@ test('groups: make, find, expand, rename, ungroup', () => {
   assert.equal(E.ungroup(s, ['bodies.main']), 1); assert.deepEqual(E.expand(s, ['wings.w']), ['wings.w']);
   const a = ship(); E.group(a, ['bodies.main', 'wings.w'], 'x'); E.array(a, ['bodies.main'], 2, { y: 10 }); assert.equal(a.bodies.main_a1.group, 'x_a1');
 });
+
+test('parent and children: set, loops refused, follow renames, deletion frees the children', () => {
+  const s = ship(); E.add(s, 'body'); E.add(s, 'torus');
+  assert.equal(E.setParent(s, ['wings.w', 'tori.torus'], 'bodies.main'), 2);
+  assert.deepEqual(E.childrenOf(s, 'bodies.main').sort(), ['tori.torus', 'wings.w']);
+  assert.equal(E.setParent(s, ['bodies.main'], 'wings.w'), 0);                          // a loop
+  assert.equal(E.setParent(s, ['bodies.main'], 'bodies.main'), 0);
+  assert.deepEqual(E.withDescendants(s, ['bodies.main']).sort(), ['bodies.main', 'tori.torus', 'wings.w']);
+  assert.equal(E.parts(s).find(p => p.id === 'wings.w').parent, 'bodies.main');
+  assert.equal(E.rename(s, 'bodies.main', 'hull'), 'bodies.hull'); assert.equal(s.wings.w.parent, 'bodies.hull');
+  assert.ok(E.remove(s, 'bodies.hull')); assert.equal(s.wings.w.parent, undefined);
+  const t = ship(); E.setParent(t, ['wings.w'], 'bodies.main'); assert.equal(E.clearParent(t, ['wings.w']), 1);
+});
+
+test('rotating parts about a centre turns their positions', () => {
+  const s = ship(); s.bodies.main.offset = { x: 0, y: -10, z: 0 };
+  E.rotateOffsets(s, ['bodies.main'], { x: 0, y: 0, z: 0 }, 90);
+  assert.ok(Math.abs(s.bodies.main.offset.x - -10) < 0.02 && Math.abs(s.bodies.main.offset.y) < 0.02);   // the nose at -L goes to -F
+});
