@@ -7,7 +7,7 @@ const Workspace = (() => {
   const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   let api = null, viewer = null;
   let ship = null;                                   // the ship as last read from the code
-  let cHover = null, gridOn = true, axesOn = true, gHover = null, snapOn = false, snapStep = 5, kindsOff = new Set(), xrayOn = false, lastSub = null, altHeld = false, hoverSec = null, pendingSub = null, subSel = null, sel = [], hidden = new Set(), hover = null, pendingSel = null, tool = 'select', op = null, mouse = null, filter = '';
+  let hlMode = 'edges', texPeek = false, cHover = null, gridOn = true, axesOn = true, gHover = null, snapOn = false, snapStep = 5, kindsOff = new Set(), xrayOn = false, lastSub = null, altHeld = false, hoverSec = null, pendingSub = null, subSel = null, sel = [], hidden = new Set(), hover = null, pendingSel = null, tool = 'select', op = null, mouse = null, filter = '';
   let toggleSnap = () => {};
   let hist = [], fut = [], busy = false, lastKey = '';
 
@@ -242,10 +242,10 @@ const Workspace = (() => {
     else if (!secOn) for (const sec of [{ mirror: true }, ...E.FIELDS[kind]]) {
       if (sec.mirror) {
         if (kind === 'ship' || kind === 'torus') continue;
-        const mir = E.isMirrored(E.split(id)[0], src), off = src.mirror === false;
-        html += `<h3>Mirror</h3><div class="mirrorrow"><label class="fld chk"><input type="checkbox" id="mirrorOn" ${off ? '' : 'checked'}><span>Mirror ${kind === 'wing' ? '(every wing is built on both sides)' : '(copied to the other side when off center)'}</span></label>
+        const mir = E.isMirrored(E.split(id)[0], src), off = kind === 'wing' ? src.mirror === false : !mir, body = kind === 'body';
+        html += `<h3>Mirror</h3><div class="mirrorrow"><label class="fld chk"><input type="checkbox" id="mirrorOn" ${off ? '' : 'checked'}><span>Mirror ${kind === 'wing' ? '(every wing is built on both sides)' : '(the game copies a body that sits off center)'}</span></label>
           <button type="button" id="sepBtn" ${mir ? '' : 'disabled'} title="Make the part and its mirror image two separate parts you can move on their own (P)">Separate into two</button></div>
-          <p class="note dim">${off ? 'Mirror is off: this is one free part. Note that the game itself still mirrors wings and off-center bodies.' : 'Starblast mirrors it. Turn Mirror off or Separate it to move or edit each side freely.'}</p>`;
+          <p class="note dim">${body ? (off ? 'A single body: the game shows it as it is, on one side or in the middle. Move it sideways with G or the handles (its sections shift); Mirror on copies it to the other side.' : 'The game copies it to the other side. Turn Mirror off or Separate it to get single bodies you can place freely (the game shows them as they are).') : (off ? 'Mirror is off here, but the game itself always builds a wing on both sides: a one-sided wing cannot be shown in the game (use a body for that).' : 'Starblast builds every wing on both sides. Turn Mirror off or Separate it to edit each side freely here (the game itself still mirrors it).')}</p>`;
         continue;
       }
       const has = sec.toggle ? !!src[sec.toggle] : true;
@@ -307,10 +307,11 @@ const Workspace = (() => {
     row.querySelectorAll('.tex[data-i] canvas').forEach((c, i) => drawTex(c, list[i]));
   }
   let pop = null;
-  function closePick() { if (pop) { pop.remove(); pop = null; document.removeEventListener('pointerdown', outside, true); } }
+  const peek = on => { if (texPeek !== on) { texPeek = on; viewer.redraw(); } };
+  function closePick() { peek(false); if (pop) { pop.remove(); pop = null; document.removeEventListener('pointerdown', outside, true); } }
   const outside = e => { if (pop && !pop.contains(e.target) && !e.target.closest('.texrow')) closePick(); };
   function openPick(anchor, cur, onPick) {
-    closePick();
+    closePick(); peek(true);
     pop = document.createElement('div'); pop.className = 'texpick'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Choose a texture');
     const N = ShipTextures.COLS * ShipTextures.ROWS;
     let html = `<div class="texhead"><b>Textures</b><label class="darkopt" title="Texture n.9 is the darker variant of n (for example 3.9)"><input type="checkbox" id="texDark" ${Math.abs(cur - Math.floor(cur) - .9) < .05 ? 'checked' : ''}> Dark (n.9)</label><span class="dim">click one · Esc closes</span></div><div class="texgrid">`;
@@ -332,9 +333,13 @@ const Workspace = (() => {
   }
   function bindProps() {
     const box = $('props');
+    box.addEventListener('mouseover', e => { if (e.target.closest('.texrow, input[data-k="texture"], input[data-sk="texture"]')) peek(true); });      // while you work on a texture the selection does not cover it
+    box.addEventListener('mouseout', e => { if (!pop && e.target.closest('.texrow, input[data-k="texture"], input[data-sk="texture"]') && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.texrow'))) peek(false); });
+    box.addEventListener('focusin', e => { if (e.target.matches('input[data-k="texture"], input[data-sk="texture"]')) peek(true); });
+    box.addEventListener('focusout', e => { if (!pop && e.target.matches('input[data-k="texture"], input[data-sk="texture"]')) peek(false); });
     box.addEventListener('change', e => {
       const t = e.target;
-      if (t.id === 'mirrorOn') { const on = t.checked, ids2 = sel.filter(i => E.partOf(ship, i) && ['bodies', 'wings'].includes(E.split(i)[0])); mutate(s => { for (const i of ids2) E.setMirror(s, i, on); }); return; }
+      if (t.id === 'mirrorOn') { const on = t.checked, ids2 = sel.filter(i => E.partOf(ship, i) && ['bodies', 'wings'].includes(E.split(i)[0])); mutate(s => { let n = 0; for (const i of ids2) if (E.setMirror(s, i, on)) n++; if (!n) { api.status(on ? 'Nothing to mirror: the body sits on the middle line. Move it sideways first.' : 'Nothing changed.'); return false; } }); return; }
       if (t.dataset.toggle) {
         const k = t.dataset.toggle, on = t.checked, ids2 = sel.filter(i => kindOf(i) === 'body');
         mutate(s => { for (const i of ids2) { const p = E.partOf(s, i); if (on) p[k] = E.clone(E.DEFAULT_LASER); else delete p[k]; } });
@@ -590,7 +595,22 @@ const Workspace = (() => {
       g.stroke();
     }
     if (hover && !sel.includes(hover)) paint([hover], 'rgba(255,255,255,.10)', 'rgba(255,255,255,.35)', 1);
-    if (sel.length) { paint(sel, 'rgba(130,160,220,.20)', 'rgba(185,205,255,.6)', 1); if (active()) paint([active()], 'rgba(160,185,240,.12)', 'rgba(255,255,255,.95)', 1.2); }
+    if (sel.length && hlMode !== 'off' && !texPeek) {                                   // the selection: all edges (Full), only the outline (Edges, the default), or nothing (Off, or while a texture is being edited)
+      if (hlMode === 'full') { paint(sel, 'rgba(130,160,220,.20)', 'rgba(185,205,255,.6)', 1); if (active()) paint([active()], 'rgba(160,185,240,.12)', 'rgba(255,255,255,.95)', 1.2); }
+      else {
+        // the outline: edges at the border of the part and its silhouette (where the surface turns away from the viewer)
+        const info = new Map(), keyOf = (a, b) => (a < b ? a * 1e6 + b : b * 1e6 + a), segs = [];
+        for (const f of m.faces) if (sel.includes(f.key)) {
+          const A = P[f.i[0]], B = P[f.i[1]], C = P[f.i[2]], front = ((B.x - A.x) * (C.y - A.y) - (B.y - A.y) * (C.x - A.x)) > 0;
+          for (let k = 0; k < 3; k++) { const a2 = f.i[k], b2 = f.i[(k + 1) % 3], e = keyOf(a2, b2), o = info.get(e); if (!o) info.set(e, { a: a2, b: b2, n: 1, front }); else { o.n++; o.mixed = o.mixed || o.front !== front; } }
+        }
+        for (const o of info.values()) if (o.n === 1 || o.mixed) segs.push(o);
+        const trace = () => { g.beginPath(); for (const o of segs) { g.moveTo(P[o.a].x, P[o.a].y); g.lineTo(P[o.b].x, P[o.b].y); } g.stroke(); };
+        g.lineJoin = 'round'; g.lineCap = 'round';
+        g.strokeStyle = 'rgba(8,10,14,.55)'; g.lineWidth = 3.6; trace();                // a dark edge under the light one, so it shows on bright and dark surfaces
+        g.strokeStyle = 'rgba(220,230,255,.95)'; g.lineWidth = 1.6; trace();
+      }
+    }
     if (altHeld && hoverSec) {
       const hs = m.sections.find(x => x.key === hoverSec.id && x.sec === hoverSec.sec && x.side === hoverSec.side);
       if (hs) {
@@ -710,7 +730,13 @@ const Workspace = (() => {
         for (const id of op.ids) E.scaleBy(next, id, F);
         if (op.ids.length > 1) { const sc2 = 0.01 * (Number(ship.scale) || 1); E.scaleOffsets(next, op.ids, { x: op.c[1] / sc2, y: op.c[0] / sc2, z: op.c[2] / sc2 }, F); }   // several parts: the gaps between them scale too
       }
-      txt = `×${f}${op.axis ? '  ' + op.axis.toUpperCase() + ' only' : op.plane ? '  all but ' + op.plane.toUpperCase() : '  all axes'}`; op.value = f;
+      txt = `×${f}${op.axis ? '  ' + op.axis.toUpperCase() + ' only' : op.plane ? '  all but ' + op.plane.toUpperCase() : '  all axes'}`;
+      {                                                                                // say which parts ignore an axis (a wing is flat, a ring has no height), so it does not look broken
+        const axs = op.axis ? [op.axis] : op.plane ? ['x', 'y', 'z'].filter(q => q !== op.plane) : ['x', 'y', 'z'], kinds = new Set(op.ids.map(i => E.split(i)[0]));
+        if (axs.includes('z') && kinds.has('wings')) txt += '  · wing: Z only changes its bump size';
+        if (axs.includes('z') && kinds.has('tori')) txt += '  · ring: Z does nothing';
+        if (JSON.stringify(next) === JSON.stringify(op.base)) txt += '  · nothing on this axis to scale';
+      } op.value = f;
     }
     op.next = next; viewer.show(modelOf(hidden.size || kindsOff.size ? withoutHidden(next) : next), true);
     const line = $('opLine'); line.hidden = false; line.dataset.op = '1'; line.textContent = `${label()}  ${txt}${op.type === 'move' && !op.axis && op.num === '' ? '' : ''}   (X / Y / Z: one axis · Shift+X / Y / Z: all but that axis · type a number · Enter / click: apply · Esc: cancel)`;
@@ -923,6 +949,8 @@ const Workspace = (() => {
       upg = b.dataset.u; document.querySelectorAll('#upgSeg [data-u]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); rebuild();
     });
     $('xrayBtn').onclick = () => setXray(!xrayOn);
+    try { const m = localStorage.getItem('ship-studio:hl'); if (m === 'full' || m === 'edges' || m === 'off') hlMode = m; } catch (e) {}
+    document.querySelectorAll('#showMenu [name=hl]').forEach(r => { r.checked = r.value === hlMode; r.onchange = () => { hlMode = r.value; try { localStorage.setItem('ship-studio:hl', hlMode); } catch (e) {} viewer.redraw(); }; });
     try { gridOn = localStorage.getItem('ship-studio:grid') !== '0'; } catch (e) {}
     $('gridBtn').setAttribute('aria-pressed', String(gridOn));
     $('gridBtn').onclick = () => { gridOn = !gridOn; $('gridBtn').setAttribute('aria-pressed', String(gridOn)); try { localStorage.setItem('ship-studio:grid', gridOn ? '1' : '0'); } catch (e) {} viewer.redraw(); };
@@ -954,7 +982,7 @@ const Workspace = (() => {
   }
   // the page calls this whenever the code has been read: a new ship object (typespec removed)
   function loaded(s, fresh) {
-    ship = E.clone(s);
+    ship = E.clone(s); E.normalizeMirror(ship);                                            // bodies with an old `mirror: false` become single bodies, as the game shows them
     if (fresh) { hidden.clear(); kindsOff.clear(); document.querySelectorAll('#showMenu [data-show]').forEach(c => { c.checked = true; }); for (const p of E.parts(ship)) if (p.group === 'bodies' && ShipParse.isMarker(p.key)) hidden.add(p.id); }    // a new ship: its team ring (teamMarker bodies) starts hidden
     for (const h of [...hidden]) if (!E.partOf(ship, h)) hidden.delete(h);
     let want = sel.slice();
