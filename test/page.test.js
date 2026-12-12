@@ -27,3 +27,14 @@ test('the guide page exists, uses the stylesheet and covers the main tools', () 
   for (const f of g.match(/guide-img\/[\w-]+\.jpg/g)) assert.ok(fs.existsSync(f), 'missing picture ' + f);
   assert.ok(fs.readFileSync('index.html', 'utf8').includes('href="guide.html"'));
 });
+test('every guide translation has the same sections, keys, pictures and links as the English guide', () => {
+  const ids = h => (h.match(/<h2 id="[\w-]+"/g) || []).join(), kbd = h => (h.match(/<kbd>[^<]*<\/kbd>/g) || []).length, img = h => (h.match(/guide-img\/[\w-]+\.jpg/g) || []).join();
+  const en = fs.readFileSync('guide.html', 'utf8'), tr = fs.readdirSync('.').filter(f => /^guide-[a-z]{2}\.html$/.test(f));
+  assert.ok(tr.length >= 1);
+  for (const f of tr) {
+    const t = fs.readFileSync(f, 'utf8');
+    assert.equal(ids(t), ids(en), f + ': sections'); assert.equal(img(t), img(en), f + ': pictures');
+    assert.ok(Math.abs(kbd(t) - kbd(en)) <= 3, f + ': key labels ' + kbd(t) + ' vs ' + kbd(en));
+    assert.ok(en.includes('href="' + f + '"') && t.includes('href="guide.html"'), f + ': language links');
+  }
+});
