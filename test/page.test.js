@@ -23,6 +23,7 @@ test('the example ship is valid: the page can read it and build a model with a c
 test('the guide page exists, uses the stylesheet and covers the main tools', () => {
   const g = fs.readFileSync('guide.html', 'utf8');
   assert.ok(g.includes('href="style.css"') && g.includes('href="index.html"'));
-  for (const w of ['Ctrl</kbd>+<kbd>P', 'Loop cut', 'Mirror', 'Snap', 'field of view', 'Decimal part']) assert.ok(g.includes(w), w);
+  for (const w of ['<kbd>Ctrl+P</kbd>', 'Loop cut', 'Mirror', 'Snap', 'field of view', 'Decimal part', 'Edit mode', 'Reference images', 'Ramming', 'All shortcuts']) assert.ok(g.includes(w), w);
+  for (const f of g.match(/guide-img\/[\w-]+\.jpg/g)) assert.ok(fs.existsSync(f), 'missing picture ' + f);
   assert.ok(fs.readFileSync('index.html', 'utf8').includes('href="guide.html"'));
 });
