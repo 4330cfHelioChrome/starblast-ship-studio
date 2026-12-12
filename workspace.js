@@ -410,6 +410,45 @@ const Workspace = (() => {
       for (const id of all) { const p = E.partOf(s, ren[id]); if (p && p.parent && ren[p.parent]) p.parent = ren[p.parent]; }     // the copies follow the copy of their parent
     }, out);
   }
+  function joinSel() {
+    const keep = sel.slice(); let res = null;
+    mutate(s => { res = E.joinBodies(s, keep); if (res.fail) return false; }, () => (res && res.id ? [res.id] : keep));
+    if (res && res.fail) { api.status(res.fail); viewer.toast(res.fail); } else if (res) viewer.toast(res.msg);
+  }
+  /* ---------- the right-click menu: what the keys do, as buttons (for the selection, or for the rings in Edit mode) ---------- */
+  let ctx = null, rdown = null;
+  function ctxItems() {
+    const n = sel.length, one = n === 1, bodies = sel.filter(i => E.split(i)[0] === 'bodies').length;
+    if (edit) {
+      const r = edit.secs.length > 0;
+      return [['Extrude', 'E', editExtrude, !r], ['Subdivide', 'W', editSubdivide, edit.secs.length < 2], ['Copy rings', 'Shift+D', editDup, !r], ['Delete rings', 'X', editDel, !r], '-',
+        ['Move', 'G', () => startOp('move', null, mouse), !(r || edit.pt)], ['Scale', 'S', () => startOp('scale', null, mouse), !r], '-',
+        ['Select all rings', 'A', () => { const m = viewer.model(); edit.pt = null; edit.secs = m.sections.filter(x => x.key === edit.id).map(x => ({ sec: x.sec, side: x.side })); changed(); }, false],
+        ['Select more', 'Numpad +', () => growRings(true), !r], ['Select fewer', 'Numpad -', () => growRings(false), !r], '-', ['Leave Edit mode', 'Tab', () => editOff(), false]];
+    }
+    return [['Move', 'G', () => startOp('move', null, mouse), false], ['Rotate', 'R', () => startOp('rotate', null, mouse), false], ['Scale', 'S', () => startOp('scale', null, mouse), false], '-',
+      ['Copy', 'Shift+D', duplicate, false], ['Array…', 'Alt+D', openArray, false], ['Delete', 'X', del, false], '-',
+      ['Join', 'Ctrl+J', joinSel, bodies < 2], ['Group', 'Ctrl+G', groupSel, n < 2], ['Ungroup', 'Ctrl+Shift+G', ungroupSel, false], ['Parent', 'Ctrl+P', parentSel, n < 2], ['Unparent', 'Alt+P', unparentSel, false], '-',
+      ['Separate mirror', 'P', separateSel, false], ['Mirror copy', 'Ctrl+M', mirrorCopy, !bodies], '-',
+      ['Hide', 'H', () => toggleHide(sel.slice()), false], ['Isolate', 'Shift+H', isolate, false], ['Show all', 'Alt+H', showAll, false], '-',
+      ['Select same kind', 'Shift+G', selectSimilar, false], ['Add children', '}', () => selectRelated(true), false], ['Add parent', '{', () => selectRelated(false), false], '-',
+      ['Rename', 'F2', () => { $('wsTree').focus(); rename(active()); }, !one], ['Frame selection', 'Numpad .', frameSel, false], ['Edit mode', 'Tab', editOn, !one]];
+  }
+  function ctxClose() { if (ctx) { ctx.remove(); ctx = null; } }
+  function ctxOpen(x, y) {
+    ctxClose(); const p = mouse ? { ...mouse } : null;
+    ctx = document.createElement('div'); ctx.className = 'ctxmenu'; ctx.setAttribute('role', 'menu');
+    ctx.innerHTML = `<div class="ctxhead">${edit ? 'Edit mode: ' + esc(E.split(edit.id)[1]) : sel.length > 1 ? sel.length + ' parts' : esc(E.split(sel[0])[1])}</div>` +
+      ctxItems().map((it, i) => (it === '-' ? '<hr>' : `<button type="button" role="menuitem" data-i="${i}"${it[3] ? ' disabled' : ''}>${it[0]}<kbd>${it[1]}</kbd></button>`)).join('');
+    document.body.appendChild(ctx);
+    const items = ctxItems();
+    ctx.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b || b.disabled) return; const f = items[+b.dataset.i][2]; ctxClose(); if (p) mouse = p; f(); });
+    ctx.addEventListener('contextmenu', e => e.preventDefault());
+    const r = ctx.getBoundingClientRect(); ctx.style.left = Math.max(4, Math.min(x, innerWidth - r.width - 4)) + 'px'; ctx.style.top = Math.max(4, Math.min(y, innerHeight - r.height - 4)) + 'px';
+    setTimeout(() => { document.addEventListener('pointerdown', ctxOut, true); document.addEventListener('keydown', ctxKey, true); window.addEventListener('blur', ctxClose); document.addEventListener('wheel', ctxClose, { once: true, passive: true }); }, 0);
+  }
+  const ctxOut = e => { if (ctx && !ctx.contains(e.target)) { ctxClose(); document.removeEventListener('pointerdown', ctxOut, true); document.removeEventListener('keydown', ctxKey, true); } };
+  const ctxKey = e => { if (e.key === 'Escape') { e.stopPropagation(); ctxClose(); document.removeEventListener('pointerdown', ctxOut, true); document.removeEventListener('keydown', ctxKey, true); } };
   function parentSel() {
     if (sel.length < 2) { api.status('Select the children first and the parent last (the last one picked is the parent), then press Ctrl+P.'); return; }
     const par = active(), kids = sel.filter(i => i !== par), keep = sel.slice(); let n = 0;
@@ -1094,7 +1133,17 @@ const Workspace = (() => {
       lastClick = id;
     });
     cv.addEventListener('dblclick', () => { zoomReset(); });
-    cv.addEventListener('contextmenu', e => e.preventDefault());
+    cv.addEventListener('pointerdown', e => { if (e.button === 2) rdown = { x: e.clientX, y: e.clientY }; }, true);
+    cv.addEventListener('contextmenu', e => {
+      e.preventDefault(); if (op || cut || boxSel || (rdown && Math.hypot(e.clientX - rdown.x, e.clientY - rdown.y) > 5)) return;        // a right drag pans the view: no menu
+      mouse = rel(e);
+      if (!edit) { const id = pick(mouse.x, mouse.y); if (id && !sel.includes(id)) setSel(E.expand(ship, [id]).filter(i => i !== id).concat(id)); }
+      if (sel.length) ctxOpen(e.clientX, e.clientY);
+    });
+    $('wsTree').addEventListener('contextmenu', e => {
+      const row = e.target.closest('[data-id]'); if (!row) return; e.preventDefault(); if (edit) editOff(true);
+      if (!sel.includes(row.dataset.id)) setSel([row.dataset.id]); mouse = { x: viewer.canvas.clientWidth / 2, y: viewer.canvas.clientHeight / 2 }; ctxOpen(e.clientX, e.clientY);
+    });
     document.addEventListener('pointermove', e => { if (op && !op.drag && e.target !== cv) { const p = rel(e); mouse = p; op.shift = e.shiftKey; updateOp(p); } });
     viewer.setAfterDraw(drawOverlay);
   }
@@ -1127,6 +1176,7 @@ const Workspace = (() => {
       if (st) { e.preventDefault(); viewer.orbit(st[0], st[1]); return; } }
     if (mod && low === 'z') { e.preventDefault(); undo(e.shiftKey); return; }
     if (mod && low === 'y') { e.preventDefault(); undo(true); return; }
+    if (mod && low === 'j') { e.preventDefault(); joinSel(); return; }
     if (mod && low === 'm') { e.preventDefault(); mirrorCopy(); return; }
     if (mod && low === 'o') { e.preventDefault(); $('openBtn').click(); return; }
     if (mod && low === 'e') { e.preventDefault(); $('exportBtn').click(); return; }
@@ -1332,7 +1382,7 @@ const Workspace = (() => {
     $('snapBtn').setAttribute('aria-pressed', String(snapOn)); $('snapStep').value = String(snapStep);
     $('parWs').onclick = parentSel; $('unparWs').onclick = unparentSel;
     $('grpWs').onclick = groupSel; $('ungrpWs').onclick = ungroupSel;
-    $('sepWs').onclick = separateSel; $('arrWs').onclick = openArray; $('arrGo').onclick = applyArray; $('arrCancel').onclick = () => $('arrayDlg').close();
+    $('joinWs').onclick = joinSel; $('sepWs').onclick = separateSel; $('arrWs').onclick = openArray; $('arrGo').onclick = applyArray; $('arrCancel').onclick = () => $('arrayDlg').close();
     $('arrayDlg').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); applyArray(); } });
     $('isoBtn').onclick = isolate; $('showAllWs').onclick = showAll; $('showAll').onclick = showAll;
     const sb = $('showBtn'), sm = $('showMenu'), closeShow = () => { sm.hidden = true; sb.setAttribute('aria-expanded', 'false'); };
