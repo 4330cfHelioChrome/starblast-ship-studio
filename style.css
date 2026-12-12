@@ -645,3 +645,8 @@ kbd { font: 11px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; bac
 .wsmenu kbd { margin-left: auto; color: var(--dim); }
 .wsbar .mbtn[aria-expanded=true] { background: var(--accent); color: var(--bg); border-color: var(--accent); }
 @media (min-width: 1000px) and (min-height: 620px) { .tagline { margin-top: 6px; font-size: 12px; } .wrap > .aboutbox { max-height: 38vh; } }
+
+/* the selected parts outlined in the code box */
+#codeFocus { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; }
+#codeFocus .cf { position: absolute; left: 3px; right: 3px; border: 1px solid rgba(185, 205, 255, .45); background: rgba(130, 160, 220, .07); border-radius: 2px; }
+#codeFocus .cf.act { border-color: rgba(235, 240, 255, .9); background: rgba(130, 160, 220, .11); }
