@@ -457,7 +457,7 @@ const viewer = (() => {
     return [c, cp * s, -sp * s, -s, cp * c, -sp * c, 0, sp, cp];          // column-major: tilt after turn
   };
   function size() {
-    const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+    const r = cv.getBoundingClientRect(), d = (window.devicePixelRatio || 1) * rscale;
     const w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d));
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     return { w, h, d };
@@ -605,15 +605,24 @@ const viewer = (() => {
     const k = Math.floor(t / 45);                                  // new random kick every ~45 ms
     if (k !== flickT) { flickT = k; flickV = Math.max(0.9, Math.min(1, 0.95 + 0.025 * Math.sin(t * 0.045) + 0.015 * Math.sin(t * 0.113) + (Math.random() - 0.5) * 0.03)); }
   };
-  let animOn = false;
+  let animOn = false, lastAnim = 0;
   const loop = t => {
     if (!dlg.open || !model || !(firing || (model.flames || []).length)) { animOn = false; return; }
-    now = t; tick(t); draw(true); requestAnimationFrame(loop);
+    if (t - lastAnim < 30) { requestAnimationFrame(loop); return; }                       // the flames and shots move at 30 pictures a second: half the work for the graphics card
+    lastAnim = t; now = t; tick(t); draw(true); requestAnimationFrame(loop);
   };
   let afterDraw = null;
   // The selection overlay (grid, axes, outlines) is only redrawn when something asked for a redraw, not on every frame of the flame / shot animation.
   let overlayDirty = true;
-  const draw = anim => { gl ? drawGL() : draw2D(); if (afterDraw && (!anim || overlayDirty)) { overlayDirty = false; afterDraw(); } };
+  // Picture sharpness follows the speed: when the pictures come slowly (a slow graphics card, a huge ship, a very sharp screen) the 3D view is drawn with fewer
+  // pixels (down to half) and stretched; it sharpens again when things are fast. busyUntil: the camera is being turned, so the overlay may skip its costly parts.
+  let rscale = 1, lastDraw = 0, ema = 16, good = 0, busyUntil = 0, busyT = 0;
+  const bump = () => { busyUntil = performance.now() + 170; clearTimeout(busyT); busyT = setTimeout(() => redraw(), 190); };
+  const draw = anim => {
+    const t0 = performance.now(), dt = t0 - lastDraw; lastDraw = t0;
+    if (dt < 300) { ema = ema * .8 + dt * .2; if (ema > 40 && rscale > .5) { rscale = Math.max(.5, rscale * .8); ema = 24; good = 0; } else if (ema < (anim ? 36 : 20) && rscale < 1 && ++good > 100) { rscale = Math.min(1, rscale * 1.15); good = 0; } } else good = 0;
+    gl ? drawGL() : draw2D(); if (afterDraw && (!anim || overlayDirty)) { overlayDirty = false; afterDraw(); }
+  };
   let framePending = false;                                    // many redraw() calls in one frame draw once
   const redraw = () => {
     overlayDirty = true;
@@ -637,7 +646,7 @@ const viewer = (() => {
     if (hook && !ptrs.size && hook.hover) hook.hover(e);
     if (!ptrs.has(e.pointerId)) return;
     const before = ptrs.size >= 2 ? mid2() : null;
-    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); bump();
     if (ptrs.size >= 2) { const g = gap(), m2 = mid2(); zoom = Math.max(.2, Math.min(30, zoom * g / pinch)); pinch = g; pan = [pan[0] + m2.x - before.x, pan[1] + m2.y - before.y]; redraw(); return; }
     if (!drag) return;
     if (panning) { pan = [pan[0] + e.clientX - drag.x, pan[1] + e.clientY - drag.y]; drag = { x: e.clientX, y: e.clientY }; redraw(); return; }
@@ -676,7 +685,7 @@ const viewer = (() => {
     pan = [cx - (cx - pan[0]) * k, cy - (cy - pan[1]) * k]; zoom = z2; redraw();
   };
   cv.addEventListener('wheel', e => {
-    e.preventDefault();
+    e.preventDefault(); bump();
     if (hook && hook.wheel && hook.wheel(e)) return;                                   // (the loop cut uses the wheel for the number of cuts)
     if (e.ctrlKey) {
       zk = Math.min(8, Math.max(.1, zk * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); zk = Math.round(zk * 100) / 100;
@@ -737,7 +746,7 @@ const viewer = (() => {
     bgA = transparent ? 0 : baseA; drawGL();
     cv.toBlob(b => { bgA = baseA; redraw(); done(b); }, 'image/png');
   };
-  return { shipColor: () => hsv(hue / 360, .7, 1).map(x => x / 255), setBgAlpha(a) { baseA = bgA = a; redraw(); }, setGhost(k) { ghostKey = k; if (buf) { buf = null; } redraw(); }, show(m, keep = false) {
+  return { busy: () => performance.now() < busyUntil, shipColor: () => hsv(hue / 360, .7, 1).map(x => x / 255), setBgAlpha(a) { baseA = bgA = a; redraw(); }, setGhost(k) { ghostKey = k; if (buf) { buf = null; } redraw(); }, show(m, keep = false) {
       load(m, keep);                                                   // a new ship is fitted in the view, but the camera (angle, zoom, position, perspective) stays as you had it
       if (keep || shown) redraw(); else { shown = true; zoom = 1; pan = [0, 0]; view('iso'); }
     }, view, redraw, fire, isFiring: () => firing, webgl: !!gl,
