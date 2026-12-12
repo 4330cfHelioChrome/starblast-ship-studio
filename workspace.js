@@ -1358,7 +1358,7 @@ const Workspace = (() => {
         const p = rel(e); mouse = p;
         if (boxArm) { boxArm = false; viewer.canvas.classList.remove('tool-box'); boxSel = { x0: p.x, y0: p.y, x1: p.x, y1: p.y, add: e.shiftKey || e.ctrlKey }; return true; }
         if (op) { endOp(true); return true; }
-        { const ch = compassHit(p); if (ch) { viewer.viewAxis(ch); return true; } }
+        { const ch = compassHit(p); if (ch) { const cur = viewer.axisView(), flip = k => (k[0] === '+' ? '-' : '+') + k[1]; viewer.viewAxis(cur === ch ? flip(ch) : ch); return true; } }       // the same ball again: the other end of that axis
         const h = sel.length ? gizmoHit(p) : null;
         if (h) { startOp(h.type, h.axis, p); op.ctrl = e.ctrlKey; return true; }
         downAt = { x: e.clientX, y: e.clientY, t: performance.now(), shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey, p };
