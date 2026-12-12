@@ -318,21 +318,16 @@ const Workspace = (() => {
 
   /* ---------- textures: see the picture, not only the number ---------- */
   const texList = v => (Array.isArray(v) ? v : v == null ? [] : [v]).map(Number).filter(Number.isFinite);
-  const atlasNow = () => viewer.atlas() || (atlasFallback = atlasFallback || ShipTextures.atlas());
-  let atlasFallback = null;
-  function drawTex(cv, n) {                                                    // the tile as the game reads it: the decimal part slides the window sideways (wrapping along the sheet)
-    const t = ShipTextures.tile(n), g = cv.getContext('2d'), W = ShipTextures.TW, H = ShipTextures.TH, N = ShipTextures.COLS * W; g.clearRect(0, 0, cv.width, cv.height);
-    try {
-      const at = atlasNow(), x0 = (t.col + t.frac) * W, y0 = t.row * H, w1 = Math.min(W, N - x0);
-      g.drawImage(at, x0, y0, w1, H, 0, 0, cv.width * w1 / W, cv.height);
-      if (w1 < W) g.drawImage(at, 0, y0, W - w1, H, cv.width * w1 / W, 0, cv.width * (W - w1) / W, cv.height);
-    } catch (e) { /* atlas not readable */ }
+  // a texture as the game reads it, as a CSS picture of the sheet (the decimal part slides the window sideways; the sheet repeats along its rows)
+  function swStyle(n, w, h) {
+    const url = viewer.atlasUrl(); if (!url) return '';
+    const t = ShipTextures.tile(n);
+    return `background-image:url(${url});background-size:${8 * w}px ${8 * h}px;background-position:${-(t.col + t.frac) * w}px ${-t.row * h}px`;
   }
   function paintTex() {
     const row = $('props').querySelector('[data-tex]'); if (!row) return;
     const id = active(), v = E.getIn(id ? E.partOf(ship, id) : ship, 'texture'), list = texList(v);
-    row.innerHTML = list.map((n, i) => `<span class="tex" data-i="${i}" role="button" tabindex="0" title="Texture ${n}: click to change"><canvas width="64" height="16"></canvas><b>${n}</b><i data-del="${i}" title="Remove" aria-label="Remove texture ${n}">×</i></span>`).join('') + '<button type="button" class="tex add" data-add title="Add a texture for the next section">+</button>';
-    row.querySelectorAll('.tex[data-i] canvas').forEach((c, i) => drawTex(c, list[i]));
+    row.innerHTML = list.map((n, i) => `<span class="tex" data-i="${i}" role="button" tabindex="0" title="Texture ${n}: click to change"><i class="sw" style="${swStyle(n, 64, 16)}"></i><b>${n}</b><i data-del="${i}" title="Remove" aria-label="Remove texture ${n}">×</i></span>`).join('') + '<button type="button" class="tex add" data-add title="Add a texture for the next section">+</button>';
   }
   let pop = null;
   const peek = on => { if (texPeek !== on) { texPeek = on; viewer.redraw(); } };
@@ -344,14 +339,13 @@ const Workspace = (() => {
     const N = ShipTextures.COLS * ShipTextures.ROWS;
     const f0 = Math.round((cur - Math.floor(cur)) * 100) / 100;
     let html = `<div class="texhead"><b>Textures</b><span class="dim">click one · Esc closes</span></div><label class="shiftopt" title="The decimal part of a texture number (3.9, 10.24 ...) slides the sampling window sideways over the sheet: 3.9 shows texture 4">Decimal part <input type="range" id="texShift" min="0" max="0.99" step="0.01" value="${f0}"><output id="texShiftOut">.${String(Math.round(f0 * 100)).padStart(2, '0')}</output></label><div class="texgrid">`;
-    for (let n = 0; n < N; n++) html += `<button type="button" class="tcell ${n === Math.floor(cur) ? 'on' : ''}" data-n="${n}" title="Texture ${n}"><canvas width="64" height="16"></canvas><b>${n}</b></button>`;
+    for (let n = 0; n < N; n++) html += `<button type="button" class="tcell ${n === Math.floor(cur) ? 'on' : ''}" data-n="${n}" title="Texture ${n}"><i class="sw" style="${swStyle(n + f0, 70, 18)}"></i><b>${n}</b></button>`;
     pop.innerHTML = html + '</div>'; document.body.appendChild(pop);
-    pop.querySelectorAll('.tcell').forEach(b => drawTex(b.querySelector('canvas'), +b.dataset.n + f0));
     const r = anchor.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
     pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px';
     pop.style.top = (r.bottom + 6 + h > innerHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6) + 'px';
     const shift = () => Math.round(Number($('texShift').value) * 100) / 100;
-    pop.addEventListener('input', e => { if (e.target.id !== 'texShift') return; $('texShiftOut').textContent = '.' + String(Math.round(shift() * 100)).padStart(2, '0'); pop.querySelectorAll('.tcell').forEach(b => drawTex(b.querySelector('canvas'), +b.dataset.n + shift())); });
+    pop.addEventListener('input', e => { if (e.target.id !== 'texShift') return; $('texShiftOut').textContent = '.' + String(Math.round(shift() * 100)).padStart(2, '0'); pop.querySelectorAll('.tcell').forEach(b => { b.querySelector('.sw').style.cssText = swStyle(+b.dataset.n + shift(), 70, 18); }); });
     pop.addEventListener('click', e => { const b = e.target.closest('.tcell'); if (b) { const n = Math.round((+b.dataset.n + shift()) * 100) / 100; closePick(); onPick(n); } });
     pop.addEventListener('keydown', e => { if (e.key === 'Escape') { closePick(); anchor.focus && anchor.focus(); } });
     document.addEventListener('pointerdown', outside, true);
@@ -438,9 +432,18 @@ const Workspace = (() => {
 
   /* ---------- picking and the overlay ---------- */
   const pick = (x, y) => { const f = pickFace(x, y); return f ? f.key : null; };
+  // the model's points on the screen, worked out once for the same camera and model (the objects are reused, nothing is allocated per frame)
+  let pc = { m: null, sig: '', P: [] };
+  function projected(m) {
+    const sig = viewer.camSig();
+    if (pc.m === m && pc.sig === sig) return pc.P;
+    const proj = viewer.projector(), V = m.vertices, P = pc.P;
+    for (let i = 0; i < V.length; i++) { const r = proj(V[i]), o = P[i]; if (o) { o.x = r.x; o.y = r.y; o.d = r.d; o.w = r.w; } else P[i] = r; }
+    P.length = V.length; pc = { m, sig, P }; return P;
+  }
   function pickFace(x, y) {
     const m = viewer.model(); if (!m) return null;
-    const proj = viewer.projector(), P = m.vertices.map(v => proj(v)); let best = null, bd = Infinity;
+    const P = projected(m); let best = null, bd = Infinity;
     for (const f of m.faces) {
       const a = P[f.i[0]], b = P[f.i[1]], c = P[f.i[2]];
       const den = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y); if (Math.abs(den) < 1e-9) continue;
@@ -645,7 +648,7 @@ const Workspace = (() => {
     if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
     const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
     const m = viewer.model(); if (!m) return;
-    const proj = viewer.projector(), P = m.vertices.map(v => proj(v));
+    const proj = viewer.projector(), P = projected(m);
     if (altHeld) {                                                                    // Alt: every point of the model is shown (Alt+click picks a section)
       g.save(); g.fillStyle = 'rgba(8,10,14,.6)'; for (const p of P) if (p.w > 0) g.fillRect(p.x - 2.5, p.y - 2.5, 5, 5);
       g.fillStyle = '#e6eeff'; for (const p of P) if (p.w > 0) g.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); g.restore();
@@ -1060,6 +1063,7 @@ const Workspace = (() => {
   function init(a) {
     api = a; viewer = a.viewer;
     bindTree(); bindProps(); bindViewport(); bindExport(); initSplitters(); initWsMenus();
+    viewer.onAtlas(() => { paintTex(); if (pop) pop.querySelectorAll('.tcell').forEach(b => { b.querySelector('.sw').style.cssText = swStyle(+b.dataset.n, 70, 18); }); });
     document.querySelectorAll('#tools [data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
     document.querySelectorAll('#upgSeg [data-u]').forEach(b => b.onclick = () => {
       upg = b.dataset.u; document.querySelectorAll('#upgSeg [data-u]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); rebuild();
