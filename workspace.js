@@ -7,7 +7,7 @@ const Workspace = (() => {
   const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   let api = null, viewer = null;
   let ship = null;                                   // the ship as last read from the code
-  let sel = [], hidden = new Set(), hover = null, pendingSel = null, tool = 'select', op = null, mouse = null, filter = '';
+  let pendingSub = null, subSel = null, sel = [], hidden = new Set(), hover = null, pendingSel = null, tool = 'select', op = null, mouse = null, filter = '';
   let hist = [], fut = [], busy = false, lastKey = '';
 
   const ids = () => E.parts(ship || {}).map(p => p.id);
@@ -41,9 +41,9 @@ const Workspace = (() => {
   const syncUndo = () => { $('undoBtn').disabled = !hist.length; $('redoBtn').disabled = !fut.length; };
 
   /* ---------- selection ---------- */
-  function setSel(list, keepActive) {
+  function setSel(list, keepSub) {
     const set = []; for (const id of list) if (!set.includes(id) && E.partOf(ship, id)) set.push(id);
-    sel = set; changed();
+    sel = set; if (!keepSub) subSel = null; changed();
   }
   const toggle = id => setSel(sel.includes(id) ? sel.filter(x => x !== id) : [...sel, id]);
   function changed() { renderTree(); renderProps(); viewer.redraw(); }
@@ -130,15 +130,21 @@ const Workspace = (() => {
   /* ---------- properties ---------- */
   function renderProps() {
     const box = $('props'); if (!box || !ship) return;
-    const id = active(), kind = id ? kindOf(id) : 'ship', key = kind + '|' + (id || '') + '|' + sel.length + '|' + !!(id && E.partOf(ship, id).laser);
+    const id = active(), kind = id ? kindOf(id) : 'ship', key = kind + '|' + (id || '') + '|' + sel.length + '|' + !!(id && E.partOf(ship, id).laser) + '|' + (subSel ? subSel.sec : '-');
     const src = id ? E.partOf(ship, id) : ship;
     if (key === lastKey && box.querySelector('input')) {                      // same layout: only update the values (keeps the focus while tabbing)
+      if (subSel) box.querySelectorAll('input[data-sk]').forEach(i => { if (i !== document.activeElement) i.value = E.fmtField('num', E.getAt(src, i.dataset.sk, subSel.sec)); });
       box.querySelectorAll('input[data-k]').forEach(i => { if (i === document.activeElement) return; const v = E.getIn(src, i.dataset.k); if (i.type === 'checkbox') i.checked = !!v; else i.value = E.fmtField(i.dataset.t, v); });
       paintTex(); return;
     }
     lastKey = key;
     let html = '';
     if (id) html += `<div class="who"><b>${esc(E.split(id)[1])}</b><span class="dim">${kind}${sel.length > 1 ? ` · ${sel.length} selected (edits apply to all ${kind}s among them)` : ''}</span></div>`;
+    if (id && subSel && subSel.id === id) {
+      html += `<h3>Section ${subSel.sec}<button type="button" class="linkbtn" id="subOff" title="Back to the whole part (Esc)">Whole part</button></h3><div class="grid">` +
+        E.sectionFields(ship, id, subSel.sec).map(([k, l]) => `<label class="fld"><span>${l} [${subSel.sec}]</span><input type="text" data-sk="${k}" value="${esc(E.fmtField('num', E.getAt(src, k, subSel.sec)))}" autocomplete="off" spellcheck="false"></label>`).join('') +
+        '</div><p class="note dim">Only this one value of each list is shown and changed. G moves and S scales just this section.</p>';
+    }
     for (const sec of E.FIELDS[kind]) {
       const has = sec.toggle ? !!src[sec.toggle] : true;
       html += `<h3>${sec.h}${sec.toggle ? `<label><input type="checkbox" data-toggle="${sec.toggle}" ${has ? 'checked' : ''}> ${has ? 'On' : 'Off'}</label>` : ''}</h3>`;
@@ -200,6 +206,11 @@ const Workspace = (() => {
         mutate(s => { for (const i of ids2) { const p = E.partOf(s, i); if (on) p[k] = E.clone(E.DEFAULT_LASER); else delete p[k]; } });
         return;
       }
+      if (t.dataset.sk) {
+        let v; try { v = E.parseField('num', t.value); t.classList.remove('bad'); } catch (err) { t.classList.add('bad'); t.title = err.message; return; }
+        if (v === undefined) return; const sk = t.dataset.sk, sec = subSel.sec, id2 = subSel.id; pendingSub = { ...subSel };
+        mutate(s => { E.setAt(E.partOf(s, id2), sk, sec, v); }); return;
+      }
       if (t.id === 'scaleIn') return;
       const k = t.dataset.k; if (!k) return;
       let v; try { v = t.type === 'checkbox' ? t.checked : E.parseField(t.dataset.t, t.value); t.classList.remove('bad'); } catch (err) { t.classList.add('bad'); t.title = err.message; return; }
@@ -217,6 +228,7 @@ const Workspace = (() => {
     box.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.tex[data-i]')) { e.preventDefault(); texAct(e); } });
     box.addEventListener('click', e => {
       if (texAct(e)) return;
+      if (e.target.id === 'subOff') { subSel = null; lastKey = ''; changed(); return; }
       if (e.target.id !== 'scaleGo') return;
       const f = Number($('scaleIn').value); if (!(f > 0)) { $('scaleIn').classList.add('bad'); return; }
       const targets = sel.slice(); mutate(s => { for (const i of targets) E.scaleBy(s, i, f); });
@@ -240,9 +252,25 @@ const Workspace = (() => {
   const rel = e => { const r = viewer.canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   function selBox() {                                                          // the middle of the selected parts, in model coordinates
     const m = viewer.model(); if (!m || !sel.length) return null;
+    if (subSel) { const sc = secOf(m); if (sc) { const c = [0, 0, 0]; for (const i of sc.v) for (let k = 0; k < 3; k++) c[k] += m.vertices[i][k] / sc.v.length; return c; } }
     const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; let n = 0;
     for (const f of m.faces) if (sel.includes(f.key)) for (const i of f.i) { n++; for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], m.vertices[i][k]); hi[k] = Math.max(hi[k], m.vertices[i][k]); } }
     return n ? lo.map((x, k) => (x + hi[k]) / 2) : null;
+  }
+  const secOf = m => (subSel ? m.sections.find(x => x.key === subSel.id && x.sec === subSel.sec && x.side === subSel.side) : null);
+  // Alt+click: one section of the part under the cursor (one value of each of its lists)
+  function pickSection(p) {
+    const id = pick(p.x, p.y), m = viewer.model(); if (!id || !m) return;
+    let best = null, bd = Infinity;
+    for (const sc of m.sections) {
+      if (sc.key !== id) continue;
+      const c = [0, 0, 0]; for (const i of sc.v) for (let k = 0; k < 3; k++) c[k] += m.vertices[i][k] / sc.v.length;
+      const S = viewer.toScreen(c), d = Math.hypot(S.x - p.x, S.y - p.y); if (d < bd) { bd = d; best = sc; }
+    }
+    if (!best) return;
+    if (subSel && subSel.id === id && subSel.sec === best.sec && subSel.side === best.side) { subSel = null; changed(); return; }
+    sel = [id]; subSel = { id, sec: best.sec, side: best.side }; lastKey = ''; changed();
+    viewer.toast(`${E.split(id)[1]}: section ${best.sec} (Alt+click again to leave)`);
   }
   // model unit vectors for the data axes: x = sideways (F), y = along the ship (L), z = up (A)
   const AX = { x: [0, 1, 0], y: [1, 0, 0], z: [0, 0, 1] }, COL = { x: '#e5534b', y: '#6fcf6f', z: '#5b9cf5' };
@@ -275,6 +303,11 @@ const Workspace = (() => {
     };
     if (hover && !sel.includes(hover)) paint([hover], 'rgba(255,255,255,.10)', 'rgba(255,255,255,.35)', 1);
     if (sel.length) { paint(sel, 'rgba(255,170,50,.20)', 'rgba(255,190,80,.55)', 1); if (active()) paint([active()], 'rgba(255,170,50,.12)', 'rgba(255,210,120,.95)', 1.2); }
+    const sc = secOf(m);
+    if (sc) {
+      const q = sc.v.map(i => P[i]); g.beginPath(); q.forEach((a, i) => (i ? g.lineTo(a.x, a.y) : g.moveTo(a.x, a.y))); if (q.length > 2) g.closePath();
+      g.strokeStyle = '#4de3ff'; g.lineWidth = 2.5; g.stroke(); g.fillStyle = '#4de3ff'; for (const a of q) { g.beginPath(); g.arc(a.x, a.y, 3, 0, 7); g.fill(); }
+    }
     const gz = gizmo(); if (!gz) return;
     const { O } = gz; g.lineCap = 'round';
     if (tool === 'rotate') {
@@ -304,9 +337,10 @@ const Workspace = (() => {
   /* ---------- Blender-style operations: G / R / S, or drag a handle ---------- */
   function startOp(type, axis, from) {
     if (!sel.length || op) return false;
+    if (type === 'rotate' && subSel) { api.status('A single section cannot be turned: leave it (Alt+click) to turn the whole part.'); return false; }
     if (type === 'rotate' && !sel.some(i => kindOf(i) !== 'torus')) { api.status('Rings have no angle to turn.'); return false; }
     const c = selBox(); if (!c) return false;
-    op = { type, axis, m0: from || mouse || { x: viewer.canvas.clientWidth / 2, y: viewer.canvas.clientHeight / 2 }, base: E.clone(ship), ids: sel.slice(), c, num: '', value: 0, snap: false, drag: !!from };
+    op = { sub: subSel && { ...subSel }, type, axis, m0: from || mouse || { x: viewer.canvas.clientWidth / 2, y: viewer.canvas.clientHeight / 2 }, base: E.clone(ship), ids: sel.slice(), c, num: '', value: 0, snap: false, drag: !!from };
     op.last = op.m0; viewer.canvas.classList.add('tool-grab'); updateOp(op.m0); return true;
   }
   const label = () => ({ move: 'Move', rotate: 'Rotate', scale: 'Scale' })[op.type];
@@ -329,7 +363,8 @@ const Workspace = (() => {
         if (op.snap) { t1 = Math.round(t1 * k / 5) * 5 / k; t2 = Math.round(t2 * k / 5) * 5 / k; }
         vec = add3(add3([0, 0, 0], AX[a1], t1), AX[a2], t2); data = `${a1.toUpperCase()}: ${+(t1 * k).toFixed(2)}  ${a2.toUpperCase()}: ${+(t2 * k).toFixed(2)}`;
       }
-      for (const id of op.ids) E.move(next, id, vec); txt = data; op.value = vec;
+      if (op.sub) E.moveSection(next, op.sub.id, op.sub.sec, vec, op.sub.side); else for (const id of op.ids) E.move(next, id, vec);
+      txt = data; op.value = vec;
     } else if (op.type === 'rotate') {
       let deg;
       if (op.num !== '' && Number.isFinite(parseFloat(op.num))) deg = parseFloat(op.num);
@@ -342,14 +377,14 @@ const Workspace = (() => {
       let f;
       if (op.num !== '' && Number.isFinite(parseFloat(op.num))) f = parseFloat(op.num);
       else { const r0 = Math.hypot(op.m0.x - O.x, op.m0.y - O.y) || 1; f = Math.max(.05, Math.hypot(m.x - O.x, m.y - O.y) / r0); if (op.snap) f = Math.round(f * 10) / 10; }
-      f = Math.max(.01, Math.round(f * 1000) / 1000); for (const id of op.ids) E.scaleBy(next, id, f); txt = `×${f}`; op.value = f;
+      f = Math.max(.01, Math.round(f * 1000) / 1000); if (op.sub) E.scaleSection(next, op.sub.id, op.sub.sec, f); else for (const id of op.ids) E.scaleBy(next, id, f); txt = `×${f}`; op.value = f;
     }
     op.next = next; viewer.show(ShipModel.build(withoutHidden(next)), true);
-    const line = $('opLine'); line.hidden = false; line.textContent = `${label()}  ${txt}${op.type === 'move' && !op.axis && op.num === '' ? '' : ''}   (X Y Z: axis · type a number · Enter / click: apply · Esc: cancel)`;
+    const line = $('opLine'); line.hidden = false; line.dataset.op = '1'; line.textContent = `${label()}  ${txt}${op.type === 'move' && !op.axis && op.num === '' ? '' : ''}   (X Y Z: axis · type a number · Enter / click: apply · Esc: cancel)`;
   }
   function endOp(apply) {
-    if (!op) return; const o = op; op = null; viewer.canvas.classList.remove('tool-grab'); $('opLine').hidden = true;
-    if (apply && o.next && JSON.stringify(o.next) !== JSON.stringify(o.base)) commit(o.next, o.ids); else rebuild();
+    if (!op) return; const o = op; op = null; viewer.canvas.classList.remove('tool-grab'); $('opLine').hidden = true; delete $('opLine').dataset.op;
+    if (apply && o.next && JSON.stringify(o.next) !== JSON.stringify(o.base)) { pendingSub = o.sub; commit(o.next, o.ids); } else rebuild();
     viewer.redraw();
   }
   // which way is "positive"? looking down on the ship (the top is nearer the viewer) the angle grows to the left; from below it flips
@@ -367,7 +402,7 @@ const Workspace = (() => {
         if (op) { endOp(true); return true; }
         const h = sel.length ? gizmoHit(p) : null;
         if (h) { startOp(h.type, h.axis, p); op.snap = e.ctrlKey; return true; }
-        downAt = { x: e.clientX, y: e.clientY, t: performance.now(), shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, p };
+        downAt = { x: e.clientX, y: e.clientY, t: performance.now(), shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey, p };
         return false;
       },
       move(e) { const p = rel(e); mouse = p; if (op) { op.snap = e.ctrlKey; updateOp(p); } },
@@ -382,6 +417,7 @@ const Workspace = (() => {
     cv.addEventListener('pointerup', e => {
       if (!downAt || e.button !== 0) return; const d = downAt; downAt = null;
       if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 4 || performance.now() - d.t > 600) return;      // it was a drag: the view turned
+      if (d.alt) { pickSection(d.p); return; }
       const id = pick(d.p.x, d.p.y);
       if (!id) { if (!d.shift && !d.ctrl) setSel([]); return; }
       if (d.ctrl) toggle(id);
@@ -390,7 +426,7 @@ const Workspace = (() => {
       lastClick = id;
     });
     cv.addEventListener('dblclick', () => { zoomReset(); });
-    cv.addEventListener('contextmenu', e => { if (op) e.preventDefault(); });
+    cv.addEventListener('contextmenu', e => e.preventDefault());
     document.addEventListener('pointermove', e => { if (op && !op.drag && e.target !== cv) { const p = rel(e); mouse = p; updateOp(p); } });
     viewer.setAfterDraw(drawOverlay);
   }
@@ -431,8 +467,16 @@ const Workspace = (() => {
     if (low === 'h' && !e.shiftKey) { if (sel.length) { e.preventDefault(); toggleHide(sel.slice()); } return; }
     if (k === 'F2' && active()) { e.preventDefault(); $('wsTree').focus(); rename(active()); return; }
     if (low === 'q') setTool('select'); else if (low === 'w') setTool('move'); else if (low === 'e') setTool('rotate'); else if (low === 't') setTool('scale');
-    else if (k === 'Escape') { if (sel.length) setSel([]); }
+    else if (k === 'Escape') { if (subSel) { subSel = null; lastKey = ''; changed(); } else if (sel.length) setSel([]); }
+    else if (e.code === 'NumpadDecimal' || k === '.') frameSel(); else if (k === 'Home') viewer.resetCamera();
     else if (e.code === 'Numpad1') viewer.view(e.ctrlKey ? 'side' : 'front'); else if (e.code === 'Numpad3') viewer.view('side'); else if (e.code === 'Numpad7') viewer.view('top'); else if (e.code === 'Numpad5' || e.code === 'Numpad0') viewer.view('iso');
+  }
+
+  // View Selected (Numpad .): move the camera so the selection is in the middle
+  function frameSel() {
+    const c = selBox(); if (!c) { viewer.resetCamera(); return; }
+    const O = viewer.toScreen(c), r = viewer.canvas.getBoundingClientRect(), p = viewer.getPan();
+    viewer.panTo(p[0] - (O.x - r.width / 2), p[1] - (O.y - r.height / 2));
   }
 
   /* ---------- exports ---------- */
@@ -477,6 +521,8 @@ const Workspace = (() => {
     let want = sel.slice();
     if (pendingSel) { want = typeof pendingSel === 'function' ? pendingSel() : pendingSel; pendingSel = null; }
     sel = want.filter(i => E.partOf(ship, i)); lastKey = '';
+    if (pendingSub) { subSel = pendingSub; pendingSub = null; }
+    if (subSel && (!sel.includes(subSel.id) || !E.partOf(ship, subSel.id))) subSel = null;
     renderTree(); renderProps(); syncUndo(); viewer.redraw();
   }
   return { init, loaded, build, hasHidden: () => hidden.size > 0 };
