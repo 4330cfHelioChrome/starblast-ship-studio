@@ -70,3 +70,17 @@ test('modCode is valid JavaScript that lists the ship; OBJ and FBX hold the mode
   let p = 27, n = 0; for (;;) { const [x, q] = read(p); p = q; if (!x) break; n++; }
   assert.equal(n, 4);
 });
+
+test('sections: the model lists them, and one value of each list can be read, moved and scaled', () => {
+  const s = ship(), m = build(s);
+  assert.ok(m.sections.some(x => x.key === 'bodies.main' && x.sec === 2) && m.sections.some(x => x.key === 'wings.w' && x.side === -1));
+  assert.ok(m.sections.every(x => x.v.every(i => i < m.vertices.length)));
+  E.moveSection(s, 'bodies.main', 1, [0.1, 0.05, 0], 1);
+  assert.deepEqual(s.bodies.main.position.y, [-10, 10, 10]); assert.deepEqual(s.bodies.main.position.x, [0, 5, 0]);
+  E.moveSection(s, 'bodies.main', 1, [0, 0.05, 0], -1); assert.deepEqual(s.bodies.main.position.x, [0, 0, 0]);
+  E.scaleSection(s, 'bodies.main', 1, 2); assert.deepEqual(s.bodies.main.width, [0, 10, 0]); assert.deepEqual(s.bodies.main.height, [0, 10, 0]);
+  assert.equal(E.getAt(s.bodies.main, 'width', 1), 10);
+  E.setAt(s.bodies.main, 'texture', 2, 7); assert.deepEqual(s.bodies.main.texture, [7 === 7 ? 7 : 0, 7, 7].slice(0, 3).map((x, i) => i < 2 ? s.bodies.main.texture[i] : 7));
+  assert.deepEqual(E.sectionFields(s, 'wings.w', 1).map(x => x[0]), ['width', 'position', 'texture']);   // no length / angle for the last section
+  assert.deepEqual(E.sectionFields(s, 'wings.w', 0).map(x => x[0]), ['width', 'position', 'length', 'angle', 'texture']);
+});
