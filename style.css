@@ -692,3 +692,4 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .mast .studiobar .grow { flex: 1 1 8px; }
 .mast h1 { font-size: 17px; letter-spacing: .1em; }
 .mast h1 .logo { width: 22px; height: 22px; }
+.msep { border: 0; border-top: 1px solid var(--line2); margin: 4px 0; }
