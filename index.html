@@ -226,16 +226,22 @@ const viewer = (() => {
 
   // scene axes: x = sideways, y = forward (the nose points up on screen from above), z = up
   const scene = v => [v[1] - mid[0], -v[0] - mid[1], v[2] - mid[2]];
-  function load(m) {
+  // keep: an edit of the same ship. The camera frame (centre and size) stays where it was, so moving or scaling a part is seen as it is,
+  // and the view does not zoom or slide to follow the new bounds. Without keep (a new ship), the view is fitted to the model.
+  let framed = false;
+  function load(m, keep) {
     model = m; buf = null;
     if (!m || !m.bounds) return;
-    const { lo, hi } = m.bounds;
-    mid = [(lo[1] + hi[1]) / 2, -(lo[0] + hi[0]) / 2, (lo[2] + hi[2]) / 2];
-    radius = Math.max(.01, ...m.vertices.map(v => Math.hypot(...scene(v))));
+    const { lo, hi } = m.bounds, hold = keep && framed;
+    if (!hold) {
+      mid = [(lo[1] + hi[1]) / 2, -(lo[0] + hi[0]) / 2, (lo[2] + hi[2]) / 2];
+      radius = Math.max(.01, ...m.vertices.map(v => Math.hypot(...scene(v))));
+    }
+    framed = true;
     // guns far out from the hull (Starfish: a ring of cannons that fire inwards, through the ship) need the view to include them,
     // and their shots a longer flight to cross the ship and come out the far side
     reach = Math.max(0, ...(m.guns || []).map(g => Math.hypot(...scene(g.p))));
-    if (reach > radius * 1.6) radius = Math.min(reach * .8, radius * 6);
+    if (!hold && reach > radius * 1.6) radius = Math.min(reach * .8, radius * 6);
   }
 
   /* shots: the ship's cannons fire forever at their own rate and speed. Stateless: the shot number k of a gun left at k * period,
@@ -639,8 +645,8 @@ const viewer = (() => {
     bgA = transparent ? 0 : 1; drawGL();
     cv.toBlob(b => { bgA = 1; redraw(); done(b); }, 'image/png');
   };
-  return { show(m, keep = false) { load(m); if (keep) redraw(); else { zoom = 1; pan = [0, 0]; view('iso'); } }, view, redraw, fire, isFiring: () => firing, webgl: !!gl,
-    toScreen, snapshot, canvas: cv, setXray: on => { xray = on; redraw(); }, isXray: () => xray, toast, panTo: (x, y) => { pan = [x, y]; redraw(); }, getPan: () => pan.slice(), resetCamera: () => { pan = [0, 0]; zoom = 1; redraw(); }, atlas: () => atlasCv, model: () => model, setHook: h => { hook = h; }, setAfterDraw: f => { afterDraw = f; }, scale: () => Math.min(cv.clientWidth, cv.clientHeight) * .5 / radius * zoom };   // keep: an edit of the code keeps the angle, the zoom and Fire
+  return { show(m, keep = false) { load(m, keep); if (keep) redraw(); else { zoom = 1; pan = [0, 0]; view('iso'); } }, view, redraw, fire, isFiring: () => firing, webgl: !!gl,
+    toScreen, snapshot, canvas: cv, setXray: on => { xray = on; redraw(); }, isXray: () => xray, toast, panTo: (x, y) => { pan = [x, y]; redraw(); }, getPan: () => pan.slice(), resetCamera: () => { pan = [0, 0]; zoom = 1; if (model) { const keepM = model; load(keepM, false); } redraw(); }, atlas: () => atlasCv, model: () => model, setHook: h => { hook = h; }, setAfterDraw: f => { afterDraw = f; }, scale: () => Math.min(cv.clientWidth, cv.clientHeight) * .5 / radius * zoom };   // keep: an edit of the code keeps the angle, the zoom and Fire
 })();
 
 document.querySelectorAll('.vbtns button[data-view]').forEach(b => b.onclick = () => viewer.view(b.dataset.view));
