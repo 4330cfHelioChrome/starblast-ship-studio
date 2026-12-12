@@ -42,7 +42,13 @@ const Workspace = (() => {
     history(); fut = []; pendingSel = (typeof select === 'function' || Array.isArray(select)) ? select : sel.slice();
     api.showShip(next); scheduleCode();
   }
-  function scheduleCode() { pendingGen = true; clearTimeout(codeTimer); codeTimer = setTimeout(flush, 250); syncUndo(); }
+  // The code text is only written at once while the Code tab is on screen. Otherwise it waits (until the browser is idle, or the Code tab is opened, or something
+  // reads it: Save, Copy, leaving the page): writing it means making CoffeeScript out of the whole ship and coloring it, which on a big ship is a long stall.
+  const codeShown = () => { const e = $('paneCode'); return !!e && !e.hidden && !e.classList.contains('off'); };
+  function scheduleCode() {
+    pendingGen = true; clearTimeout(codeTimer);
+    codeTimer = setTimeout(() => { if (codeShown() || !window.requestIdleCallback) flush(); else requestIdleCallback(() => flush(), { timeout: 4000 }); }, codeShown() ? 250 : 1500); syncUndo();
+  }
   // write the code text now (before it is read: saved, copied, exported, edited by hand)
   async function flush() {
     clearTimeout(codeTimer); if (!pendingGen) return; pendingGen = false;
@@ -663,16 +669,22 @@ const Workspace = (() => {
       const v = E.getIn(ship, f.k);
       return `<label class="fld ${f.wide ? 'wide' : ''}"><span>${f.l}</span><input type="text" data-k="${f.k}" data-t="${f.t}" value="${esc(E.fmtField(f.t, v))}" autocomplete="off" spellcheck="false"></label>`;
     }).join('') + '</div>';
-    h += `<label class="fld wide"><span>Attack</span><select data-ram title="How the ship fights. A ramming ship crashes into enemies: mass and speed are its weapon, and it needs no cannon."><option value=""${ship.ram ? '' : ' selected'}>Cannons</option><option value="1"${ship.ram ? ' selected' : ''}>Ramming (crashes into enemies)</option></select></label>`;
+    const dash = E.hasDash(ship);
+    h += `<div class="attackrow"><span class="albl">Attack</span><span class="seg" id="atkSeg" role="group" aria-label="How the ship attacks"><button type="button" data-dash="0" aria-pressed="${!dash}" title="The ship fights with cannons (no dash)">Cannons</button><button type="button" data-dash="1" aria-pressed="${dash}" title="The ship rams: it has a dash, like the Barracuda (specs.ship.dash)">Ramming (dash)</button></span></div>`;
+    if (dash) {
+      const dh = E.getIn(ship, 'specs.ship.dash') || {};
+      h += '<h3>Dash <span class="dim cols"><i>None</i><i>Full</i></span></h3><div class="stats">';
+      h += `<div class="srow"><span>Dash rate</span><input type="text" data-k="specs.ship.dash.rate" data-t="num" value="${esc(num(dh.rate))}" aria-label="Dash rate" autocomplete="off" spellcheck="false"></div>`;
+      for (const [path, label] of E.DASH) {
+        const [a, b] = E.pairOf(E.getIn(ship, path));
+        h += `<div class="srow"><span>${label}</span><input type="text" data-pair="${path}" data-i="0" value="${esc(num(a))}" aria-label="${label}, no upgrade" autocomplete="off" spellcheck="false"><input type="text" data-pair="${path}" data-i="1" value="${esc(num(b))}" aria-label="${label}, full upgrade" autocomplete="off" spellcheck="false"><span class="chg">${pct(a, b)}</span></div>`;
+      }
+      h += '</div><p class="note dim">The dash is the ramming attack (see the Barracuda): speed and acceleration while dashing, the energy it takes to start and to keep going.</p>';
+    }
     h += '<h3>Upgrades <span class="dim cols"><i>None</i><i>Full</i><i>Change</i></span></h3><div class="stats">';
     for (const [path, label] of E.STATS) {
       const [a, b] = E.pairOf(E.getIn(ship, path));
       h += `<div class="srow"><span>${label}</span><input type="text" data-pair="${path}" data-i="0" value="${esc(num(a))}" aria-label="${label}, no upgrade" autocomplete="off" spellcheck="false"><input type="text" data-pair="${path}" data-i="1" value="${esc(num(b))}" aria-label="${label}, full upgrade" autocomplete="off" spellcheck="false"><span class="chg">${a !== undefined && b !== undefined ? pct(a, b) : ''}</span></div>`;
-    }
-    if (ship.ram) {
-      const [m0, m1] = E.pairOf(E.getIn(ship, 'specs.ship.mass')), [s0, s1] = E.pairOf(E.getIn(ship, 'specs.ship.speed')), r = x => Math.round(x * 10) / 10;
-      const i0 = m0 !== undefined && s0 !== undefined ? r(m0 * s0 / 100) : 0, i1 = (m1 !== undefined ? m1 : m0) !== undefined && (s1 !== undefined ? s1 : s0) !== undefined ? r((m1 !== undefined ? m1 : m0) * (s1 !== undefined ? s1 : s0) / 100) : 0;
-      h += `<div class="srow ro"><span>Ram impact <small>(mass × speed ÷ 100, to compare ramming ships)</small></span><b>${i0}</b><b>${i1}</b><span class="chg">${pct(i0, i1)}</span></div>`;
     }
     const w = E.weaponStats(modelOfFull().guns);
     if (w) {
@@ -820,7 +832,7 @@ const Workspace = (() => {
     }
     return best;
   }
-  const rel = e => { const r = viewer.canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  const rel = e => { const r = viewer.rect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   let boxMemo = null;
   function selBox() {                                                          // the middle of the selected parts, in model coordinates (remembered for the same model and selection)
     const m = viewer.model(); if (!m || !sel.length) return null;
@@ -836,7 +848,7 @@ const Workspace = (() => {
     }
     if (subSel) { const sc = secOf(m); if (sc) { const c = [0, 0, 0]; for (const i of sc.v) for (let k = 0; k < 3; k++) c[k] += m.vertices[i][k] / sc.v.length; return c; } }
     const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; let n = 0;
-    const ss = new Set(sel); for (const f of m.faces) if (ss.has(f.key)) for (const i of f.i) { n++; const v = m.vertices[i]; for (let k = 0; k < 3; k++) { if (v[k] < lo[k]) lo[k] = v[k]; if (v[k] > hi[k]) hi[k] = v[k]; } }
+    for (const fi of outlineOf(m).faces) for (const i of m.faces[fi].i) { n++; const v = m.vertices[i]; for (let k = 0; k < 3; k++) { if (v[k] < lo[k]) lo[k] = v[k]; if (v[k] > hi[k]) hi[k] = v[k]; } }
     return n ? lo.map((x, k) => (x + hi[k]) / 2) : null;
   }
   /* ---------- loop cut (Ctrl+R): new sections in the middle of a segment ---------- */
@@ -992,7 +1004,7 @@ const Workspace = (() => {
     return { cx, cy, balls: out.sort((a, b) => b.d - a.d) };       // far ones first
   }
   function compassHit(p) {
-    const w = viewer.canvas.clientWidth, { balls, cx, cy } = compassBalls(w);
+    const w = viewer.rect().width, { balls, cx, cy } = compassBalls(w);
     if (Math.hypot(p.x - cx, p.y - cy) > 46) return null;
     let best = null; for (const b of balls) { if (Math.hypot(p.x - b.x, p.y - b.y) <= b.r + 2) best = b; }     // the nearest one is drawn last, so it wins
     return best && best.key;
@@ -1025,7 +1037,7 @@ const Workspace = (() => {
     const E1 = [...edges.values()], n = E1.length, ea = new Int32Array(n), eb = new Int32Array(n), f1 = new Int32Array(n), f2 = new Int32Array(n);
     E1.forEach((o, i) => { ea[i] = o.a; eb[i] = o.b; f1[i] = o.f1; f2[i] = o.f2; });
     const front = new Uint8Array(m.faces.length), oa = new Int32Array(n), ob = new Int32Array(n);
-    ocache = { m, key, segs(P) {
+    ocache = { m, key, faces, segs(P) {
       const m = this.m; for (const fi of faces) { const f = m.faces[fi], A = P[f.i[0]], B = P[f.i[1]], C = P[f.i[2]]; front[fi] = ((B.x - A.x) * (C.y - A.y) - (B.y - A.y) * (C.x - A.x)) > 0 ? 1 : 0; }
       let c = 0; for (let i = 0; i < n; i++) if (f2[i] < 0 || front[f1[i]] !== front[f2[i]]) { oa[c] = ea[i]; ob[c] = eb[i]; c++; }
       return { a: oa, b: ob, n: c };
@@ -1033,7 +1045,7 @@ const Workspace = (() => {
     return ocache;
   }
   function drawOverlay() {
-    const cv = $('selCv'), host = viewer.canvas, d = window.devicePixelRatio || 1, w = host.clientWidth, h = host.clientHeight;
+    const cv = $('selCv'), vr = viewer.rect(), d = window.devicePixelRatio || 1, w = Math.round(vr.width), h = Math.round(vr.height);
     if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
     const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
     paintRefs(w, h, d); drawRefs(g, false);
@@ -1135,8 +1147,8 @@ const Workspace = (() => {
     if (type === 'rotate' && (subSel || (edit && (edit.secs.length || edit.pt)))) { api.status('A single section cannot be turned: leave it (Alt+click) to turn the whole part.'); return false; }
     if (type === 'rotate' && !sel.some(i => kindOf(i) !== 'torus')) { api.status('Rings have no angle to turn.'); return false; }
     const c = pivot === 'origin' && !edit && type !== 'move' ? [0, 0, 0] : selBox(); if (!c) return false;
-    op = { sub: subSel && { ...subSel }, secs: edit && !edit.pt && edit.secs.length ? edit.secs.map(s => ({ ...s })) : null, pt: edit && edit.pt ? { ...edit.pt } : null, eid: edit && edit.id, type, axis, m0: from || mouse || { x: viewer.canvas.clientWidth / 2, y: viewer.canvas.clientHeight / 2 }, base: E.clone(ship), ids: E.withDescendants(ship, sel), sel: sel.slice(), c, num: '', value: 0, snap: false, drag: !!from };       // the children of a moved part move with it
-    op.pivot = pivot; op.rings = op.secs ? ringTargets() : null;
+    op = { sub: subSel && { ...subSel }, secs: edit && !edit.pt && edit.secs.length ? edit.secs.map(s => ({ ...s })) : null, pt: edit && edit.pt ? { ...edit.pt } : null, eid: edit && edit.id, type, axis, m0: from || mouse || { x: viewer.rect().width / 2, y: viewer.rect().height / 2 }, base: E.clone(ship), ids: E.withDescendants(ship, sel), sel: sel.slice(), c, num: '', value: 0, snap: false, drag: !!from };       // the children of a moved part move with it
+    op.pivot = pivot; op.rings = op.secs ? ringTargets() : null; op.touch = [...op.ids, ...sel, op.eid, op.eid ? partnerOf(op.eid) : null].filter(Boolean);
     if (type === 'move' && snapMode === 'points') {
       const m = viewer.model(), skip = new Set();
       if (m) { if (op.secs || op.pt) { for (const sc of m.sections) if (sc.key === op.eid && (op.pt ? sameSec(sc, op.pt) : op.secs.some(s => sameSec(s, sc)))) sc.v.forEach((vi, u) => { if (!op.pt || u === op.pt.u) skip.add(vi); }); } else for (const f of m.faces) if (op.ids.includes(f.key)) f.i.forEach(vi => skip.add(vi)); op.cand = snapCandidates(skip); }
@@ -1170,7 +1182,7 @@ const Workspace = (() => {
     m = op.eff; op.last = m; opPending = m; if (!opRaf) opRaf = requestAnimationFrame(() => { opRaf = 0; const q = opPending; opPending = null; if (op && q) updateOpNow(q); }); }
   function updateOpNow(m) {
     if (!op) return; op.last = m;
-    const next = E.clone(op.base), O = viewer.toScreen(op.c), k = 1 / (0.01 * (Number(ship.scale) || 1));
+    const next = E.cloneFor(op.base, op.touch), O = viewer.toScreen(op.c), k = 1 / (0.01 * (Number(ship.scale) || 1));
     let txt = '';
     if (op.type === 'move') {
       let vec = [0, 0, 0], data;                                                        // vec in model units
@@ -1237,7 +1249,7 @@ const Workspace = (() => {
         const axs = op.axis ? [op.axis] : op.plane ? ['x', 'y', 'z'].filter(q => q !== op.plane) : ['x', 'y', 'z'], kinds = new Set(op.ids.map(i => E.split(i)[0]));
         if (axs.includes('z') && kinds.has('wings')) txt += '  · wing: Z only changes its bump size';
         if (axs.includes('z') && kinds.has('tori')) txt += '  · ring: Z does nothing';
-        if (JSON.stringify(next) === JSON.stringify(op.base)) txt += '  · nothing on this axis to scale';
+        if (op.touch.every(id => JSON.stringify(E.partOf(next, id)) === JSON.stringify(E.partOf(op.base, id)))) txt += '  · nothing on this axis to scale';
       } op.value = f;
     }
     op.next = next; viewer.show(modelOf(hidden.size || kindsOff.size ? withoutHidden(next) : next), true);
@@ -1307,7 +1319,7 @@ const Workspace = (() => {
     });
     $('wsTree').addEventListener('contextmenu', e => {
       const row = e.target.closest('[data-id]'); if (!row) return; e.preventDefault(); if (edit) editOff(true);
-      if (!sel.includes(row.dataset.id)) setSel([row.dataset.id]); mouse = { x: viewer.canvas.clientWidth / 2, y: viewer.canvas.clientHeight / 2 }; ctxOpen(e.clientX, e.clientY);
+      if (!sel.includes(row.dataset.id)) setSel([row.dataset.id]); mouse = { x: viewer.rect().width / 2, y: viewer.rect().height / 2 }; ctxOpen(e.clientX, e.clientY);
     });
     document.addEventListener('pointermove', e => { if (op && !op.drag && e.target !== cv) { const p = rel(e); mouse = p; op.shift = e.shiftKey; updateOp(p); } });
     viewer.setAfterDraw(drawOverlay);
@@ -1418,7 +1430,7 @@ const Workspace = (() => {
   /* ---------- the selected parts, outlined in the code box ---------- */
   let focusEl = null;
   function codeFocus(reveal) {
-    const ta = $('codeText'); if (!ta) return;
+    const ta = $('codeText'); if (!ta || !codeShown()) return;
     if (!focusEl) { focusEl = document.createElement('div'); focusEl.id = 'codeFocus'; focusEl.setAttribute('aria-hidden', 'true'); ta.parentNode.appendChild(focusEl); ta.addEventListener('scroll', () => codeFocus(false)); }
     focusEl.textContent = '';
     if (!sel.length) return;
@@ -1631,8 +1643,12 @@ const Workspace = (() => {
     $('refBtn').onclick = e => { e.stopPropagation(); toggleRefs(); };
     $('addRefBtn').onclick = () => { toggleRefs(true); $('refFile').click(); };
     $('checkBtn').onclick = e => { e.stopPropagation(); toggleCheck(); };
-    $('props').addEventListener('change', e => { if (e.target.dataset && e.target.dataset.ram !== undefined) { const on = e.target.value === '1'; mutate(s => { if (on) s.ram = true; else delete s.ram; }, sel.slice()); } });
+    $('props').addEventListener('click', e => {
+      const b = e.target.closest('[data-dash]'); if (!b) return; const on = b.dataset.dash === '1'; if (on === E.hasDash(ship)) return;
+      mutate(s => { if (on) { s.specs = s.specs || {}; s.specs.ship = s.specs.ship || {}; s.specs.ship.dash = E.DASH_DEFAULT(); } else if (s.specs && s.specs.ship) delete s.specs.ship.dash; }, sel.slice());
+    });
     initOpts(); refRestore(); scheduleCheck();
+    document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); }); window.addEventListener('pagehide', () => { flush(); });
     $('editBtn').onclick = () => (edit ? editOff() : editOn());
     $('multiBtn').onclick = () => { multiOn = !multiOn; $('multiBtn').setAttribute('aria-pressed', String(multiOn)); };
     $('secBtn').onclick = () => { secOn = !secOn; $('secBtn').setAttribute('aria-pressed', String(secOn)); viewer.toast(secOn ? 'Tap a part to pick one section of it' : 'Whole parts again'); };
