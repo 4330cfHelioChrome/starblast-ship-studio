@@ -682,3 +682,13 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .props .cols { grid-template-columns: 74px 74px 44px; gap: 6px; }
   .props h3 { flex-wrap: wrap; }
 }
+.tex .sw, .tcell .sw { display: block; background-repeat: repeat-x; background-color: #000; }
+.tex .sw { width: 64px; height: 16px; }
+.tcell .sw { width: 70px; height: 18px; }
+
+/* compact top: title, tools and links share one row */
+.mast { align-items: center; padding-bottom: 6px; gap: 8px 14px; flex-wrap: wrap; }
+.mast .studiobar { padding: 0; flex: 1 1 auto; justify-content: flex-start; }
+.mast .studiobar .grow { flex: 1 1 8px; }
+.mast h1 { font-size: 17px; letter-spacing: .1em; }
+.mast h1 .logo { width: 22px; height: 22px; }
