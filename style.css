@@ -768,3 +768,8 @@ select option { background: #12151a; color: var(--text); }
 .refpanel button:hover { border-color: var(--dim); } .refpanel button[aria-pressed=false] { color: var(--dim); }
 .refpanel .rt button { padding: 3px 8px; } .refpanel .dbtn { padding: 6px 14px; }
 .texpick .shiftopt { display: flex; align-items: center; gap: 10px; } .texpick .shiftopt input[type=range] { flex: 1 1 auto; }
+
+/* room above the tab buttons; no white focus frame round the 3D view */
+.studio { padding-top: 8px; }
+#modelCv:focus, #modelCv:focus-visible { outline: none; }
+@media (max-width: 999px) { .studio { padding-top: 0; } }
