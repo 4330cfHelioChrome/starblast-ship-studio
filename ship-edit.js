@@ -389,6 +389,46 @@ function joinBodies(ship, ids) {
   for (const b of info.slice(1)) remove(ship, b.id);
   return { id: first.id, msg: `Joined ${info.length} bodies into ${split(first.id)[1]}${warn ? '. Where the ends are not closed (width 0) a connecting band appears.' : '.'}` };
 }
+// Bevel: the section i (not an end one) is replaced by two, one `t` of the way towards the section before it and one towards the section after it
+// (t = 0.5 would meet in the middle), which cuts the corner of the profile like Blender's bevel. Bodies only.
+function bevelSection(ship, id, i, t) {
+  const p = partOf(ship, id), [g] = split(id); if (!p || g !== 'bodies') return false;
+  const L = sectionLists(p, g); if (i < 1 || i >= L.n - 1) return false; t = Math.max(0.02, Math.min(0.5, Number(t) || 0.3));
+  for (const k of L.per) { const a = getIn(p, k); if (!Array.isArray(a) || a.length <= i + 1) continue; setIn(p, k, a.slice(0, i).concat(r2(a[i] + (a[i - 1] - a[i]) * t), r2(a[i] + (a[i + 1] - a[i]) * t), a.slice(i + 1))); }
+  for (const k of L.seg) { const a = getIn(p, k); if (Array.isArray(a) && a.length > i) setIn(p, k, a.slice(0, i).concat(a[i], a.slice(i))); }
+  return true;
+}
+
+// Things that are likely to go wrong in the game. [{ id (a part, or ''), level: 'error' | 'warn', msg }]
+function validate(ship) {
+  const out = [], add = (id, level, msg) => out.push({ id: id || '', level, msg });
+  if (!ship || typeof ship !== 'object') return [{ id: '', level: 'error', msg: 'There is no ship.' }];
+  const P = parts(ship); if (!P.length) add('', 'error', 'The ship has no parts.');
+  if (P.length > 150) add('', 'warn', `The ship has ${P.length} parts: very many parts make it heavy to draw.`);
+  const hasGun = P.some(q => { const p = partOf(ship, q.id); return p && p.laser; }) || (Array.isArray(ship.lasers) && ship.lasers.length > 0);
+  if (!hasGun) add('', 'warn', 'No part has a cannon (laser): the ship cannot shoot.');
+  if (!(Number(ship.size) > 0)) add('', 'warn', 'The ship has no size.');
+  if (!(Number(ship.mass) > 0) && !(ship.specs && ship.specs.ship && ship.specs.ship.mass)) add('', 'warn', 'The ship has no mass.');
+  for (const q of P) {
+    const p = partOf(ship, q.id), [g, k] = split(q.id), name = k;
+    if (g === 'bodies') {
+      const py = listOf(p.position && p.position.y), W = listOf(p.width), H = listOf(p.height), px = listOf(p.position && p.position.x);
+      if (Math.min(py.length, W.length, H.length) < 2) add(q.id, 'error', `${name}: a body needs at least two sections (Pos Y, Width and Height lists).`);
+      else if (new Set([py.length, W.length, H.length]).size > 1) add(q.id, 'warn', `${name}: Pos Y, Width and Height have different lengths (${py.length}, ${W.length}, ${H.length}): the shortest one counts.`);
+      if (px.length && px.length < Math.min(py.length, W.length, H.length)) add(q.id, 'warn', `${name}: Pos X is shorter than the other lists.`);
+      const ss = p.section_segments; if ((typeof ss === 'number' && ss < 3) || (Array.isArray(ss) && ss.length < 3)) add(q.id, 'error', `${name}: Sides must be at least 3.`);
+      if ([...W, ...H].some(v => Number(v) < 0)) add(q.id, 'warn', `${name}: a negative width or height turns the surface inside out.`);
+      if (W.length && W.every(v => !Number(v)) ) add(q.id, 'warn', `${name}: every width is 0: nothing can be seen.`);
+    } else if (g === 'wings') {
+      if (listOf(p.width).length < 2 || listOf(p.length).length < 1) add(q.id, 'error', `${name}: a wing needs two widths and one length.`);
+    } else if (g === 'tori') {
+      if (!(Number(p.radius) > 0)) add(q.id, 'warn', `${name}: the radius is 0 or less.`);
+    }
+    for (const t of listOf(p.texture)) if (!(Number(t) >= 0 && Number(t) < 64)) { add(q.id, 'warn', `${name}: texture ${t} does not exist (0 to 63).`); break; }
+    const par = p.parent; if (typeof par === 'string' && par && !partOf(ship, par)) add(q.id, 'warn', `${name}: its parent ${par} does not exist.`);
+  }
+  return out;
+}
 function rename(ship, id, name) {
   const [g, k] = split(id); name = String(name).trim().replace(/[^\w$]/g, '_');
   if (!name || name === k || !ship[g] || ship[g][k] === undefined || ship[g][name] !== undefined) return null;
@@ -508,12 +548,22 @@ function modCode(ship) {
 }
 
 // Wavefront OBJ. Axes: X = sideways, Y = up, Z = along the ship (the nose points to -Z). Parts become groups; units are model units.
-function toOBJ(model, ship) {
+// The texture coordinates of a face as the game's texture sheet (8 x 8 tiles) sees them, so the sheet exported as a picture fits the model: u across the sheet
+// (the tile column, its decimal slide and the position in the tile; it may pass 1: the sheet repeats), v down the sheet (flipped for OBJ / FBX).
+// Without `tile` (a function: texture number -> { col, row, frac }) the raw per-part coordinates are given.
+function faceUV(f, tile) {
+  const raw = f.uv || [[0, 0], [0, 0], [0, 0]];
+  if (!tile) return raw.map(q => [q[0], 1 - q[1]]);
+  const t = tile(f.tex), base = Math.floor(Math.min(raw[0][0], raw[1][0], raw[2][0]) + 1e-6);
+  return raw.map(q => [(t.col + t.frac + (q[0] - base)) / 8, 1 - (t.row + Math.min(1, Math.max(0, q[1]))) / 8]);
+}
+function toOBJ(model, ship, opts) {
+  opts = opts || {};
   const nm = String(ship && ship.name || 'ship');
-  const lines = [`# ${nm.replace(/[\r\n]/g, ' ')}, exported from Starblast Ship Studio (model units: 1 = 100 data units)`, 'o ' + nm.replace(/\s+/g, '_')];
+  const lines = [`# ${nm.replace(/[\r\n]/g, ' ')}, exported from Starblast Ship Studio (model units: 1 = 100 data units)`]; if (opts.mtl) lines.push('mtllib ' + opts.mtl); lines.push('o ' + nm.replace(/\s+/g, '_')); if (opts.mtl) lines.push('usemtl ship_texture');
   for (const v of model.vertices) lines.push(`v ${+v[1].toFixed(5)} ${+v[2].toFixed(5)} ${+v[0].toFixed(5)}`);
   let nt = 0; const uvs = [];
-  for (const f of model.faces) for (const q of f.uv || [[0, 0], [0, 0], [0, 0]]) { uvs.push(q); lines.push(`vt ${+q[0].toFixed(5)} ${+(1 - q[1]).toFixed(5)}`); nt++; }
+  for (const f of model.faces) for (const q of faceUV(f, opts.tile)) { uvs.push(q); lines.push(`vt ${+q[0].toFixed(5)} ${+q[1].toFixed(5)}`); nt++; }
   let t = 0, g = null;
   for (const f of model.faces) {
     if (f.key !== g) { g = f.key; lines.push('g ' + String(g || 'part').replace(/\./g, '_')); }
@@ -524,7 +574,8 @@ function toOBJ(model, ship) {
 }
 
 // Binary FBX 7.4 (the format Blender, Unity, Maya and others read): one mesh with its triangles and UVs. Returns a Uint8Array.
-function toFBX(model, ship) {
+function toFBX(model, ship, opts) {
+  opts = opts || {};
   const enc = new TextEncoder();
   const cat = list => { const n = list.reduce((a, b) => a + b.length, 0), out = new Uint8Array(n); let o = 0; for (const b of list) { out.set(b, o); o += b.length; } return out; };
   const buf = n => { const u = new Uint8Array(n); return [u, new DataView(u.buffer)]; };
@@ -554,7 +605,7 @@ function toFBX(model, ship) {
   for (const v of model.vertices) verts.push(v[1], v[2], v[0]);                               // X sideways, Y up, Z along the ship
   for (const f of model.faces) {
     idx.push(f.i[0], f.i[1], -f.i[2] - 1);                                                    // the last index of a polygon is stored as -(i + 1)
-    for (let k = 0; k < 3; k++) { const q = (f.uv || [[0, 0], [0, 0], [0, 0]])[k]; uv.push(q[0], 1 - q[1]); uvi.push(t++); }
+    const fq = faceUV(f, opts.tile); for (let k = 0; k < 3; k++) { const q = fq[k]; uv.push(q[0], q[1]); uvi.push(t++); }
   }
   const nm = String(ship && ship.name || 'Ship'), gid = 100001, mid = 100002, P = (...a) => ['P', a.map(x => (typeof x === 'number' ? ['I', x] : ['S', x]))];
   const top = [
@@ -581,5 +632,5 @@ function toFBX(model, ship) {
   return cat(out);
 }
 
-return { joinBodies, addPrimitive, removeSection, dupSection, movePoint, evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
+return { bevelSection, validate, faceUV, joinBodies, addPrimitive, removeSection, dupSection, movePoint, evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
 });
