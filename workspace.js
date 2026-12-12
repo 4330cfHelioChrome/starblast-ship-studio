@@ -1537,6 +1537,7 @@ const Workspace = (() => {
   let focusEl = null;
   function codeFocus(reveal) {
     const ta = $('codeText'); if (!ta || !codeShown()) return;
+    if (window.codeFold && codeFold.active()) { if (focusEl) focusEl.textContent = ''; return; }                      // (while blocks are folded the lines are not where the code puts them)
     if (!focusEl) { focusEl = document.createElement('div'); focusEl.id = 'codeFocus'; focusEl.setAttribute('aria-hidden', 'true'); ta.parentNode.appendChild(focusEl); ta.addEventListener('scroll', () => codeFocus(false)); }
     focusEl.textContent = '';
     if (!sel.length) return;
