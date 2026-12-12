@@ -414,8 +414,8 @@ body.has-fab { padding-bottom: 96px; }
 .wstree:focus-visible { border-color: var(--dim); }
 .wsrow { display: flex; align-items: center; gap: 6px; padding: 2px 8px 2px calc(8px + var(--lvl, 0) * 16px); cursor: pointer; user-select: none; white-space: nowrap; min-height: 24px; }
 .wsrow:hover { background: var(--panel); }
-.wsrow.sel { background: #2a2418; box-shadow: inset 2px 0 0 #e8a33d; }
-.wsrow.act { background: #3a2f18; }
+.wsrow.sel { background: #1a2536; box-shadow: inset 2px 0 0 #e8eaee; }
+.wsrow.act { background: #243349; }
 .wsrow.hid .nm { opacity: .4; text-decoration: line-through; }
 .wsrow .ico { width: 14px; text-align: center; color: var(--dim); flex: none; }
 .wsrow .nm { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; }
@@ -471,7 +471,7 @@ body.has-fab { padding-bottom: 96px; }
 .shiplist { list-style: none; margin: 0 16px; padding: 0; border: 1px solid var(--line2); background: var(--bg); max-height: min(52vh, 420px); overflow: auto; }
 .shiplist li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 12px; cursor: pointer; font-size: 14px; }
 .shiplist li:hover { background: var(--panel); }
-.shiplist li[aria-selected] { background: #2a2418; box-shadow: inset 2px 0 0 #e8a33d; }
+.shiplist li[aria-selected] { background: #1a2536; box-shadow: inset 2px 0 0 #e8eaee; }
 .shiplist li.empty { cursor: default; }
 .shiplist .sn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -520,7 +520,7 @@ body.has-fab { padding-bottom: 96px; }
 .tcell canvas { width: 70px; height: 18px; display: block; }
 .tcell b { position: absolute; left: 2px; top: 1px; font-size: 10px; line-height: 1; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
 .tcell:hover, .tcell:focus-visible { border-color: #fff; outline: none; }
-.tcell.on { border-color: #e8a33d; box-shadow: 0 0 0 1px #e8a33d; }
+.tcell.on { border-color: #e8eaee; box-shadow: 0 0 0 1px #e8eaee; }
 @media (max-width: 760px) { .texgrid { grid-template-columns: repeat(4, 72px); } }
 .props h3 .linkbtn { margin-left: auto; background: none; border: 1px solid var(--line2); color: var(--text); font: inherit; font-size: 11px; text-transform: none; letter-spacing: 0; padding: 1px 8px; cursor: pointer; }
 .props h3 .linkbtn:hover { border-color: var(--text); }
@@ -556,17 +556,25 @@ body.has-fab { padding-bottom: 96px; }
 #modelCv.tool-alt { cursor: crosshair; }
 
 /* Fire button, and whole part vs section in Properties */
-.tools .fire { background: #3a1d1b; border-color: #8a3b36; color: #ffb4ab; }
-.tools .fire:hover:not(:disabled) { color: #fff; border-color: #d9534f; }
-.tools .fire[aria-pressed=true] { background: #d9534f; border-color: #d9534f; color: #fff; }
+.tools .fire { color: var(--text); }
+.tools .fire:hover:not(:disabled) { border-color: var(--text); }
+.tools .fire[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
 .tools .fire:disabled { opacity: .4; }
 .modebar { display: flex; gap: 0; padding: 8px 12px 0; }
 .modebar button { flex: 1; background: var(--panel); border: 1px solid var(--line2); color: var(--dim); font: inherit; font-size: 12px; padding: 6px 10px; cursor: pointer; margin-left: -1px; letter-spacing: .04em; }
 .modebar button:hover { color: var(--text); }
-.modebar button[aria-selected=true] { background: #2a2418; border-color: #e8a33d; color: #ffd28a; position: relative; }
-.modebar button.sec[aria-selected=true] { background: #0f2a30; border-color: #4de3ff; color: #9bf0ff; }
-.secbox { margin: 8px 12px; border: 1px solid #4de3ff; background: #0c1d22; }
-.secbox h3 { background: #12323a; color: #9bf0ff; border-top: 0; }
+.modebar button[aria-selected=true] { background: var(--accent); border-color: var(--accent); color: var(--bg); position: relative; }
+
+.secbox { margin: 8px 12px; border: 1px solid var(--line2); background: #131a26; }
+.secbox h3 { background: #1a2536; color: var(--text); border-top: 0; }
 .secbox .note { color: var(--dim); }
 .props .hint { padding-top: 0; }
 .tools { flex-wrap: nowrap; gap: 3px; } .tools button { padding: 5px 8px; } .seg { margin-left: 4px; } .seg em { margin-right: 4px; } .seg button { padding: 5px 8px; }
+.showmenu { padding: 6px 0; min-width: 180px; right: 0; left: auto; }
+.showmenu label { display: flex; gap: 8px; align-items: center; padding: 5px 14px; font-size: 13px; cursor: pointer; color: var(--text); }
+.showmenu label:hover { background: var(--line); }
+.showmenu button { border-top: 1px solid var(--line2); margin-top: 4px; }
+.vbtns .menuwrap { display: inline-flex; }
+.vbtns button[aria-pressed=true] { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+.showmenu { top: auto; bottom: calc(100% + 4px); }
+.showmenu { left: 0; right: auto; }
