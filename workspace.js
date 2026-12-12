@@ -1363,7 +1363,8 @@ const Workspace = (() => {
         const h = sel.length ? gizmoHit(p) : null;
         if (h) { startOp(h.type, h.axis, p); op.ctrl = e.ctrlKey; return true; }
         downAt = { x: e.clientX, y: e.clientY, t: performance.now(), shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey, p };
-        return false;
+        if (e.pointerType === 'touch') return false;                                   // touch: a drag still turns the view
+        boxSel = { x0: p.x, y0: p.y, x1: p.x, y1: p.y, add: e.shiftKey || e.ctrlKey }; return true;       // mouse: a left drag is a box select; a click without a drag still picks
       },
       move(e) { if (boxSel) { const q = rel(e); boxSel.x1 = q.x; boxSel.y1 = q.y; viewer.redraw(); return; }
         const p = opPt(e); if (!(lock && op)) mouse = p; if (op) { op.ctrl = e.ctrlKey; op.shift = e.shiftKey; updateOp(p); } },
@@ -1396,8 +1397,10 @@ const Workspace = (() => {
     });
     cv.addEventListener('dblclick', () => { zoomReset(); });
     cv.addEventListener('pointerdown', e => { if (e.button === 2) rdown = { x: e.clientX, y: e.clientY }; }, true);
-    cv.addEventListener('contextmenu', e => {
-      e.preventDefault(); if (op || cut || boxSel || (rdown && Math.hypot(e.clientX - rdown.x, e.clientY - rdown.y) > 5)) return;        // a right drag pans the view: no menu
+    cv.addEventListener('contextmenu', e => e.preventDefault());                   // (some systems send this on press, others on release: the menu opens on release, below)
+    cv.addEventListener('pointerup', e => {
+      if (e.button !== 2 || !rdown || e.pointerType === 'touch') return; const d = rdown; rdown = null;
+      if (op || cut || boxSel || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 5) return;        // a right drag turns (Shift: moves) the view: no menu
       mouse = rel(e);
       if (!edit) { const id = pick(mouse.x, mouse.y); if (id && !sel.includes(id)) setSel(E.expand(ship, [id]).filter(i => i !== id).concat(id)); }
       if (sel.length) ctxOpen(e.clientX, e.clientY);
