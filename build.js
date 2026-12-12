@@ -16,7 +16,7 @@ function main() {
   fs.mkdirSync('dist', { recursive: true });
   const version = Date.now().toString(36);
   let html = fs.readFileSync('index.html', 'utf8');
-  for (const f of ['style.css', 'model.js', 'parse.js', 'textures.js', 'editor.js']) {
+  for (const f of ['style.css', 'model.js', 'parse.js', 'textures.js', 'editor.js', 'ship-edit.js', 'workspace.js']) {
     const link = new RegExp(`(href|src)="${f.replace('.', '\\.')}"`);
     if (!link.test(html)) throw new Error(`index.html does not link ${f}`);
     html = html.replace(link, `$1="${f}?v=${version}"`);
