@@ -48,11 +48,11 @@
       <h2 class="shiptitle" id="codeTitle">Ship</h2>
       <div class="tools" id="tools" role="toolbar" aria-label="Tools">
         <button type="button" data-tool="select" aria-pressed="true" title="Select (Q)">Select</button><button type="button" data-tool="move" aria-pressed="false" title="Move (W). Or press G">Move</button><button type="button" data-tool="rotate" aria-pressed="false" title="Rotate (E). Or press R">Rotate</button><button type="button" data-tool="scale" aria-pressed="false" title="Scale (T). Or press S">Scale</button>
-        <span class="seg" id="upgSeg" role="group" aria-label="Upgrade level of the cannons in the preview"><em>Upgrade</em><button type="button" data-u="none" aria-pressed="false" title="Shots as with no upgrades">None</button><button type="button" data-u="full" aria-pressed="false" title="Shots with full upgrades">Full</button><button type="button" data-u="range" aria-pressed="true" title="Anything between none and full">Range</button></span><span class="grow"></span><button type="button" id="undoBtn" title="Undo (Ctrl+Z)">Undo</button><button type="button" id="redoBtn" title="Redo (Ctrl+Shift+Z)">Redo</button>
+        <span class="seg" id="upgSeg" role="group" aria-label="Upgrade level of the cannons in the preview"><em>Upgrade</em><button type="button" data-u="none" aria-pressed="false" title="Shots as with no upgrades">None</button><button type="button" data-u="full" aria-pressed="false" title="Shots with full upgrades">Full</button><button type="button" data-u="range" aria-pressed="true" title="Anything between none and full">Range</button></span><span class="grow"></span><button type="button" id="fireBtn" class="fire" aria-pressed="false" title="Fire the cannons (F)">Fire</button><button type="button" id="undoBtn" title="Undo (Ctrl+Z)">Undo</button><button type="button" id="redoBtn" title="Redo (Ctrl+Shift+Z)">Redo</button>
       </div>
       <div class="cvwrap"><canvas id="modelCv" aria-label="3D preview of the ship; click a part to select it, drag to rotate, scroll or pinch to zoom" tabindex="0"></canvas><canvas id="selCv" aria-hidden="true"></canvas><div id="opLine" class="opline" role="status" hidden></div><p id="modelEmpty" class="cvempty" hidden>No 3D data in this code</p></div>
       <div class="vbar"><span class="dim">Drag: rotate · Shift+drag / right drag: move camera · wheel: zoom · Ctrl+wheel: zoom speed</span>
-        <span class="vbtns"><button type="button" id="invRot" aria-pressed="false" title="Turn the other way when dragging">Invert drag</button><button type="button" data-view="top">Top</button><button type="button" data-view="side">Side</button><button type="button" data-view="front">Front</button><button type="button" data-view="iso">3D</button><button type="button" id="fireBtn" aria-pressed="false" hidden>Fire</button></span></div>
+        <span class="vbtns"><button type="button" id="invRot" aria-pressed="false" title="Swap the direction of up / down dragging (left / right stays)">Invert up/down</button><button type="button" data-view="top">Top</button><button type="button" data-view="side">Side</button><button type="button" data-view="front">Front</button><button type="button" data-view="iso">3D</button></span></div>
       <p class="dim gunnote" id="gunInfo" hidden></p>
       <div class="huebox" role="group" aria-labelledby="hueLbl">
         <span class="huelbl" id="hueLbl">Ship color</span>
@@ -552,7 +552,7 @@ const viewer = (() => {
     if (ptrs.size >= 2) { const g = gap(), m2 = mid2(); zoom = Math.max(.2, Math.min(30, zoom * g / pinch)); pinch = g; pan = [pan[0] + m2.x - before.x, pan[1] + m2.y - before.y]; redraw(); return; }
     if (!drag) return;
     if (panning) { pan = [pan[0] + e.clientX - drag.x, pan[1] + e.clientY - drag.y]; drag = { x: e.clientX, y: e.clientY }; redraw(); return; }
-    yaw += (e.clientX - drag.x) * 0.01 * flip; pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, pitch + (e.clientY - drag.y) * 0.01 * flip));
+    yaw += (e.clientX - drag.x) * 0.01; pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, pitch + (e.clientY - drag.y) * 0.01 * flip));
     drag = { x: e.clientX, y: e.clientY }; redraw();
   });
   const end = e => {
@@ -572,7 +572,7 @@ const viewer = (() => {
     if (save) { try { localStorage.setItem('ship-studio:invert', on ? '1' : '0'); } catch (e) {} }
   };
   try { setFlip(localStorage.getItem('ship-studio:invert') === '1', false); } catch (e) {}
-  const invBtn = $('invRot'); if (invBtn) invBtn.onclick = () => { setFlip(flip === 1); toast(flip === -1 ? 'Rotation inverted: drag moves the camera, not the ship' : 'Rotation: drag turns the ship'); };
+  const invBtn = $('invRot'); if (invBtn) invBtn.onclick = () => { setFlip(flip === 1); toast(flip === -1 ? 'Up / down drag inverted' : 'Up / down drag normal'); };
   let toastT = 0;
   const toast = t => { const el = $('opLine'); if (!el || !el.hidden && el.dataset.op) return; el.hidden = false; el.textContent = t; clearTimeout(toastT); toastT = setTimeout(() => { if (!el.dataset.op) el.hidden = true; }, 1300); };
   const zoomAt = (f, x, y) => {                                                         // keep the point under (x, y) where it is
@@ -635,7 +635,7 @@ document.querySelectorAll('.vbtns button[data-view]').forEach(b => b.onclick = (
 // the Fire button: only for ships whose cannons are known; the cannon figures are shown beside it
 function setGuns(m, keep = false) {
   const g = (m && m.guns) || [], b = $('fireBtn'), info = $('gunInfo'), on = keep && g.length > 0 && viewer.isFiring();   // keep: Fire stays on if it was on and the ship still has guns
-  b.hidden = !g.length; b.setAttribute('aria-pressed', String(on)); viewer.fire(on);
+  b.hidden = false; b.disabled = !g.length; b.title = g.length ? 'Fire the cannons (F)' : 'This ship has no cannon: add a cannon to a body (Properties, Cannon) to fire'; b.setAttribute('aria-pressed', String(on)); viewer.fire(on);
   info.hidden = !g.length; if (!g.length) return;
   const r = (a, f = x => x) => { const lo = Math.min(...a), hi = Math.max(...a); return lo === hi ? String(f(lo)) : f(lo) + '–' + f(hi); };
   info.textContent = `${g.length} cannon${g.length > 1 ? 's' : ''} · damage ${r(g.flatMap(x => x.damage))} · ${r(g.map(x => x.rate))} shots/s · speed ${r(g.flatMap(x => x.speed))}` +
