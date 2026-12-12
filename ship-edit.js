@@ -196,6 +196,24 @@ function cutSegment(ship, id, seg, n) {
   return false;
 }
 
+// ---------- one section: delete it, or copy it (the copy sits on the same spot: move it afterwards) ----------
+function sectionLists(p, g) {
+  return g === 'bodies' ? { per: ['position.x', 'position.y', 'position.z', 'width', 'height'], seg: ['texture'], n: listOf(p.position && p.position.y).length }
+    : g === 'wings' ? { per: ['width', 'position'], seg: ['length', 'angle', 'texture'], n: listOf(p.width).length } : null;
+}
+function removeSection(ship, id, i) {
+  const p = partOf(ship, id), [g] = split(id), L = p && sectionLists(p, g); if (!L || L.n < 3 || i < 0 || i >= L.n) return false;
+  for (const k of L.per) { const a = getIn(p, k); if (Array.isArray(a) && a.length > i) setIn(p, k, a.filter((_, j) => j !== i)); }
+  for (const k of L.seg) { const a = getIn(p, k); if (Array.isArray(a) && a.length > 1) { const j = Math.min(i, a.length - 1); setIn(p, k, a.filter((_, q) => q !== j)); } }
+  return true;
+}
+function dupSection(ship, id, i) {
+  const p = partOf(ship, id), [g] = split(id), L = p && sectionLists(p, g); if (!L || i < 0 || i >= L.n) return false;
+  for (const k of L.per) { const a = getIn(p, k); if (Array.isArray(a) && a.length > i) setIn(p, k, a.slice(0, i + 1).concat(a[i], a.slice(i + 1))); }
+  for (const k of L.seg) { const a = getIn(p, k); if (Array.isArray(a) && a.length > i) setIn(p, k, a.slice(0, i + 1).concat(a[i], a.slice(i + 1))); }
+  return true;
+}
+
 // ---------- adding, copying, removing ----------
 const DEFAULTS = {
   body: () => ({ section_segments: 12, offset: { x: 0, y: 0, z: 0 }, position: { x: [0, 0, 0, 0], y: [-50, -30, 30, 50], z: [0, 0, 0, 0] }, width: [0, 20, 20, 0], height: [0, 15, 15, 0], texture: [4] }),
@@ -516,5 +534,5 @@ function toFBX(model, ship) {
   return cat(out);
 }
 
-return { movePoint, evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
+return { removeSection, dupSection, movePoint, evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
 });
