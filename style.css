@@ -791,3 +791,9 @@ select option { background: #12151a; color: var(--text); }
 .props input[type=range] { width: 100%; }
 .wsrow.ref .ico { color: var(--dim); } .wsrow.ref .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .optmenu { min-width: 330px; } .optmenu label.chk { flex-wrap: wrap; row-gap: 2px; } .optmenu label.chk .dim { flex-basis: 100%; margin-left: 26px; font-size: 11px; line-height: 1.35; } .optmenu label.chk kbd { margin-left: auto; }
+
+/* the fold arrows in the margin of the code box */
+#codeText, #codeColor, #codeMirror { padding-left: 26px !important; }
+#codeGutter { position: absolute; left: 1px; top: 0; bottom: 0; width: 22px; overflow: hidden; z-index: 3; pointer-events: none; }
+#codeGutter button { position: absolute; left: 3px; width: 17px; padding: 0; border: 0; background: none; color: var(--dim); font-size: 11px; line-height: 1; cursor: pointer; pointer-events: auto; opacity: .55; }
+#codeGutter button:hover { color: var(--text); opacity: 1; }
