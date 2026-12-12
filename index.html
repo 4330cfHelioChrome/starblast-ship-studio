@@ -6,7 +6,8 @@
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1><span class="mastr"><a class="sitelink" href="https://4330cfheliochrome.github.io/starblast-ship-index/" title="Browse and compare every ship: the Starblast Ship Index">Ship Index <span aria-hidden="true">↗</span></a><a class="sitelink" href="https://4330cfheliochrome.github.io/starblast-sector-index/" title="Which sectors are open right now: the Starblast Sector Index">Sector Index <span aria-hidden="true">↗</span></a></span></header>
   <div class="studiobar">
-    <button type="button" class="dbtn" id="openBtn" title="Open ship editor code or a modding script">Open code</button>
+    <button type="button" class="dbtn" id="findShipBtn" title="Search the ships already in the game and load their code (Ctrl+K)">Find ship</button>
+    <button type="button" class="dbtn ghost" id="openBtn" title="Open ship editor code or a modding script">Open code</button>
     <button type="button" class="dbtn ghost" id="newBtn" title="Start again from the example ship">New ship</button>
     <span class="menuwrap"><button type="button" class="dbtn ghost" id="exportBtn" aria-haspopup="menu" aria-expanded="false" title="Save the ship as modding code, a picture or a 3D file">Export ▾</button>
       <div id="exportMenu" class="menu" role="menu" hidden>
@@ -96,6 +97,13 @@
     <a class="gh" href="https://github.com/4330cfHelioChrome/starblast-ship-studio" target="_blank" rel="noopener" aria-label="GitHub repository" title="GitHub repository"><svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
   </footer>
 </div>
+<dialog id="findDlg" class="codedlg finddlg" aria-labelledby="findTitle">
+  <div class="dhead"><h2 id="findTitle">Find a ship</h2><button type="button" class="dclose" id="findShipClose" aria-label="Close">×</button></div>
+  <p class="dnote">Search every ship in the Ship Index (vanilla and mods). Its code is read live from the original source (the Starblast modding repository or the mod's own script) and opened here; the models belong to their authors.</p>
+  <input id="shipQ" type="search" class="shipq" placeholder="Ship or mod name, e.g. Fly, Odyssey, MCST" autocomplete="off" spellcheck="false" aria-label="Search ships" role="combobox" aria-controls="shipList" aria-expanded="true">
+  <ul id="shipList" class="shiplist" role="listbox" aria-label="Ships"></ul>
+  <div class="dfoot"><span id="shipStatus" class="dim" role="status"></span></div>
+</dialog>
 <dialog id="pasteDlg" class="codedlg pastedlg" aria-labelledby="pasteTitle">
   <div class="dhead"><h2 id="pasteTitle">Open code</h2><button type="button" class="dclose" id="pasteClose" aria-label="Close">×</button></div>
   <p class="dnote">Paste ship editor code or a modding script (a mod with ship codes). The page works out which it is. The code is only read in your browser: nothing is uploaded.</p>
@@ -799,7 +807,7 @@ $('codeDownload').onclick = () => {
   const name = ($('codeTitle').textContent || 'ship').replace(/[^\w.-]+/g, '_') || 'ship', a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([$('codeText').value], { type: 'text/plain' })); a.download = name + '.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
-$('newBtn').onclick = () => { if ($('codeText').value.trim() === STARTER.trim() || confirm('Replace the code with the example ship? Your current code will be lost.')) setCode(STARTER, false); };
+$('newBtn').onclick = async () => { if (!confirmReplace('Start again from the Fly? Your current code will be lost.')) return; const c = await startCode(); setCode(c, false); clean = c; };
 
 /* Open code: ship editor code, a ship object or a modding script (several ships: pick one) */
 let pasted = [], pasteKind = '';
@@ -830,13 +838,99 @@ $('pasteGo').onclick = async () => {
 $('aboutBtn').onclick = () => { const b = $('aboutBtn'), box = $('aboutBox'); box.hidden = !box.hidden; b.setAttribute('aria-expanded', String(!box.hidden)); b.classList.toggle('on', !box.hidden); };
 
 // start with the code from last time, or the example ship
-let first = STARTER;
+let first = null;
 try { const t = localStorage.getItem(STORE); if (t && t.trim()) first = t; } catch (e) {}
+/* ships that are already in the game: the list comes from the Ship Index, the code is read live from the original source */
+const INDEX_URL = 'https://4330cfheliochrome.github.io/starblast-ship-index/ships.json';
+const PMGL_URL = 'https://raw.githubusercontent.com/pmgl/starblast-modding/master/mods/', ARCHIVE_URL = 'https://bhpsngum.github.io/starblast/mods/modsinfo.json';
+const PMGL_FILE = { vanilla: 'vanilla.js', mcst: 'mcst.js', nautic: 'nauticseries.js', useries: 'useries.js', alien: 'alienintrusion.js', kest: 'kest.js',
+  ctf: 'capture_the_flag.js', dtm: 'destroy_the_mothership.js', sdc: 'dueling_championship.js', src: 'racing_championship.js', racing: 'racing.js',
+  escalation: 'escalation.js', rumble: 'rumble.js', megarumble: 'mega_rumble.js', strawberry: 'strawberry.js', prototypes: 'prototypes.js' };
+const squash = n => String(n).toLowerCase().replace(/[^a-z0-9]/g, '');
+let clean = '';                                                           // the code as last loaded or started: only code that differs is worth a warning
+const confirmReplace = msg => $('codeText').value === clean || $('codeText').value.trim() === '' || confirm(msg);
+const scriptCache = {};
+async function scriptMap(url) {                                           // a script's ships by name
+  if (!scriptCache[url]) {
+    const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status);
+    const m = new Map(); for (const o of ShipParse.scriptShips(await r.text())) if (!m.has(squash(o.name))) m.set(squash(o.name), o);
+    if (!m.size) throw new Error('no ships found in the script');
+    scriptCache[url] = m;
+  }
+  return scriptCache[url];
+}
+async function toEditorCode(found) {
+  await Promise.all([loadScript('vendor/json5.min.js'), loadScript('vendor/js2coffee.js')]);
+  const o = { ...found }; delete o.typespec;
+  return ShipParse.compactCoffee('return ' + js2coffee.build('model=' + JSON5.stringify(o)).code);
+}
+let archive = null;
+async function liveShip(set, ship) {                                       // -> { code, source } for a ship of the Ship Index
+  const key = squash(ship.name), key2 = squash(ship.id || ship.name), own = PMGL_FILE[set.id];
+  for (const f of [own, 'vanilla.js'].filter((x, i, a) => x && a.indexOf(x) === i)) {
+    try { const f1 = (await scriptMap(PMGL_URL + f)); const o = f1.get(key) || f1.get(key2); if (o) return { code: await toEditorCode(o), source: 'the Starblast modding repository (pmgl)' }; } catch (e) { delete scriptCache[PMGL_URL + f]; }
+  }
+  let raw = ship.src;
+  if (!raw && set.archive) {
+    if (!archive) { const r = await fetch(ARCHIVE_URL); if (!r.ok) throw new Error('the mods archive answered HTTP ' + r.status); archive = await r.json(); }
+    const mod = archive.find(m => m.name === set.archive), g = /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/(?:blob|tree)\/(.+)$/.exec((mod && mod.link && mod.link.url) || '');
+    if (g) raw = `https://raw.githubusercontent.com/${g[1]}/${g[2]}/${g[3]}`;
+  }
+  if (!raw) throw new Error('no readable code source for this ship');
+  const m = await scriptMap(raw), o = m.get(key) || m.get(key2); if (!o) throw new Error('the ship is not in the mod script any more');
+  return { code: await toEditorCode(o), source: "the mod's own script" };
+}
+// the ship the Studio starts from: the Fly, read live (nothing of it is stored here); the built-in example if it cannot be read
+async function startCode() {
+  try { const t = new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 6000)); return (await Promise.race([liveShip({ id: 'vanilla' }, { name: 'Fly', id: 'Fly' }), t])).code; }
+  catch (e) { return STARTER; }
+}
+let shipList = null;
+async function loadShipList() {
+  if (shipList) return shipList;
+  const r = await fetch(INDEX_URL); if (!r.ok) throw new Error('the Ship Index answered HTTP ' + r.status);
+  const d = await r.json(); shipList = [];
+  for (const st of d.sets) for (const s of st.ships) if (s.code !== false) shipList.push({ name: s.name, id: s.id, tier: s.tier, set: st.id, setName: st.name, archive: st.archive, src: s.src });
+  return shipList;
+}
+let found = [], foundSel = 0;
+function renderFound() {
+  const q = $('shipQ').value.trim().toLowerCase(), words = q.split(/\s+/).filter(Boolean);
+  const hit = (shipList || []).filter(x => words.every(w => (x.name + ' ' + x.setName + ' T' + x.tier).toLowerCase().includes(w)));
+  hit.sort((a, b) => (+(b.set === 'vanilla') - +(a.set === 'vanilla')) || (a.name.toLowerCase().startsWith(q) ? 0 : 1) - (b.name.toLowerCase().startsWith(q) ? 0 : 1) || a.name.localeCompare(b.name));
+  found = hit.slice(0, 120); foundSel = Math.min(foundSel, Math.max(0, found.length - 1));
+  $('shipList').innerHTML = found.map((x, i) => `<li role="option" data-i="${i}" ${i === foundSel ? 'aria-selected="true"' : ''}><span class="sn">${esc(x.name)}</span><span class="dim">${x.tier ? 'T' + x.tier + ' · ' : ''}${esc(x.setName)}</span></li>`).join('') || '<li class="dim empty">No ships match.</li>';
+  $('shipStatus').textContent = shipList ? `${hit.length} ship${hit.length === 1 ? '' : 's'}${hit.length > 120 ? ' (first 120 shown; type more)' : ''}` : '';
+}
+async function openFind() {
+  $('findDlg').showModal(); $('shipQ').focus(); $('shipQ').select();
+  if (!shipList) { $('shipStatus').textContent = 'Loading the ship list…'; try { await loadShipList(); } catch (e) { $('shipStatus').textContent = 'Could not load the list: ' + e.message; return; } }
+  renderFound();
+}
+async function pickFound(i) {
+  const x = found[i]; if (!x) return;
+  if (!confirmReplace(`Replace the code with ${x.name}? Your current code will be lost.`)) return;
+  $('shipStatus').textContent = `Loading ${x.name}…`;
+  try {
+    const r = await liveShip({ id: x.set, archive: x.archive }, x);
+    $('findDlg').close(); clean = r.code; await setCode(r.code, false);
+    $('codeStatus').textContent = `${x.name} (${x.setName}) read live from ${r.source}. The model belongs to its authors. ` + $('codeStatus').textContent;
+  } catch (e) { $('shipStatus').textContent = 'Could not load ' + x.name + ': ' + e.message; }
+}
+$('findShipBtn').onclick = openFind; $('findShipClose').onclick = () => $('findDlg').close();
+$('shipQ').oninput = () => { foundSel = 0; renderFound(); };
+$('shipQ').onkeydown = e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!found.length) return; foundSel = (foundSel + (e.key === 'ArrowDown' ? 1 : found.length - 1)) % found.length; renderFound(); $('shipList').children[foundSel].scrollIntoView({ block: 'nearest' }); }
+  else if (e.key === 'Enter') { e.preventDefault(); pickFound(foundSel); }
+};
+$('shipList').onclick = e => { const li = e.target.closest('li[data-i]'); if (li) pickFound(+li.dataset.i); };
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openFind(); } });
+
 async function shipToCode(ship) {                       // the editor's CoffeeScript for a ship object (comments in the old code are not kept)
   await Promise.all([loadScript('vendor/json5.min.js'), loadScript('vendor/js2coffee.js')]);
   return ShipParse.compactCoffee('return ' + js2coffee.build('model=' + JSON5.stringify(ship)).code);
 }
 Workspace.init({ viewer, getCode: () => $('codeText').value, setCode, toCode: shipToCode, status: t => { $('codeStatus').textContent = t; } });
 pane('model');
-$('codeText').value = first; applyCode(false);
+(async () => { if (!first) first = await startCode(); clean = first; $('codeText').value = first; applyCode(false); })();
 </script></body></html>
