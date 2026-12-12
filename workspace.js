@@ -100,6 +100,10 @@ const Workspace = (() => {
     mutate(s => { let ok = false; list.slice().reverse().forEach(q => { ok = E.dupSection(s, id, q) || ok; }); return ok ? undefined : false; }, [id]);
     viewer.toast('Copied: the new rings are selected, press G');
   }
+  function editExtrude() {                                                    // E: copy the selected rings and carry them along the ship, like extruding the end face
+    if (!edit.secs.length) { viewer.toast('Click a ring first (the end ring is the end face), then press E'); return; }
+    editDup(); if (edit.secs.length && startOp('move', 'y')) viewer.toast('Extrude: move with the mouse, click to confirm, Esc cancels');
+  }
   function growRings(more) {                                                  // Ctrl is not needed: Numpad + / - select the next / previous rings, or fewer
     const n = ringCount(); if (!edit.secs.length) return; const side = edit.secs[0].side, cur = new Set(edit.secs.map(s => s.sec)); let nx;
     if (more) { nx = new Set(cur); for (const q of cur) { if (q > 0) nx.add(q - 1); if (q < n - 1) nx.add(q + 1); } }
@@ -229,6 +233,7 @@ const Workspace = (() => {
       box.querySelector('.act')?.scrollIntoView({ block: 'nearest' });
     });
     $('wsFilter').oninput = e => { filter = e.target.value; renderTree(); };
+    document.querySelectorAll('[data-prim]').forEach(b => b.onclick = () => { const before = new Set(ids()); mutate(s => { E.addPrimitive(s, b.dataset.prim); }, () => ids().filter(i => !before.has(i))); });
     document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const before = new Set(ids()); mutate(s => { E.add(s, b.dataset.add); }, () => ids().filter(i => !before.has(i))); });
     $('wsDup').onclick = duplicate; $('wsDel').onclick = del;
   }
@@ -776,6 +781,7 @@ const Workspace = (() => {
       }
     }
     if (edit) drawEdit(g, m, P);
+    drawWrapCursor(g, w, h);
     const sc = secOf(m);
     if (sc && !edit) {
       const q = sc.v.map(i => P[i]); g.beginPath(); q.forEach((a, i) => (i ? g.lineTo(a.x, a.y) : g.moveTo(a.x, a.y))); if (q.length > 2) g.closePath();
@@ -826,7 +832,24 @@ const Workspace = (() => {
     if (type === 'rotate' && !sel.some(i => kindOf(i) !== 'torus')) { api.status('Rings have no angle to turn.'); return false; }
     const c = selBox(); if (!c) return false;
     op = { sub: subSel && { ...subSel }, secs: edit && !edit.pt && edit.secs.length ? edit.secs.map(s => ({ ...s })) : null, pt: edit && edit.pt ? { ...edit.pt } : null, eid: edit && edit.id, type, axis, m0: from || mouse || { x: viewer.canvas.clientWidth / 2, y: viewer.canvas.clientHeight / 2 }, base: E.clone(ship), ids: E.withDescendants(ship, sel), sel: sel.slice(), c, num: '', value: 0, snap: false, drag: !!from };       // the children of a moved part move with it
-    op.last = op.m0; viewer.canvas.classList.add('tool-grab'); updateOp(op.m0); return true;
+    op.last = op.m0; viewer.canvas.classList.add('tool-grab'); updateOp(op.m0); lockPointer(); return true;
+  }
+  /* ---------- the pointer wraps round the view while G / R / S is on (the browser locks it and keeps count of the movement) ---------- */
+  let lock = false, vp = null;
+  const opPt = e => { if (lock && op && vp) { vp.x += e.movementX; vp.y += e.movementY; return { x: vp.x, y: vp.y }; } return rel(e); };
+  function lockPointer() {
+    vp = { x: op.m0.x, y: op.m0.y };
+    try { const r = viewer.canvas.requestPointerLock && viewer.canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (er) {}
+  }
+  document.addEventListener('pointerlockchange', () => {
+    lock = document.pointerLockElement === viewer.canvas;
+    if (lock && op) vp = { x: (op.last || op.m0).x, y: (op.last || op.m0).y };
+    else if (!lock && op) endOp(false);                                              // Esc leaves the lock: the operation is cancelled
+  });
+  function drawWrapCursor(g, w, h) {
+    if (!lock || !op || !vp) return; const x = ((vp.x % w) + w) % w, y = ((vp.y % h) + h) % h;
+    g.save(); g.strokeStyle = 'rgba(8,10,14,.8)'; g.lineWidth = 4; g.beginPath(); g.moveTo(x - 9, y); g.lineTo(x + 9, y); g.moveTo(x, y - 9); g.lineTo(x, y + 9); g.stroke();
+    g.strokeStyle = '#fff'; g.lineWidth = 1.6; g.stroke(); g.restore();
   }
   const label = () => ({ move: 'Move', rotate: 'Rotate', scale: 'Scale' })[op.type];
   // The mouse can report many times per frame: the operation is worked out once per frame, with the latest position.
@@ -909,7 +932,7 @@ const Workspace = (() => {
     const line = $('opLine'); line.hidden = false; line.dataset.op = '1'; line.textContent = `${label()}  ${txt}${op.type === 'move' && !op.axis && op.num === '' ? '' : ''}   (X / Y / Z: one axis · Shift+X / Y / Z: all but that axis · type a number · Enter / click: apply · Esc: cancel)`;
   }
   function endOp(apply) {
-    if (!op) return; if (opPending) { updateOpNow(opPending); opPending = null; } const o = op; op = null; viewer.canvas.classList.remove('tool-grab'); $('opLine').hidden = true; delete $('opLine').dataset.op;
+    if (!op) return; if (opPending) { updateOpNow(opPending); opPending = null; } const o = op; op = null; if (document.pointerLockElement) document.exitPointerLock(); viewer.canvas.classList.remove('tool-grab'); $('opLine').hidden = true; delete $('opLine').dataset.op;
     if (apply && o.next && JSON.stringify(o.next) !== JSON.stringify(o.base)) { pendingSub = o.sub; commit(o.next, o.sel.concat(o.extra || [])); } else rebuild();
     viewer.redraw();
   }
@@ -932,11 +955,11 @@ const Workspace = (() => {
         downAt = { x: e.clientX, y: e.clientY, t: performance.now(), shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey, p };
         return false;
       },
-      move(e) { const p = rel(e); mouse = p; if (op) { op.ctrl = e.ctrlKey; op.shift = e.shiftKey; updateOp(p); } },
+      move(e) { const p = opPt(e); if (!(lock && op)) mouse = p; if (op) { op.ctrl = e.ctrlKey; op.shift = e.shiftKey; updateOp(p); } },
       up() { if (op && op.drag) endOp(true); },
       hover(e) {
-        mouse = rel(e); altHeld = e.altKey;
-        if (op) { if (!op.drag) { op.ctrl = e.ctrlKey; op.shift = e.shiftKey; updateOp(mouse); } return; }                  // G / R / S: the mouse drives the operation
+        if (!(lock && op)) mouse = rel(e); altHeld = e.altKey;
+        if (op) { if (!op.drag) { op.ctrl = e.ctrlKey; op.shift = e.shiftKey; updateOp(lock ? opPt(e) : mouse); } return; }                  // G / R / S: the mouse drives the operation
         if (hoverRaf) return;
         hoverRaf = requestAnimationFrame(() => { hoverRaf = 0; if (cut) { updateCutHover(); return; } const ch = compassHit(mouse); if (ch !== cHover) { cHover = ch; cv.classList.toggle('tool-handle', !!ch); viewer.redraw(); } if (ch) return; updateGizmoHover(); const h = gHover ? null : pick(mouse.x, mouse.y); if (h !== hover) { hover = h; cv.classList.toggle('tool-pick', !!h); viewer.redraw(); } updateAltHover(); });
       },
@@ -1025,6 +1048,7 @@ const Workspace = (() => {
     if (k === '{' || k === '}') { e.preventDefault(); selectRelated(k === '}'); return; }
     if (e.code === 'NumpadDivide') { e.preventDefault(); localView(); return; }
     if (edit && (e.code === 'NumpadAdd' || e.code === 'NumpadSubtract')) { e.preventDefault(); growRings(e.code === 'NumpadAdd'); return; }
+    if (edit && !e.shiftKey && low === 'e') { e.preventDefault(); editExtrude(); return; }
     if (edit && e.shiftKey && low === 'd') { e.preventDefault(); editDup(); return; }
     if (edit && (low === 'x' || k === 'Delete') && edit.secs.length) { e.preventDefault(); editDel(); return; }
     if (low === 'z' && !e.shiftKey) { e.preventDefault(); setXray(!xrayOn); return; }
