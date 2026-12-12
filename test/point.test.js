@@ -12,3 +12,9 @@ test('movePoint pulls one side of a ring, the opposite side stays', () => {
   assert.ok(Math.abs(Math.min(...after.map(v => v[1])) - lo) < 0.02, 'the other side did not move');
   assert.deepEqual(verts(s, 0).map(v => v[1].toFixed(3)), verts(ship(), 0).map(v => v[1].toFixed(3)));
 });
+test('removeSection and dupSection keep the lists in step', () => {
+  const s = ship(); assert.ok(E.dupSection(s, 'bodies.main', 1));
+  assert.deepEqual(s.bodies.main.width, [10, 20, 20, 10]); assert.equal(s.bodies.main.position.y.length, 4);
+  assert.ok(E.removeSection(s, 'bodies.main', 2)); assert.deepEqual(s.bodies.main.width, [10, 20, 10]);
+  assert.equal(E.removeSection(s, 'bodies.main', 0) && E.removeSection(s, 'bodies.main', 0), false, 'two sections stay');
+});
