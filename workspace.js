@@ -927,8 +927,9 @@ const Workspace = (() => {
     syncUndo();
   }
   // the page calls this whenever the code has been read: a new ship object (typespec removed)
-  function loaded(s) {
+  function loaded(s, fresh) {
     ship = E.clone(s);
+    if (fresh) { hidden.clear(); kindsOff.clear(); document.querySelectorAll('#showMenu [data-show]').forEach(c => { c.checked = true; }); for (const p of E.parts(ship)) if (p.group === 'bodies' && ShipParse.isMarker(p.key)) hidden.add(p.id); }    // a new ship: its team ring (teamMarker bodies) starts hidden
     for (const h of [...hidden]) if (!E.partOf(ship, h)) hidden.delete(h);
     let want = sel.slice();
     if (pendingSel) { want = typeof pendingSel === 'function' ? pendingSel() : pendingSel; pendingSel = null; }
