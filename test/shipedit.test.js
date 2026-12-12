@@ -92,3 +92,27 @@ test('upgrade pairs and weapon stats', () => {
   assert.deepEqual(w, { guns: 2, damage: [18, 24], dps: [54, 72] });
   assert.equal(E.weaponStats(m.guns).guns, m.guns.length); assert.equal(E.weaponStats([]), null);
 });
+
+const sortV = m => m.vertices.map(v => v.map(x => Math.round(x * 1e4) / 1e4).join(',')).sort();
+test('separating a mirrored body gives the same shape as two parts', () => {
+  const s = { name: 'T', bodies: { b: { section_segments: [0, 40, 100, 200, 320], offset: { x: 12, y: 3, z: 2 }, angle: 25, position: { x: [0, 4, 6], y: [-10, 0, 10], z: [0, 1, 0] }, width: [2, 6, 3], height: [2, 4, 2], texture: [4], laser: { damage: [1, 2], rate: 2, angle: 5 } } } };
+  const before = build(s), t = E.clone(s), ids = E.separate(t, 'bodies.b');
+  assert.deepEqual(ids, ['bodies.b', 'bodies.b_L']);
+  const after = build(t);
+  assert.deepEqual(sortV(after), sortV(before));
+  assert.equal(after.guns.length, 2);
+  const key = g => [g.p.map(x => Math.round(x * 1e4) / 1e4).join(','), g.d.map(x => Math.round(x * 1e4) / 1e4).join(',')].sort().join('|');
+  assert.deepEqual(after.guns.map(key).sort(), before.guns.map(key).sort());
+  assert.equal(E.separate(t, 'bodies.b'), null);                                         // not mirrored any more
+});
+test('separating a wing, turning mirror off and on, and arrays', () => {
+  const s = ship(), before = build(s), t = E.clone(s);
+  assert.deepEqual(E.separate(t, 'wings.w'), ['wings.w', 'wings.w_L']);
+  assert.deepEqual(sortV(build(t)).filter(x => x), sortV(before).filter(x => x));
+  const u = ship(); assert.ok(E.setMirror(u, 'wings.w', false));
+  assert.ok(build(u).faces.length * 2 === build(ship()).faces.length - 0 || build(u).faces.length < build(ship()).faces.length);   // one wing instead of two
+  E.setMirror(u, 'wings.w', true); assert.equal(u.wings.w.mirror, undefined);
+  const a = ship(), made = E.array(a, ['bodies.main'], 3, { x: 0, y: 20, z: 0 });
+  assert.equal(made.length, 2); assert.equal(a.bodies.main_a2.offset.y, 40);
+  assert.equal(E.parts(a).filter(p => p.kind === 'body').length, 3);
+});
