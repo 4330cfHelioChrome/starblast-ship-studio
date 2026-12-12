@@ -797,3 +797,4 @@ select option { background: #12151a; color: var(--text); }
 #codeGutter { position: absolute; left: 1px; top: 0; bottom: 0; width: 22px; overflow: hidden; z-index: 3; pointer-events: none; }
 #codeGutter button { position: absolute; left: 3px; width: 17px; padding: 0; border: 0; background: none; color: var(--dim); font-size: 11px; line-height: 1; cursor: pointer; pointer-events: auto; opacity: .55; }
 #codeGutter button:hover { color: var(--text); opacity: 1; }
+#codeColor .foldmark { color: #c9a24b; font-style: italic; background: rgba(201, 162, 75, .10); }
