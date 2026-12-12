@@ -19,3 +19,10 @@ test('the example ship is valid: the page can read it and build a model with a c
   const m = build(ship);
   assert.ok(m.faces.length > 20 && m.guns.length === 2);
 });
+
+test('the guide page exists, uses the stylesheet and covers the main tools', () => {
+  const g = fs.readFileSync('guide.html', 'utf8');
+  assert.ok(g.includes('href="style.css"') && g.includes('href="index.html"'));
+  for (const w of ['Ctrl</kbd>+<kbd>P', 'Loop cut', 'Mirror', 'Snap', 'field of view', 'Decimal part']) assert.ok(g.includes(w), w);
+  assert.ok(fs.readFileSync('index.html', 'utf8').includes('href="guide.html"'));
+});
