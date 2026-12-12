@@ -934,7 +934,7 @@ async function applyCode(keep) {
   try {
     st.textContent = 'Reading…';
     const r = await readPasted(text); if (seq !== applySeq) return;
-    const entry = r.ships[0], ship = { ...entry.ship }; delete ship.typespec;
+    const entry = r.ships[0], ship = { ...entry.ship }, vl = ShipParse.viewLasers(entry.ship); delete ship.typespec; if (vl) ship.lasers = vl;       // cannons only in the compiled form are kept, so Fire works
     Workspace.loaded(ship, !keep, true); const m = Workspace.build(ship);
     $('codeTitle').textContent = entry.name; viewer.show(m, keep); $('modelEmpty').hidden = m.faces.length > 0; setGuns(m, keep);
     st.textContent = (m.vertices.length ? `${m.vertices.length} vertices · ${m.faces.length} faces · ` : '') + `${text.split('\n').length} lines of code`;
@@ -974,7 +974,7 @@ $('newBtn').onclick = async () => { if (!confirmReplace('Start again from the Fl
 let pasted = [], pasteKind = '';
 async function showPasted(entry, kind, text) {
   await Promise.all([loadScript('vendor/json5.min.js'), loadScript('vendor/js2coffee.js')]);
-  const ship = { ...entry.ship }; delete ship.typespec;
+  const ship = { ...entry.ship }, vl = ShipParse.viewLasers(entry.ship); delete ship.typespec; if (vl) ship.lasers = vl;
   const code = kind === 'editor' ? text : ShipParse.compactCoffee('return ' + js2coffee.build('model=' + JSON5.stringify(ship)).code);   // a script's ship becomes editor code
   $('pasteDlg').close(); await setCode(code, false);
 }
