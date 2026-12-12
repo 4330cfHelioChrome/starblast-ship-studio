@@ -23,10 +23,12 @@
   .note { background: var(--panel); border-left: 3px solid var(--dim); padding: 8px 12px; margin: 12px 0; font-size: 13px; color: #cfd3da; }
   .back { display: inline-block; margin-bottom: 16px; font-size: 13px; }
   .figrow { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: flex-start; } .figrow figure { flex: 0 1 auto; }
+  .glang { font-size: 13px; margin: 0 0 14px; color: var(--dim); } .glang b { color: var(--text); }
   figure { margin: 16px 0; } figure img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line2); } figcaption { font-size: 12px; color: var(--dim); margin-top: 6px; }
 </style></head>
 <body><div class="gwrap">
 <a class="back" href="index.html">← Back to the Studio</a>
+<div class="glang"><b>English</b> · <a href="guide-ko.html" hreflang="ko">한국어</a></div>
 <h1>Starblast Ship Studio · Guide</h1>
 <p class="lead">A 3D editor for Starblast ship code. This guide goes through the screen, every tool and every shortcut. Nothing you do leaves your browser.</p>
 <div class="gtoc"><a href="#start">Quick start</a><a href="#screen">The screen</a><a href="#select">Selecting</a><a href="#transform">Move, turn, scale</a><a href="#camera">Camera</a><a href="#edit">Edit mode</a><a href="#options">Options</a><a href="#shape">Making and shaping parts</a><a href="#ctx">Right-click menu</a><a href="#parent">Parent and groups</a><a href="#mirror">Mirror</a><a href="#textures">Textures</a><a href="#stats">Stats, upgrades, Fire</a><a href="#ram">Ramming ships</a><a href="#reference">Reference images</a><a href="#check">Check</a><a href="#windows">Windows and devices</a><a href="#code">The code box</a><a href="#save">Saving and export</a><a href="#keys">All shortcuts</a><a href="#speed">If it feels slow</a><a href="#tips">Tips</a></div>
@@ -128,7 +130,7 @@
 <h2 id="edit">Edit mode (Tab)</h2>
 <figure><img src="guide-img/edit.jpg" alt="Edit mode: the other parts are see-through, the body shows its rings of points; the selected rings are yellow." loading="lazy"><figcaption>Edit mode: the other parts are see-through, the body shows its rings of points; the selected rings are yellow.</figcaption></figure>
 
-<p>Select a body, wing or ring and press <kbd>Tab</kbd> (or the <b>Edit</b> button). The other parts turn see-through and every section of the part shows as a ring of points. <kbd>Tab</kbd> again (or <kbd>Esc</kbd> with nothing selected) leaves it.</p>
+<p>Select a body, wing or ring and press <kbd>Tab</kbd> (or the <b>Edit</b> button). The other parts turn see-through and every section of the part shows as a ring of points. <kbd>Tab</kbd> again (or <kbd>Esc</kbd> with nothing selected) leaves it. Parts that are not selected are not highlighted when the mouse is over them.</p>
 <ul>
 <li>Click a ring to select it (<kbd>Shift</kbd>+click adds, <kbd>A</kbd> selects all rings, <kbd>Esc</kbd> clears, <kbd>B</kbd> box-selects). <kbd>G</kbd> moves and <kbd>S</kbd> scales the selected rings, or use the handles. <kbd>Numpad +</kbd> / <kbd>Numpad -</kbd> select more / fewer rings.</li>
 <li><kbd>Alt</kbd>+click selects <b>one point</b> of a ring. <kbd>G</kbd> pulls that point: the ring stretches towards it and the opposite side stays put (the game stores a body as sections with a width and a height, so a point cannot leave its ring). Moving along the ship moves the whole section.</li>
