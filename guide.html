@@ -69,6 +69,10 @@
 <p>A view along an axis is <b>orthographic</b> (flat, no perspective) and the grid is drawn on the plane you are looking at. Turning the camera by hand brings perspective and the floor grid back. The buttons under the 3D view switch the <b>Grid</b>, the <b>Axes</b> and <b>X-ray</b> (see through the hull).</p>
 <p>Editing never moves the camera: scaling or moving a part, undo and code edits keep your zoom, position and angle.</p>
 
+<h2 id="join">Join and the right-click menu</h2>
+<p><b>Join</b> (<kbd>Ctrl+J</kbd>, or Workspace → More → Join) makes two or more bodies one body: their sections follow each other, front to back, and offsets are folded into the section positions. The bodies need the same number of sides and angle, and only the first may carry a cannon or booster; mirrored bodies need Separate mirror first. If the ends that meet are not closed (width 0) a connecting band appears between them. Wings and rings cannot be joined: Group them (<kbd>Ctrl+G</kbd>).</p>
+<p><b>Right-click</b> a part in the 3D view or in the Workspace (without dragging) for a menu of what the keys do: move, rotate, scale, copy, array, delete, join, group, parent, mirror, hide, isolate, select same kind, rename, frame, Edit mode. In Edit mode it shows the ring tools (extrude, subdivide, copy, delete, select more / fewer). Greyed entries do not apply to the selection. A right <i>drag</i> still pans the view.</p>
+
 <h2 id="parent">Parent and groups</h2>
 <h3>Parent and children</h3>
 <p>A child follows its parent: when you move, turn or scale the parent, its children do the same. Copying a parent copies its children.</p>
@@ -144,6 +148,8 @@
 <tr><td><kbd>H</kbd>, <kbd>Alt+H</kbd>, <kbd>Shift+H</kbd></td><td>Hide, show all, isolate</td></tr>
 <tr><td><kbd>X</kbd> / <kbd>Delete</kbd>, <kbd>F2</kbd></td><td>Delete, rename</td></tr>
 <tr><td><kbd>B</kbd></td><td>Box select: then drag a rectangle (Shift adds). In Edit mode it selects rings.</td></tr>
+<tr><td><kbd>Ctrl+J</kbd></td><td>Join the selected bodies into one</td></tr>
+<tr><td>Right-click</td><td>Menu of the tools for the selection</td></tr>
 <tr><td><kbd>Ctrl+M</kbd></td><td>Mirror copy of the selected bodies</td></tr>
 <tr><td><kbd>W</kbd> (Edit mode)</td><td>Subdivide: a new ring between two selected neighbouring rings</td></tr>
 <tr><td><kbd>Shift+A</kbd></td><td>Add menu: cube, sphere, cylinder, plane (all bodies), body, wing, ring</td></tr>
