@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="A ship editor for Starblast.io: edit ship editor code and watch the 3D model, colors and cannon fire follow as you type.">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css"><script src="model.js"></script><script src="parse.js"></script><script src="textures.js"></script></head><body>
+<link rel="stylesheet" href="style.css"><script src="model.js"></script><script src="parse.js"></script><script src="textures.js"></script><script src="editor.js"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1><span class="mastr"><a class="sitelink" href="https://4330cfheliochrome.github.io/starblast-ship-index/" title="Browse and compare every ship: the Starblast Ship Index">Ship Index <span aria-hidden="true">↗</span></a><a class="sitelink" href="https://4330cfheliochrome.github.io/starblast-sector-index/" title="Which sectors are open right now: the Starblast Sector Index">Sector Index <span aria-hidden="true">↗</span></a></span></header>
   <div class="studiobar">
@@ -53,7 +53,7 @@
         <span id="findCount" class="dim" role="status"></span>
         <button type="button" id="findClose" aria-label="Close find and replace" title="Close (Esc)">×</button>
       </div>
-      <div class="codewrap"><pre id="codeMirror" aria-hidden="true"></pre><textarea id="codeText" spellcheck="false" wrap="off" aria-label="Ship editor code"></textarea></div>
+      <div class="codewrap"><pre id="codeMirror" aria-hidden="true"></pre><pre id="codeColor" aria-hidden="true"></pre><textarea id="codeText" spellcheck="false" wrap="off" aria-label="Ship editor code"></textarea><ul id="acList" class="aclist" role="listbox" hidden></ul></div>
       <p class="dim gunnote" id="codeStatus" role="status"></p>
     </section>
   </main>
@@ -555,6 +555,63 @@ function pane(name) {
 }
 document.querySelectorAll('.dtabs button').forEach(b => b.onclick = () => pane(b.dataset.pane));
 
+/* colours, Tab / Enter indentation and key suggestions in the code box (helpers live in editor.js) */
+const colorize = (() => {
+  const ta = $('codeText'), col = $('codeColor'), list = $('acList'), wrap = ta.parentNode;
+  const sync = () => { col.scrollTop = ta.scrollTop; col.scrollLeft = ta.scrollLeft; hideList(); };
+  const paint = () => { col.innerHTML = ShipEditor.highlight(ta.value) + '\n'; col.scrollTop = ta.scrollTop; col.scrollLeft = ta.scrollLeft; };
+  ta.addEventListener('scroll', sync);
+  // apply an edit as typing, so Ctrl+Z still works
+  const edit = ed => {
+    ta.focus(); ta.setSelectionRange(ed.start, ed.end);
+    if (!document.execCommand || !document.execCommand('insertText', false, ed.insert)) { ta.setRangeText(ed.insert, ed.start, ed.end, 'end'); ta.dispatchEvent(new Event('input', { bubbles: true })); }
+    ta.setSelectionRange(ed.selStart, ed.selEnd);
+  };
+  // suggestions
+  let sug = null, sel = 0, leaveOnTab = false;
+  function hideList() { sug = null; list.hidden = true; }
+  const showList = force => {
+    const r = ta.selectionStart === ta.selectionEnd ? ShipEditor.suggest(ta.value, ta.selectionStart, force) : null;
+    if (!r) { hideList(); return; }
+    sug = r; sel = 0;
+    list.innerHTML = r.items.map((it, i) => `<li role="option" data-i="${i}"${i === 0 ? ' aria-selected="true"' : ''}>${it.label}</li>`).join('');
+    // place the list under the caret: line and column times the size of a character
+    const cs = getComputedStyle(ta), lh = parseFloat(cs.lineHeight) || 18, c = document.createElement('canvas').getContext('2d');
+    c.font = cs.fontSize + ' ' + cs.fontFamily; const cw = c.measureText('0').width;
+    const before = ta.value.slice(0, r.from).split('\n'), line = before.length - 1, colN = before[line].length;
+    list.hidden = false;
+    const x = parseFloat(cs.paddingLeft) + 1 + colN * cw - ta.scrollLeft, y = parseFloat(cs.paddingTop) + 1 + (line + 1) * lh - ta.scrollTop;
+    list.style.left = Math.max(0, Math.min(x, wrap.clientWidth - list.offsetWidth - 4)) + 'px';
+    list.style.top = (y + list.offsetHeight > wrap.clientHeight && y - lh - list.offsetHeight > 0 ? y - lh - list.offsetHeight : y) + 'px';
+  };
+  const mark = () => { [...list.children].forEach((li, i) => { li.toggleAttribute('aria-selected', i === sel); if (i === sel) li.scrollIntoView({ block: 'nearest' }); }); };
+  const accept = i => {
+    const it = sug.items[i], from = sug.from, to = sug.to; hideList();
+    const at = from + it.insert.length;
+    edit({ start: from, end: to, insert: it.insert, selStart: at, selEnd: at });
+  };
+  list.addEventListener('mousedown', e => { const li = e.target.closest('li'); if (li && sug) { e.preventDefault(); accept(+li.dataset.i); } });
+  ta.addEventListener('blur', hideList);
+  ta.addEventListener('keydown', e => {
+    if (e.ctrlKey && e.code === 'Space') { e.preventDefault(); showList(true); return; }
+    if (sug) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); sel = (sel + (e.key === 'ArrowDown' ? 1 : sug.items.length - 1)) % sug.items.length; mark(); return; }
+      if ((e.key === 'Tab' && !e.shiftKey) || e.key === 'Enter') { e.preventDefault(); accept(sel); return; }
+      if (e.key === 'Escape') { e.preventDefault(); hideList(); return; }
+    }
+    if (e.key === 'Escape') { leaveOnTab = true; return; }             // Esc, then Tab, moves the focus on (keyboard users are not trapped)
+    if (e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      if (leaveOnTab) { leaveOnTab = false; return; }
+      e.preventDefault(); edit(ShipEditor.tabEdit(ta.value, ta.selectionStart, ta.selectionEnd, e.shiftKey)); return;
+    }
+    leaveOnTab = false;
+    if (e.key === 'Enter' && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); edit(ShipEditor.enterEdit(ta.value, ta.selectionStart, ta.selectionEnd)); }
+  });
+  ta.addEventListener('input', e => { paint(); if (e.inputType === 'insertText' || e.inputType === 'deleteContentBackward') showList(false); else hideList(); });
+  paint();
+  return paint;
+})();
+
 /* find and replace in the code (Ctrl+F while the code is shown) */
 (() => {
   const ta = $('codeText'), fi = $('findIn'), ri = $('replIn'), bar = $('findBar'), cs = $('findCase');
@@ -659,7 +716,7 @@ const KIND_LABEL = { json: 'a ship object (JSON)', mod: 'a modding script', edit
 let applyTimer = 0, applySeq = 0, saveTimer = 0;
 const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { localStorage.setItem(STORE, $('codeText').value); } catch (e) {} }, 400); };
 async function applyCode(keep) {
-  clearTimeout(applyTimer); const seq = ++applySeq, st = $('codeStatus'), text = $('codeText').value;
+  colorize(); clearTimeout(applyTimer); const seq = ++applySeq, st = $('codeStatus'), text = $('codeText').value;
   try {
     st.textContent = 'Reading…';
     const r = await readPasted(text); if (seq !== applySeq) return;
