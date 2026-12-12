@@ -1,0 +1,247 @@
+// Editing a ship as data: the list of parts, moving / turning / scaling them, the fields of the properties panel, and the exporters
+// (modding code, OBJ, FBX). Nothing here touches the page, so it runs in Node for the tests.
+// Units: ship data numbers are the editor's (model units = data * 0.01 * scale). A model vertex is [L, F, A] = (data y, data x, data z).
+
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.ShipEdit = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+
+const GROUPS = { bodies: 'body', wings: 'wing', tori: 'torus' };
+const r2 = x => Math.round(x * 100) / 100;
+const clone = o => JSON.parse(JSON.stringify(o));
+
+// ---------- the parts ----------
+// A part id is "group.key", e.g. "bodies.main". The ship itself is the root of the workspace.
+function parts(ship) {
+  const out = [];
+  for (const g of Object.keys(GROUPS)) for (const key of Object.keys((ship && ship[g]) || {})) {
+    const p = ship[g][key] || {};
+    out.push({ id: g + '.' + key, group: g, key, kind: GROUPS[g], laser: !!p.laser, propeller: !!p.propeller, mirrored: !!(p.offset && Number(p.offset.x) !== 0) });
+  }
+  return out;
+}
+const split = id => { const i = id.indexOf('.'); return [id.slice(0, i), id.slice(i + 1)]; };
+const partOf = (ship, id) => { const [g, k] = split(id); return ship && ship[g] && ship[g][k]; };
+
+// get / set / delete a value by a dotted path ("bodies.main.offset.x"); keys never contain dots here
+function getIn(o, path) { for (const k of path.split('.')) { if (o == null) return undefined; o = o[k]; } return o; }
+function setIn(o, path, v) {
+  const ks = path.split('.'); let c = o;
+  for (let i = 0; i < ks.length - 1; i++) { if (c[ks[i]] == null || typeof c[ks[i]] !== 'object') c[ks[i]] = {}; c = c[ks[i]]; }
+  c[ks[ks.length - 1]] = v;
+}
+function delIn(o, path) {
+  const ks = path.split('.'); let c = o;
+  for (let i = 0; i < ks.length - 1; i++) { c = c && c[ks[i]]; if (c == null) return; }
+  delete c[ks[ks.length - 1]];
+}
+
+// ---------- transforms ----------
+// d is a move in model units along [L, F, A] (model units are data * 0.01 * scale). Returns true if something moved.
+function move(ship, id, d) {
+  const p = partOf(ship, id); if (!p) return false;
+  const k = 1 / (0.01 * (Number(ship.scale) || 1));
+  const off = p.offset = Object.assign({ x: 0, y: 0, z: 0 }, p.offset);
+  off.y = r2((Number(off.y) || 0) + d[0] * k); off.x = r2((Number(off.x) || 0) + d[1] * k); off.z = r2((Number(off.z) || 0) + d[2] * k);
+  return true;
+}
+// turn about the vertical axis: a body's `angle`; a wing's `angle` list (its tilt, every segment); a ring has none
+function rotate(ship, id, deg) {
+  const p = partOf(ship, id); if (!p) return false;
+  const [g] = split(id);
+  if (g === 'bodies') { p.angle = r2((Number(p.angle) || 0) + deg); return true; }
+  if (g === 'wings') { const a = Array.isArray(p.angle) ? p.angle : [Number(p.angle) || 0]; p.angle = a.map(x => r2((Number(x) || 0) + deg)); return true; }
+  return false;
+}
+const mul = (a, f) => (Array.isArray(a) ? a.map(x => r2((Number(x) || 0) * f)) : typeof a === 'number' ? r2(a * f) : a);
+function scaleBy(ship, id, f) {
+  const p = partOf(ship, id); if (!p || !(f > 0)) return false;
+  const [g] = split(id);
+  if (g === 'bodies' || g === 'tori') {
+    p.width = mul(p.width, f); p.height = mul(p.height, f);
+    if (p.position) for (const a of ['x', 'y', 'z']) if (p.position[a] !== undefined) p.position[a] = mul(p.position[a], f);
+    if (g === 'tori' && p.radius !== undefined) p.radius = mul(p.radius, f);
+  } else {
+    p.length = mul(p.length, f); p.width = mul(p.width, f); p.position = mul(p.position, f);
+  }
+  return true;
+}
+
+// ---------- adding, copying, removing ----------
+const DEFAULTS = {
+  body: () => ({ section_segments: 12, offset: { x: 0, y: 0, z: 0 }, position: { x: [0, 0, 0, 0], y: [-50, -30, 30, 50], z: [0, 0, 0, 0] }, width: [0, 20, 20, 0], height: [0, 15, 15, 0], texture: [4] }),
+  wing: () => ({ length: [40], width: [60, 30], angle: [-10], position: [0, 20], doubleside: true, offset: { x: 20, y: 0, z: 0 }, bump: { position: 0, size: 10 }, texture: [63] }),
+  torus: () => ({ segments: 16, section_segments: 8, radius: 30, width: [6], height: [6], position: { x: [0], y: [0] }, offset: { x: 0, y: 0, z: 0 }, texture: [4] }),
+};
+function freeKey(ship, group, base) {
+  const used = (ship && ship[group]) || {}; let k = base, n = 2;
+  while (used[k] !== undefined) k = base + n++;
+  return k;
+}
+function add(ship, kind) {
+  const group = Object.keys(GROUPS).find(g => GROUPS[g] === kind); if (!group) return null;
+  ship[group] = ship[group] || {};
+  const key = freeKey(ship, group, kind); ship[group][key] = DEFAULTS[kind]();
+  return group + '.' + key;
+}
+function duplicate(ship, id, shift) {
+  const p = partOf(ship, id); if (!p) return null;
+  const [g, k] = split(id), key = freeKey(ship, g, k.replace(/\d+$/, '') + '_copy');
+  const c = ship[g][key] = clone(p);
+  if (shift) { c.offset = Object.assign({ x: 0, y: 0, z: 0 }, c.offset); c.offset.y = r2((Number(c.offset.y) || 0) + 10); }
+  return g + '.' + key;
+}
+function remove(ship, id) { const [g, k] = split(id); if (!ship[g] || ship[g][k] === undefined) return false; delete ship[g][k]; if (!Object.keys(ship[g]).length) delete ship[g]; return true; }
+function rename(ship, id, name) {
+  const [g, k] = split(id); name = String(name).trim().replace(/[^\w$]/g, '_');
+  if (!name || name === k || !ship[g] || ship[g][k] === undefined || ship[g][name] !== undefined) return null;
+  const out = {}; for (const key of Object.keys(ship[g])) out[key === k ? name : key] = ship[g][key];   // keeps the order
+  ship[g] = out; return g + '.' + name;
+}
+
+// ---------- the fields of the properties panel ----------
+// t: num = one number, arr = list of numbers, na = a number or a list (a plain number when there is one value), int, bool, text
+const XYZ = (p, t) => ['x', 'y', 'z'].map(a => ({ k: p + '.' + a, l: a.toUpperCase(), t }));
+const FIELDS = {
+  body: [
+    { h: 'Location', f: XYZ('offset', 'num') },
+    { h: 'Rotation', f: [{ k: 'angle', l: 'Angle', t: 'num', u: '°' }] },
+    { h: 'Shape', f: [{ k: 'section_segments', l: 'Sides', t: 'na' }, { k: 'width', l: 'Width', t: 'arr', wide: 1 }, { k: 'height', l: 'Height', t: 'arr', wide: 1 },
+      { k: 'position.x', l: 'Pos X', t: 'arr', wide: 1 }, { k: 'position.y', l: 'Pos Y', t: 'arr', wide: 1 }, { k: 'position.z', l: 'Pos Z', t: 'arr', wide: 1 },
+      { k: 'texture', l: 'Texture', t: 'na', wide: 1 }, { k: 'vertical', l: 'Vertical', t: 'bool' }] },
+    { h: 'Booster', f: [{ k: 'propeller', l: 'Propeller', t: 'bool' }] },
+    { h: 'Cannon', toggle: 'laser', f: [{ k: 'laser.damage', l: 'Damage', t: 'na', wide: 1 }, { k: 'laser.rate', l: 'Rate', t: 'num' }, { k: 'laser.type', l: 'Type', t: 'int' },
+      { k: 'laser.speed', l: 'Speed', t: 'na', wide: 1 }, { k: 'laser.number', l: 'Number', t: 'int' }, { k: 'laser.error', l: 'Error', t: 'num' },
+      { k: 'laser.angle', l: 'Angle', t: 'num', u: '°' }, { k: 'laser.recoil', l: 'Recoil', t: 'num' }] },
+  ],
+  wing: [
+    { h: 'Location', f: XYZ('offset', 'num') },
+    { h: 'Shape', f: [{ k: 'length', l: 'Length', t: 'arr', wide: 1 }, { k: 'width', l: 'Width', t: 'arr', wide: 1 }, { k: 'angle', l: 'Angle', t: 'arr', wide: 1 },
+      { k: 'position', l: 'Position', t: 'arr', wide: 1 }, { k: 'doubleside', l: 'Double side', t: 'bool' }, { k: 'texture', l: 'Texture', t: 'na', wide: 1 }] },
+    { h: 'Bump', f: [{ k: 'bump.position', l: 'Position', t: 'num' }, { k: 'bump.size', l: 'Size', t: 'num' }] },
+  ],
+  torus: [
+    { h: 'Location', f: XYZ('offset', 'num') },
+    { h: 'Shape', f: [{ k: 'segments', l: 'Steps', t: 'na' }, { k: 'section_segments', l: 'Sides', t: 'na' }, { k: 'radius', l: 'Radius', t: 'num' },
+      { k: 'width', l: 'Width', t: 'arr', wide: 1 }, { k: 'height', l: 'Height', t: 'arr', wide: 1 }, { k: 'position.x', l: 'Pos X', t: 'arr', wide: 1 },
+      { k: 'position.y', l: 'Pos Y', t: 'arr', wide: 1 }, { k: 'texture', l: 'Texture', t: 'na', wide: 1 }] },
+  ],
+  ship: [
+    { h: 'Ship', f: [{ k: 'name', l: 'Name', t: 'text', wide: 1 }, { k: 'level', l: 'Tier', t: 'int' }, { k: 'model', l: 'Model', t: 'int' }, { k: 'size', l: 'Size', t: 'num' }, { k: 'scale', l: 'Scale', t: 'num' }] },
+    { h: 'Shield', f: [{ k: 'specs.shield.capacity', l: 'Capacity', t: 'arr' }, { k: 'specs.shield.reload', l: 'Reload', t: 'arr' }] },
+    { h: 'Generator', f: [{ k: 'specs.generator.capacity', l: 'Capacity', t: 'arr' }, { k: 'specs.generator.reload', l: 'Reload', t: 'arr' }] },
+    { h: 'Movement', f: [{ k: 'specs.ship.mass', l: 'Mass', t: 'num' }, { k: 'specs.ship.speed', l: 'Speed', t: 'arr' }, { k: 'specs.ship.rotation', l: 'Turning', t: 'arr' }, { k: 'specs.ship.acceleration', l: 'Accel', t: 'arr' }] },
+  ],
+};
+const DEFAULT_LASER = { damage: [6, 8], rate: 3, type: 1, speed: [140, 170], number: 1, error: 0 };
+
+// text in a field -> value; undefined means "remove the key". Throws Error for text that is not a number / list.
+function parseField(t, text) {
+  text = String(text).trim();
+  if (t === 'bool') return text === 'true';
+  if (t === 'text') return text || undefined;
+  if (!text) return undefined;
+  const nums = text.replace(/^\[|\]$/g, '').split(/[\s,;]+/).filter(Boolean).map(Number);
+  if (!nums.length || nums.some(n => !Number.isFinite(n))) throw new Error('Numbers only (use commas for a list)');
+  if (t === 'num') { if (nums.length !== 1) throw new Error('One number'); return nums[0]; }
+  if (t === 'int') { if (nums.length !== 1) throw new Error('One number'); return Math.round(nums[0]); }
+  if (t === 'arr') return nums;
+  return nums.length === 1 && !/[,;\s]/.test(text.replace(/^\[|\]$/g, '').trim()) ? nums[0] : nums;
+}
+function fmtField(t, v) {
+  if (v === undefined || v === null) return t === 'bool' ? 'false' : '';
+  if (t === 'bool') return String(!!v);
+  if (Array.isArray(v)) return v.join(', ');
+  return String(v);
+}
+
+// ---------- exporters ----------
+function fileName(ship, ext) { return (String(ship && ship.name || 'ship').replace(/[^\w.-]+/g, '_') || 'ship') + ext; }
+
+// Modding code: the ship as the JSON string a mod lists in `ships` (as in the game's own modding examples).
+function modCode(ship) {
+  const json = JSON.stringify(ship);
+  return `// Ship "${String(ship.name || 'Ship').replace(/[\r\n]/g, ' ')}", exported from Starblast Ship Studio.\n` +
+    `// Paste this into a mod's code (starblast.io/modding.html), or add the string to the \`ships\` list of an existing mod.\n` +
+    `var ship_code = ${JSON.stringify(json)};\n\n` +
+    `this.options = {\n  root_mode: "survival",\n  ships: [ship_code],\n  reset_tree: true,\n  max_players: 10\n};\n\n` +
+    `this.tick = function (game) {\n  // your mod code here\n};\n`;
+}
+
+// Wavefront OBJ. Axes: X = sideways, Y = up, Z = along the ship (the nose points to -Z). Parts become groups; units are model units.
+function toOBJ(model, ship) {
+  const nm = String(ship && ship.name || 'ship');
+  const lines = [`# ${nm.replace(/[\r\n]/g, ' ')}, exported from Starblast Ship Studio (model units: 1 = 100 data units)`, 'o ' + nm.replace(/\s+/g, '_')];
+  for (const v of model.vertices) lines.push(`v ${+v[1].toFixed(5)} ${+v[2].toFixed(5)} ${+v[0].toFixed(5)}`);
+  let nt = 0; const uvs = [];
+  for (const f of model.faces) for (const q of f.uv || [[0, 0], [0, 0], [0, 0]]) { uvs.push(q); lines.push(`vt ${+q[0].toFixed(5)} ${+(1 - q[1]).toFixed(5)}`); nt++; }
+  let t = 0, g = null;
+  for (const f of model.faces) {
+    if (f.key !== g) { g = f.key; lines.push('g ' + String(g || 'part').replace(/\./g, '_')); }
+    const a = f.i.map((vi, k) => `${vi + 1}/${t + k + 1}`); t += 3;
+    lines.push('f ' + a.join(' '));
+  }
+  return lines.join('\n') + '\n';
+}
+
+// Binary FBX 7.4 (the format Blender, Unity, Maya and others read): one mesh with its triangles and UVs. Returns a Uint8Array.
+function toFBX(model, ship) {
+  const enc = new TextEncoder();
+  const cat = list => { const n = list.reduce((a, b) => a + b.length, 0), out = new Uint8Array(n); let o = 0; for (const b of list) { out.set(b, o); o += b.length; } return out; };
+  const buf = n => { const u = new Uint8Array(n); return [u, new DataView(u.buffer)]; };
+  const hex = h => Uint8Array.from(h.match(/../g).map(x => parseInt(x, 16)));
+  const prop = (type, v) => {
+    let u, d;
+    switch (type) {
+      case 'I': [u, d] = buf(5); u[0] = 73; d.setInt32(1, v, true); return u;
+      case 'L': [u, d] = buf(9); u[0] = 76; d.setBigInt64(1, BigInt(v), true); return u;
+      case 'D': [u, d] = buf(9); u[0] = 68; d.setFloat64(1, v, true); return u;
+      case 'S': { const s = enc.encode(String(v)); [u, d] = buf(5 + s.length); u[0] = 83; d.setUint32(1, s.length, true); u.set(s, 5); return u; }
+      case 'd': [u, d] = buf(13 + 8 * v.length); u[0] = 100; d.setUint32(1, v.length, true); d.setUint32(9, 8 * v.length, true); v.forEach((x, i) => d.setFloat64(13 + 8 * i, x, true)); return u;
+      case 'i': [u, d] = buf(13 + 4 * v.length); u[0] = 105; d.setUint32(1, v.length, true); d.setUint32(9, 4 * v.length, true); v.forEach((x, i) => d.setInt32(13 + 4 * i, x, true)); return u;
+    }
+    throw new Error('property type ' + type);
+  };
+  // a node is [name, props, children]; props is a list of [type, value]; `pos` is where it starts in the file (end offsets are absolute)
+  function write(n, pos) {
+    const [name, props, kids] = n, nameB = enc.encode(name), pb = cat(props.map(([t, v]) => prop(t, v)));
+    let p = pos + 13 + nameB.length + pb.length; const body = [];
+    for (const k of kids || []) { const b = write(k, p); body.push(b); p += b.length; }
+    if ((kids || []).length) { body.push(new Uint8Array(13)); p += 13; }
+    const [head, d] = buf(13); d.setUint32(0, p, true); d.setUint32(4, props.length, true); d.setUint32(8, pb.length, true); head[12] = nameB.length;
+    return cat([head, nameB, pb, ...body]);
+  }
+  const verts = [], idx = [], uv = [], uvi = []; let t = 0;
+  for (const v of model.vertices) verts.push(v[1], v[2], v[0]);                               // X sideways, Y up, Z along the ship
+  for (const f of model.faces) {
+    idx.push(f.i[0], f.i[1], -f.i[2] - 1);                                                    // the last index of a polygon is stored as -(i + 1)
+    for (let k = 0; k < 3; k++) { const q = (f.uv || [[0, 0], [0, 0], [0, 0]])[k]; uv.push(q[0], 1 - q[1]); uvi.push(t++); }
+  }
+  const nm = String(ship && ship.name || 'Ship'), gid = 100001, mid = 100002, P = (...a) => ['P', a.map(x => (typeof x === 'number' ? ['I', x] : ['S', x]))];
+  const top = [
+    ['FBXHeaderExtension', [], [['FBXHeaderVersion', [['I', 1003]]], ['FBXVersion', [['I', 7400]]], ['Creator', [['S', 'Starblast Ship Studio']]]]],
+    ['GlobalSettings', [], [['Version', [['I', 1000]]], ['Properties70', [], [P('UpAxis', 'int', 'Integer', '', 1), P('UpAxisSign', 'int', 'Integer', '', 1), P('FrontAxis', 'int', 'Integer', '', 2),
+      P('FrontAxisSign', 'int', 'Integer', '', 1), P('CoordAxis', 'int', 'Integer', '', 0), P('CoordAxisSign', 'int', 'Integer', '', 1)]]]],
+    ['Objects', [], [
+      ['Geometry', [['L', gid], ['S', nm + '\u0000\u0001Geometry'], ['S', 'Mesh']], [
+        ['Vertices', [['d', verts]]], ['PolygonVertexIndex', [['i', idx]]], ['GeometryVersion', [['I', 124]]],
+        ['LayerElementUV', [['I', 0]], [['Version', [['I', 101]]], ['Name', [['S', 'UVMap']]], ['MappingInformationType', [['S', 'ByPolygonVertex']]],
+          ['ReferenceInformationType', [['S', 'IndexToDirect']]], ['UV', [['d', uv]]], ['UVIndex', [['i', uvi]]]]],
+        ['Layer', [['I', 0]], [['Version', [['I', 100]]], ['LayerElement', [], [['Type', [['S', 'LayerElementUV']]], ['TypedIndex', [['I', 0]]]]]]]]],
+      ['Model', [['L', mid], ['S', nm + '\u0000\u0001Model'], ['S', 'Mesh']], [['Version', [['I', 232]]]]]]],
+    ['Connections', [], [['C', [['S', 'OO'], ['L', mid], ['L', 0]]], ['C', [['S', 'OO'], ['L', gid], ['L', mid]]]]],
+  ];
+  const head = cat([enc.encode('Kaydara FBX Binary  '), Uint8Array.of(0, 26, 0), (() => { const [u, d] = buf(4); d.setUint32(0, 7400, true); return u; })()]);
+  let pos = head.length; const out = [head];
+  for (const n of top) { const b = write(n, pos); out.push(b); pos += b.length; }
+  out.push(new Uint8Array(13)); pos += 13;                                                      // end of the top-level list
+  const id = hex('fabcab09d0c8d466b176fb831cf7267e'); out.push(id, new Uint8Array(4)); pos += 20;
+  const padN = (16 - (pos % 16)) % 16; out.push(new Uint8Array(padN));
+  const [ver, vd] = buf(4); vd.setUint32(0, 7400, true);
+  out.push(ver, new Uint8Array(120), hex('f85a8c6adef5d97eece90ce3758f290b'));
+  return cat(out);
+}
+
+return { GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
+});
