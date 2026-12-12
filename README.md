@@ -15,6 +15,12 @@ every ship) and the [Starblast Sector Index](https://github.com/4330cfHelioChrom
 - **Fire**: the cannons shoot from the positions the code gives, at their own rate, speed and damage (bigger damage, bigger shot), as the real game
   draws them. The motion is illustrative.
 - **Ship color**: eight swatches and a slider; the color-based textures and the flames follow it. Remembered per browser.
+- **Workspace** (like Roblox Studio's Explorer): a list of every body, wing and ring with hide / show, mirror, cannon and booster tags; filter, rename (F2 or double-click), add, copy, delete.
+- **Select in the 3D view**: click a part (Shift+click adds, Ctrl+click toggles, Ctrl+A all, Alt+A none, Ctrl+I invert). The selection is outlined and shows move / rotate / scale handles.
+- **Blender-style editing**: **G** move, **R** rotate, **S** scale; then **X / Y / Z** locks an axis, a typed number sets the exact value, Enter or click applies, Esc or right click cancels, Ctrl snaps. Tools on the bar: Select (Q), Move (W), Rotate (E), Scale (T). Shift+D copies, X / Delete deletes, H hides (Alt+H shows all), Numpad 1 / 3 / 7 / 5 change the view, Ctrl+Z / Ctrl+Shift+Z undo and redo.
+- **Properties**: location, angle, shape arrays, texture, propeller (booster) and the cannon (damage, rate, type, speed, number, error, angle, recoil) of the selected part; with nothing selected, the ship's name, tier, size, scale and specs. Edits apply to all selected parts of the same kind.
+- **Export** (menu): modding code (`.js`, the ship as a JSON string in a mod's `ships` list), PNG (also with a transparent background), OBJ and binary FBX (X = sideways, Y = up, Z = along the ship; the nose points to -Z; one mesh, UVs included, no textures).
+- Edits in the workspace rewrite the code box (comments are not kept) and can be undone with Ctrl+Z (outside the code box).
 - **Editor features**: code is colored like in VS Code (keys, numbers, strings, keywords, comments). **Tab** indents (Shift+Tab outdents, also for several selected lines), **Enter** keeps the indentation and goes one level deeper after a `:`. **Autocomplete** suggests the ship keys that fit the place (Ctrl+Space opens the list; Up/Down, Tab or Enter accept, Esc closes). Press Esc, then Tab, to move the focus out of the box.
 - **Find and replace** (Ctrl+F in the code): matches are highlighted; Enter / Shift+Enter for the next / previous one, Replace, Replace all,
   match case. The model follows every replacement.
