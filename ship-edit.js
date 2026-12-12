@@ -147,8 +147,8 @@ const FIELDS = {
       { k: 'position.x', l: 'Pos X', t: 'arr', wide: 1 }, { k: 'position.y', l: 'Pos Y', t: 'arr', wide: 1 }, { k: 'position.z', l: 'Pos Z', t: 'arr', wide: 1 },
       { k: 'texture', l: 'Texture', t: 'na', wide: 1 }, { k: 'vertical', l: 'Vertical', t: 'bool' }] },
     { h: 'Booster', f: [{ k: 'propeller', l: 'Propeller', t: 'bool' }] },
-    { h: 'Cannon', toggle: 'laser', f: [{ k: 'laser.damage', l: 'Damage', t: 'na', wide: 1 }, { k: 'laser.rate', l: 'Rate', t: 'num' }, { k: 'laser.type', l: 'Type', t: 'int' },
-      { k: 'laser.speed', l: 'Speed', t: 'na', wide: 1 }, { k: 'laser.number', l: 'Number', t: 'int' }, { k: 'laser.error', l: 'Error', t: 'num' },
+    { h: 'Cannon', toggle: 'laser', f: [{ k: 'laser.damage', l: 'Damage', t: 'pair' }, { k: 'laser.rate', l: 'Rate', t: 'num' }, { k: 'laser.type', l: 'Type', t: 'int' },
+      { k: 'laser.speed', l: 'Speed', t: 'pair' }, { k: 'laser.number', l: 'Number', t: 'int' }, { k: 'laser.error', l: 'Error', t: 'num' },
       { k: 'laser.angle', l: 'Angle', t: 'num', u: '°' }, { k: 'laser.recoil', l: 'Recoil', t: 'num' }] },
   ],
   wing: [
@@ -170,6 +170,20 @@ const FIELDS = {
     { h: 'Movement', f: [{ k: 'specs.ship.mass', l: 'Mass', t: 'num' }, { k: 'specs.ship.speed', l: 'Speed', t: 'arr' }, { k: 'specs.ship.rotation', l: 'Turning', t: 'arr' }, { k: 'specs.ship.acceleration', l: 'Accel', t: 'arr' }] },
   ],
 };
+// Upgrades: most numbers are a pair [no upgrade, full upgrade]. These are the ship's stats, in the order the Index shows them.
+const BASICS = [{ k: 'name', l: 'Name', t: 'text', wide: 1 }, { k: 'level', l: 'Tier', t: 'int' }, { k: 'model', l: 'Model', t: 'int' }, { k: 'size', l: 'Size', t: 'num' }, { k: 'scale', l: 'Scale', t: 'num' }, { k: 'specs.ship.mass', l: 'Mass', t: 'num' }];
+const STATS = [['specs.shield.capacity', 'Shield'], ['specs.shield.reload', 'Shield regen'], ['specs.generator.capacity', 'Energy'], ['specs.generator.reload', 'Energy regen'],
+  ['specs.ship.speed', 'Speed'], ['specs.ship.rotation', 'Turning'], ['specs.ship.acceleration', 'Accel']];
+// [no upgrade, full upgrade] of a value that may be a number or a list (first and last entry)
+function pairOf(v) { const a = Array.isArray(v) ? v.filter(Number.isFinite) : Number.isFinite(v) ? [v] : []; return a.length ? [a[0], a[a.length - 1]] : [undefined, undefined]; }
+// damage of one volley of every cannon, and damage per second, for no upgrade and for full upgrades (guns as ShipModel.build lists them)
+function weaponStats(guns) {
+  if (!guns || !guns.length) return null;
+  let damage = [0, 0], dps = [0, 0];
+  for (const g of guns) { const n = g.number || 1, r = g.rate || 1; damage = damage.map((x, i) => x + g.damage[i] * n); dps = dps.map((x, i) => x + g.damage[i] * n * r); }
+  const rd = x => Math.round(x * 10) / 10;
+  return { guns: guns.length, damage: damage.map(rd), dps: dps.map(rd) };
+}
 const DEFAULT_LASER = { damage: [6, 8], rate: 3, type: 1, speed: [140, 170], number: 1, error: 0 };
 
 // text in a field -> value; undefined means "remove the key". Throws Error for text that is not a number / list.
@@ -279,5 +293,5 @@ function toFBX(model, ship) {
   return cat(out);
 }
 
-return { SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
+return { BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
 });
