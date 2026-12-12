@@ -63,7 +63,7 @@ const Workspace = (() => {
       for (const p of items) {
         const on = sel.includes(p.id), hid = hidden.has(p.id);
         html += `<div class="wsrow ${on ? 'sel' : ''} ${p.id === active() ? 'act' : ''} ${hid ? 'hid' : ''}" style="--lvl:2" data-id="${esc(p.id)}" role="treeitem" aria-selected="${on}">
-          <span class="ico">${ICON[p.kind]}</span><span class="nm">${esc(p.key)}</span>${p.mirrored ? '<span class="tag" title="Off center: mirrored to the other side">mirror</span>' : ''}${p.laser ? '<span class="tag" title="Has a cannon">cannon</span>' : ''}${p.propeller ? '<span class="tag" title="Has a booster flame">booster</span>' : ''}
+          <span class="ico">${ICON[p.kind]}</span><span class="nm" title="${esc(p.key)}">${esc(p.key)}</span><span class="tags">${p.mirrored ? '<span class="tag" title="Mirror: off center, so it is copied to the other side">M</span>' : ''}${p.laser ? '<span class="tag" title="Cannon: this body fires">C</span>' : ''}${p.propeller ? '<span class="tag" title="Booster: has a flame">B</span>' : ''}</span>
           <button type="button" class="eye" data-eye="${esc(p.id)}" aria-label="${hid ? 'Show' : 'Hide'} ${esc(p.key)}" title="${hid ? 'Show' : 'Hide'} (H)">${hid ? '◌' : '●'}</button></div>`;
       }
     }
@@ -101,21 +101,31 @@ const Workspace = (() => {
   }
   const rebuild = () => { viewer.show(build(ship), true); viewer.redraw(); };
 
+  // give a part a new name (a no-op when it is the same); the list and the code follow
+  function applyName(id, name) {
+    const old = E.split(id)[1];
+    if (!name.trim() || name === old) { renderTree(); lastKey = ''; renderProps(); return; }
+    const next = E.clone(ship), nid = E.rename(next, id, name);
+    if (!nid) { api.status('That name is empty or already used.'); renderTree(); lastKey = ''; renderProps(); return; }
+    if (hidden.delete(id)) hidden.add(nid);
+    if (subSel && subSel.id === id) pendingSub = { ...subSel, id: nid };
+    commit(next, sel.map(x => x === id ? nid : x));
+  }
+  function renameInProps(id) {
+    const b = $('props').querySelector('.pname'); if (!b) return;
+    const input = document.createElement('input'); input.type = 'text'; input.className = 'pname-in'; input.value = E.split(id)[1]; input.setAttribute('aria-label', 'Part name');
+    b.replaceWith(input); input.focus(); input.select();
+    let done = false;
+    const finish = ok => { if (done) return; done = true; if (ok) applyName(id, input.value); else { lastKey = ''; renderProps(); } };
+    input.onkeydown = e => { if (e.key === 'Enter') finish(true); else if (e.key === 'Escape') finish(false); e.stopPropagation(); };
+    input.onblur = () => finish(true);
+  }
   function rename(id) {
     const row = $('wsTree').querySelector(`[data-id="${CSS.escape(id)}"] .nm`); if (!row) return;
     const old = E.split(id)[1], input = document.createElement('input'); input.className = 'rn'; input.value = old; input.setAttribute('aria-label', 'Part name');
     row.replaceWith(input); input.focus(); input.select();
     let done = false;
-    const finish = ok => {
-      if (done) return; done = true;
-      const name = input.value;
-      if (ok && name.trim() && name !== old) {
-        let nid = null; const next = E.clone(ship); nid = E.rename(next, id, name);
-        if (!nid) { api.status('That name is empty or already used.'); renderTree(); return; }
-        if (hidden.delete(id)) hidden.add(nid);
-        commit(next, sel.map(x => x === id ? nid : x));
-      } else renderTree();
-    };
+    const finish = ok => { if (done) return; done = true; if (ok) applyName(id, input.value); else renderTree(); };
     input.onkeydown = e => { if (e.key === 'Enter') finish(true); else if (e.key === 'Escape') finish(false); e.stopPropagation(); };
     input.onblur = () => finish(true);
   }
@@ -139,7 +149,7 @@ const Workspace = (() => {
     }
     lastKey = key;
     let html = '';
-    if (id) html += `<div class="who"><b>${esc(E.split(id)[1])}</b><span class="dim">${kind}${sel.length > 1 ? ` · ${sel.length} selected (edits apply to all ${kind}s among them)` : ''}</span></div>`;
+    if (id) html += `<div class="who"><button type="button" class="pname" title="Click to rename (F2)">${esc(E.split(id)[1])}</button><span class="dim">${kind}${sel.length > 1 ? ` · ${sel.length} selected (edits apply to all ${kind}s among them)` : ''}</span></div>`;
     if (id && subSel && subSel.id === id) {
       html += `<h3>Section ${subSel.sec}<button type="button" class="linkbtn" id="subOff" title="Back to the whole part (Esc)">Whole part</button></h3><div class="grid">` +
         E.sectionFields(ship, id, subSel.sec).map(([k, l]) => `<label class="fld"><span>${l} [${subSel.sec}]</span><input type="text" data-sk="${k}" value="${esc(E.fmtField('num', E.getAt(src, k, subSel.sec)))}" autocomplete="off" spellcheck="false"></label>`).join('') +
@@ -228,6 +238,7 @@ const Workspace = (() => {
     box.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.tex[data-i]')) { e.preventDefault(); texAct(e); } });
     box.addEventListener('click', e => {
       if (texAct(e)) return;
+      if (e.target.closest('.pname')) { renameInProps(active()); return; }
       if (e.target.id === 'subOff') { subSel = null; lastKey = ''; changed(); return; }
       if (e.target.id !== 'scaleGo') return;
       const f = Number($('scaleIn').value); if (!(f > 0)) { $('scaleIn').classList.add('bad'); return; }
@@ -466,7 +477,8 @@ const Workspace = (() => {
     if (low === 'x' || k === 'Delete') { if (sel.length) { e.preventDefault(); del(); } return; }
     if (low === 'h' && !e.shiftKey) { if (sel.length) { e.preventDefault(); toggleHide(sel.slice()); } return; }
     if (k === 'F2' && active()) { e.preventDefault(); $('wsTree').focus(); rename(active()); return; }
-    if (low === 'q') setTool('select'); else if (low === 'w') setTool('move'); else if (low === 'e') setTool('rotate'); else if (low === 't') setTool('scale');
+    if (/^Digit[1-4]$/.test(e.code) && !e.shiftKey) setTool(['select', 'move', 'rotate', 'scale'][+e.code.slice(5) - 1]);
+    else if (low === 'q') setTool('select'); else if (low === 'w') setTool('move'); else if (low === 'e') setTool('rotate'); else if (low === 't') setTool('scale');
     else if (k === 'Escape') { if (subSel) { subSel = null; lastKey = ''; changed(); } else if (sel.length) setSel([]); }
     else if (e.code === 'NumpadDecimal' || k === '.') frameSel(); else if (k === 'Home') viewer.resetCamera();
     else if (e.code === 'Numpad1') viewer.view(e.ctrlKey ? 'side' : 'front'); else if (e.code === 'Numpad3') viewer.view('side'); else if (e.code === 'Numpad7') viewer.view('top'); else if (e.code === 'Numpad5' || e.code === 'Numpad0') viewer.view('iso');
