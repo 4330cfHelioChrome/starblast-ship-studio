@@ -90,7 +90,7 @@
 <tr><td><kbd>Shift</kbd>+click</td><td>Add to the selection. The last one picked is the <i>active</i> part (shown in Properties, used by Align and Parent).</td></tr>
 <tr><td><kbd>Ctrl</kbd>+click</td><td>Toggle a part in or out of the selection.</td></tr>
 <tr><td><kbd>A</kbd> or <kbd>Ctrl+A</kbd></td><td>Select all. <kbd>Alt+A</kbd> selects none, <kbd>Ctrl+I</kbd> inverts. <kbd>Esc</kbd> also clears.</td></tr>
-<tr><td><kbd>B</kbd></td><td>Box select: drag a rectangle (<kbd>Shift</kbd> adds, <kbd>Esc</kbd> cancels).</td></tr>
+<tr><td>Left drag</td><td>Box select: drag a rectangle on empty space or over parts (<kbd>Shift</kbd> adds, <kbd>Esc</kbd> cancels). <kbd>B</kbd> does the same.</td></tr>
 <tr><td><kbd>Shift+G</kbd></td><td>Select every part of the same kind as the active one.</td></tr>
 <tr><td><kbd>{</kbd> <kbd>}</kbd></td><td>Add the parent / the children of the selection.</td></tr>
 <tr><td><kbd>Alt</kbd>+click</td><td>Pick a single section of a part (one value of each list). While Alt is held every point of the model is shown and the section under the mouse is outlined. Properties then shows a Section tab; <kbd>Esc</kbd> returns to the whole part.</td></tr>
@@ -113,8 +113,8 @@
 
 <h2 id="camera">Camera</h2>
 <table class="keys">
-<tr><td>Drag</td><td>Turn the camera (down to the underside as well).</td></tr>
-<tr><td><kbd>Shift</kbd>+drag, right drag</td><td>Move the camera sideways. Two fingers on a touch screen (they also pinch to zoom).</td></tr>
+<tr><td>Right drag</td><td>Turn the camera (down to the underside as well). On a touch screen one finger turns.</td></tr>
+<tr><td><kbd>Shift</kbd>+right drag</td><td>Move the camera sideways. Two fingers on a touch screen (they also pinch to zoom).</td></tr>
 <tr><td>Wheel</td><td>Zoom towards the mouse. <kbd>Ctrl</kbd>+wheel sets how fast the wheel zooms.</td></tr>
 <tr><td><kbd>F</kbd> or <kbd>Numpad .</kbd></td><td>Frame: the camera flies to the selection (nothing selected: the whole ship). A selected reference or, in Edit mode, the selected rings are framed too.</td></tr>
 <tr><td><kbd>Home</kbd> or <kbd>Shift+C</kbd></td><td>Fit the whole ship.</td></tr>
@@ -255,7 +255,7 @@
 <h3>Selecting and showing</h3>
 <table class="keys">
 <tr><td><kbd>A</kbd> / <kbd>Ctrl+A</kbd>, <kbd>Alt+A</kbd>, <kbd>Ctrl+I</kbd></td><td>Select all, none, invert</td></tr>
-<tr><td><kbd>B</kbd></td><td>Box select</td></tr>
+<tr><td><kbd>B</kbd>, left drag</td><td>Box select</td></tr>
 <tr><td><kbd>Shift+G</kbd>, <kbd>{</kbd> <kbd>}</kbd></td><td>Select same kind; add parent / children</td></tr>
 <tr><td><kbd>H</kbd>, <kbd>Alt+H</kbd>, <kbd>Shift+H</kbd>, <kbd>Numpad /</kbd></td><td>Hide, show all, isolate, local view</td></tr>
 <tr><td><kbd>Z</kbd> / <kbd>Alt+Z</kbd>, <kbd>Shift+F</kbd>, <kbd>Shift+E</kbd></td><td>X-ray, floor grid, axes</td></tr>
@@ -290,6 +290,7 @@
 </table>
 <h3>Camera</h3>
 <table class="keys">
+<tr><td>Right drag, <kbd>Shift</kbd>+right drag</td><td>Turn the camera, move the camera sideways</td></tr>
 <tr><td><kbd>F</kbd> / <kbd>Numpad .</kbd></td><td>Frame the selection (in Edit mode F fills an end instead; Numpad . still frames)</td></tr>
 <tr><td><kbd>Home</kbd>, <kbd>Shift+C</kbd></td><td>Fit the whole ship</td></tr>
 <tr><td><kbd>Numpad 1</kbd> <kbd>3</kbd> <kbd>7</kbd> (+<kbd>Ctrl</kbd>), <kbd>5</kbd>, <kbd>0</kbd>, <kbd>4</kbd> <kbd>6</kbd> <kbd>8</kbd> <kbd>2</kbd></td><td>Axis views, perspective on / off, angled view, turn in steps</td></tr>
