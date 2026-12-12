@@ -235,10 +235,10 @@ const Workspace = (() => {
   /* ---------- options: pivot, snap target, proportional and mirror editing ---------- */
   let pivot = 'median', snapMode = 'grid', propOn = false, propR = 2, mirOn = false, wrapOn = false;
   const OPTKEY = 'ship-studio:opts';
-  let qualNow = 'auto';
+  let qualNow = 'fast';
   function saveOpts(q) { if (q) qualNow = q; try { localStorage.setItem(OPTKEY, JSON.stringify({ pivot, snapMode, propR, mirOn, wrapOn, qual: qualNow })); } catch (e) {} }
   function initOpts() {
-    let qual = 'auto';
+    let qual = 'fast';
     try { const o = JSON.parse(localStorage.getItem(OPTKEY) || '{}'); if (o.pivot) pivot = o.pivot; if (o.snapMode) snapMode = o.snapMode; if (o.propR) propR = o.propR; mirOn = !!o.mirOn; wrapOn = !!o.wrapOn; if (o.qual) qual = o.qual; } catch (e) {}
     propOn = false; qualNow = qual;                                           // proportional editing always starts off
     $('qualSel').value = qual; viewer.setQuality(qual); $('qualSel').onchange = e => { qual = e.target.value; viewer.setQuality(qual); saveOpts(qual); };
