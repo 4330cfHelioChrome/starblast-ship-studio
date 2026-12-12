@@ -735,7 +735,7 @@ const Workspace = (() => {
       const b = e.target.closest('[data-export]'); if (!b) return; close();
       const s = E.clone(ship), name = ship.name || 'ship';
       switch (b.dataset.export) {
-        case 'mod': save(E.modCode(s), E.fileName(s, '_mod.js'), 'text/javascript'); break;
+        case 'mod': save(E.modCode(s), E.fileName(s, '_mod.js'), 'text/javascript'); api.markSaved(); break;
         case 'png': case 'pngt': viewer.snapshot(b.dataset.export === 'pngt', blob => { if (blob) save(blob, E.fileName(s, '.png')); else api.status('The picture needs WebGL.'); }); break;
         case 'obj': save(E.toOBJ(ShipModel.build(s), s), E.fileName(s, '.obj'), 'text/plain'); break;
         case 'fbx': save(E.toFBX(ShipModel.build(s), s), E.fileName(s, '.fbx'), 'application/octet-stream'); break;
