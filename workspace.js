@@ -7,7 +7,7 @@ const Workspace = (() => {
   const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   let api = null, viewer = null;
   let ship = null;                                   // the ship as last read from the code
-  let hlMode = 'edges', texPeek = false, cHover = null, gridOn = true, axesOn = true, gHover = null, snapOn = false, snapStep = 5, kindsOff = new Set(), xrayOn = false, lastSub = null, altHeld = false, hoverSec = null, pendingSub = null, subSel = null, sel = [], hidden = new Set(), hover = null, pendingSel = null, tool = 'select', op = null, mouse = null, filter = '';
+  let cut = null, hlMode = 'edges', texPeek = false, cHover = null, gridOn = true, axesOn = true, gHover = null, snapOn = false, snapStep = 5, kindsOff = new Set(), xrayOn = false, lastSub = null, altHeld = false, hoverSec = null, pendingSub = null, subSel = null, sel = [], hidden = new Set(), hover = null, pendingSel = null, tool = 'select', op = null, mouse = null, filter = '';
   let toggleSnap = () => {};
   let hist = [], fut = [], busy = false, lastKey = '';
 
@@ -65,7 +65,7 @@ const Workspace = (() => {
   const folded = new Set();
   function partRow(p, lvl, child) {
     const on = sel.includes(p.id), hid = hidden.has(p.id);
-    return `<div class="wsrow ${on ? 'sel' : ''} ${p.id === active() ? 'act' : ''} ${hid ? 'hid' : ''}" style="--lvl:${lvl}" data-id="${esc(p.id)}" role="treeitem" aria-selected="${on}">
+    return `<div class="wsrow ${on ? 'sel' : ''} ${p.id === active() ? 'act' : ''} ${hid ? 'hid' : ''}" style="--lvl:${lvl}" data-id="${esc(p.id)}" role="treeitem" aria-selected="${on}" draggable="true">
       <span class="ico">${child ? '↳' : ICON[p.kind]}</span><span class="nm" title="${esc(p.key)}${p.parent ? ' (child of ' + esc(E.split(p.parent)[1]) + ')' : ''}">${esc(p.key)}</span><span class="tags">${p.mirrored ? '<span class="tag" title="Mirror: off center, so it is copied to the other side">M</span>' : ''}${p.laser ? '<span class="tag" title="Cannon: this body fires">C</span>' : ''}${p.propeller ? '<span class="tag" title="Booster: has a flame">B</span>' : ''}</span>
       <button type="button" class="eye" data-eye="${esc(p.id)}" aria-label="${hid ? 'Show' : 'Hide'} ${esc(p.key)}" title="${hid ? 'Show' : 'Hide'} (H)">${hid ? '◌' : '●'}</button></div>`;
   }
@@ -102,6 +102,23 @@ const Workspace = (() => {
   }
   function bindTree() {
     const box = $('wsTree');
+    // drag a part onto another to make it a child of that part (onto the ship's name: free again)
+    let dragId = null;
+    const clearDrop = () => box.querySelectorAll('.dropt').forEach(r => r.classList.remove('dropt'));
+    box.addEventListener('dragstart', e => { const r = e.target.closest('[data-id]'); if (!r) { e.preventDefault(); return; } dragId = r.dataset.id; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', dragId); } catch (er) {} });
+    box.addEventListener('dragover', e => {
+      if (!dragId) return; const r = e.target.closest('[data-id], [data-root]'); if (!r) return;
+      const target = r.dataset.root ? null : r.dataset.id; if (target === dragId) return;
+      e.preventDefault(); e.dataTransfer.dropEffect = 'move'; clearDrop(); r.classList.add('dropt');
+    });
+    box.addEventListener('dragleave', e => { const r = e.target.closest('[data-id], [data-root]'); if (r && !r.contains(e.relatedTarget)) r.classList.remove('dropt'); });
+    box.addEventListener('dragend', () => { dragId = null; clearDrop(); });
+    box.addEventListener('drop', e => {
+      if (!dragId) return; const r = e.target.closest('[data-id], [data-root]'); if (!r) return; e.preventDefault();
+      const target = r.dataset.root ? null : r.dataset.id, ids2 = sel.includes(dragId) ? sel.slice() : [dragId]; dragId = null; clearDrop();
+      if (target === null) { if (!ids2.some(i => E.parentOf(ship, i))) return; mutate(s => { E.clearParent(s, ids2); }, ids2); return; }
+      mutate(s => { if (!E.setParent(s, ids2, target)) { api.status('Nothing changed: a part cannot become the child of itself or of one of its own children.'); return false; } }, ids2);
+    });
     box.addEventListener('click', e => {
       const eye = e.target.closest('[data-eye]'); if (eye) { toggleHide([eye.dataset.eye]); return; }
       const geye = e.target.closest('[data-geye]'); if (geye) { toggleHide(E.members(ship, geye.dataset.geye)); return; }
@@ -295,10 +312,13 @@ const Workspace = (() => {
   const texList = v => (Array.isArray(v) ? v : v == null ? [] : [v]).map(Number).filter(Number.isFinite);
   const atlasNow = () => viewer.atlas() || (atlasFallback = atlasFallback || ShipTextures.atlas());
   let atlasFallback = null;
-  function drawTex(cv, n) {
-    const t = ShipTextures.tile(n), g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
-    try { g.drawImage(atlasNow(), t.col * ShipTextures.TW, t.row * ShipTextures.TH, ShipTextures.TW, ShipTextures.TH, 0, 0, cv.width, cv.height); } catch (e) { /* atlas not readable */ }
-    if (t.dark) { g.fillStyle = 'rgba(0,0,0,' + (1 - ShipTextures.DARK) + ')'; g.fillRect(0, 0, cv.width, cv.height); }
+  function drawTex(cv, n) {                                                    // the tile as the game reads it: the decimal part slides the window sideways (wrapping along the sheet)
+    const t = ShipTextures.tile(n), g = cv.getContext('2d'), W = ShipTextures.TW, H = ShipTextures.TH, N = ShipTextures.COLS * W; g.clearRect(0, 0, cv.width, cv.height);
+    try {
+      const at = atlasNow(), x0 = (t.col + t.frac) * W, y0 = t.row * H, w1 = Math.min(W, N - x0);
+      g.drawImage(at, x0, y0, w1, H, 0, 0, cv.width * w1 / W, cv.height);
+      if (w1 < W) g.drawImage(at, 0, y0, W - w1, H, cv.width * w1 / W, 0, cv.width * (W - w1) / W, cv.height);
+    } catch (e) { /* atlas not readable */ }
   }
   function paintTex() {
     const row = $('props').querySelector('[data-tex]'); if (!row) return;
@@ -314,15 +334,17 @@ const Workspace = (() => {
     closePick(); peek(true);
     pop = document.createElement('div'); pop.className = 'texpick'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Choose a texture');
     const N = ShipTextures.COLS * ShipTextures.ROWS;
-    let html = `<div class="texhead"><b>Textures</b><label class="darkopt" title="Texture n.9 is the darker variant of n (for example 3.9)"><input type="checkbox" id="texDark" ${Math.abs(cur - Math.floor(cur) - .9) < .05 ? 'checked' : ''}> Dark (n.9)</label><span class="dim">click one · Esc closes</span></div><div class="texgrid">`;
+    const f0 = Math.round((cur - Math.floor(cur)) * 100) / 100;
+    let html = `<div class="texhead"><b>Textures</b><span class="dim">click one · Esc closes</span></div><label class="shiftopt" title="The decimal part of a texture number (3.9, 10.24 ...) slides the sampling window sideways over the sheet: 3.9 shows texture 4">Decimal part <input type="range" id="texShift" min="0" max="0.99" step="0.01" value="${f0}"><output id="texShiftOut">.${String(Math.round(f0 * 100)).padStart(2, '0')}</output></label><div class="texgrid">`;
     for (let n = 0; n < N; n++) html += `<button type="button" class="tcell ${n === Math.floor(cur) ? 'on' : ''}" data-n="${n}" title="Texture ${n}"><canvas width="64" height="16"></canvas><b>${n}</b></button>`;
     pop.innerHTML = html + '</div>'; document.body.appendChild(pop);
-    pop.querySelectorAll('.tcell').forEach(b => drawTex(b.querySelector('canvas'), +b.dataset.n));
+    pop.querySelectorAll('.tcell').forEach(b => drawTex(b.querySelector('canvas'), +b.dataset.n + f0));
     const r = anchor.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
     pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px';
     pop.style.top = (r.bottom + 6 + h > innerHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6) + 'px';
-    pop.addEventListener('change', e => { if (e.target.id !== 'texDark') return; pop.querySelectorAll('.tcell').forEach(b => drawTex(b.querySelector('canvas'), +b.dataset.n + (e.target.checked ? .9 : 0))); });
-    pop.addEventListener('click', e => { const b = e.target.closest('.tcell'); if (b) { const n = +b.dataset.n + ($('texDark') && $('texDark').checked ? .9 : 0); closePick(); onPick(n); } });
+    const shift = () => Math.round(Number($('texShift').value) * 100) / 100;
+    pop.addEventListener('input', e => { if (e.target.id !== 'texShift') return; $('texShiftOut').textContent = '.' + String(Math.round(shift() * 100)).padStart(2, '0'); pop.querySelectorAll('.tcell').forEach(b => drawTex(b.querySelector('canvas'), +b.dataset.n + shift())); });
+    pop.addEventListener('click', e => { const b = e.target.closest('.tcell'); if (b) { const n = Math.round((+b.dataset.n + shift()) * 100) / 100; closePick(); onPick(n); } });
     pop.addEventListener('keydown', e => { if (e.key === 'Escape') { closePick(); anchor.focus && anchor.focus(); } });
     document.addEventListener('pointerdown', outside, true);
     (pop.querySelector('.tcell.on') || pop.querySelector('.tcell')).focus();
@@ -407,7 +429,8 @@ const Workspace = (() => {
   }
 
   /* ---------- picking and the overlay ---------- */
-  function pick(x, y) {
+  const pick = (x, y) => { const f = pickFace(x, y); return f ? f.key : null; };
+  function pickFace(x, y) {
     const m = viewer.model(); if (!m) return null;
     const proj = viewer.projector(), P = m.vertices.map(v => proj(v)); let best = null, bd = Infinity;
     for (const f of m.faces) {
@@ -415,7 +438,7 @@ const Workspace = (() => {
       const den = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y); if (Math.abs(den) < 1e-9) continue;
       const u = ((b.y - c.y) * (x - c.x) + (c.x - b.x) * (y - c.y)) / den, v = ((c.y - a.y) * (x - c.x) + (a.x - c.x) * (y - c.y)) / den, w = 1 - u - v;
       if (u < -1e-6 || v < -1e-6 || w < -1e-6) continue;
-      const d = u * a.d + v * b.d + w * c.d; if (d < bd) { bd = d; best = f.key; }
+      const d = u * a.d + v * b.d + w * c.d; if (d < bd) { bd = d; best = f; }
     }
     return best;
   }
@@ -432,6 +455,41 @@ const Workspace = (() => {
     const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; let n = 0;
     for (const f of m.faces) if (sel.includes(f.key)) for (const i of f.i) { n++; for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], m.vertices[i][k]); hi[k] = Math.max(hi[k], m.vertices[i][k]); } }
     return n ? lo.map((x, k) => (x + hi[k]) / 2) : null;
+  }
+  /* ---------- loop cut (Ctrl+R): new sections in the middle of a segment ---------- */
+  // cut = { n: number of cuts, hit: { id, seg, side } | null }. The wheel changes n, a click cuts, Esc leaves.
+  function cutOn(on) {
+    if (on === !!cut) return;
+    if (on && (op || !ship)) return;
+    cut = on ? { n: 1, hit: null } : null; viewer.canvas.classList.toggle('tool-cut', !!cut);
+    const line = $('opLine');
+    if (cut) { line.hidden = false; line.dataset.op = '1'; cutText(); updateCutHover(); } else { line.hidden = true; delete line.dataset.op; }
+    viewer.redraw();
+  }
+  const cutText = () => { $('opLine').textContent = `Loop cut: ${cut.n} cut${cut.n > 1 ? 's' : ''}${cut.hit ? ` in ${E.split(cut.hit.id)[1]}, between sections ${cut.hit.seg} and ${cut.hit.seg + 1}` : ' (point at a body or wing)'}   (wheel: more / fewer cuts · click: cut · Esc: cancel)`; };
+  function updateCutHover() {
+    if (!cut || !mouse) return;
+    const f = pickFace(mouse.x, mouse.y), g = f && E.split(f.key)[0], ok = f && (g === 'bodies' || g === 'wings') && Number.isInteger(f.seg);
+    const hit = ok ? { id: f.key, seg: f.seg, side: f.side } : null, same = (!hit && !cut.hit) || (hit && cut.hit && hit.id === cut.hit.id && hit.seg === cut.hit.seg && hit.side === cut.hit.side);
+    if (!same) { cut.hit = hit; cutText(); viewer.redraw(); }
+  }
+  function confirmCut() {
+    if (!cut || !cut.hit) return; const { id, seg } = cut.hit, n = cut.n; cutOn(false);
+    mutate(s => { if (!E.cutSegment(s, id, seg, n)) { api.status('This part cannot be cut there.'); return false; } }, sel.slice());
+  }
+  function drawCut(g, proj) {                                                      // the rings that would be made, like Blender's yellow loop (here white)
+    const m = viewer.model(); if (!m || !cut || !cut.hit) return; const { id, seg, side } = cut.hit;
+    const A = m.sections.find(x => x.key === id && x.sec === seg && x.side === side), B = m.sections.find(x => x.key === id && x.sec === seg + 1 && x.side === side);
+    if (!A || !B) return;
+    let ia = A.v, ib = B.v;
+    if (E.split(id)[0] === 'wings') { const pts = v => (v.length >= 4 ? [v[0], v[1], v[3], v[2]] : [v[0], v[v.length - 1]]); ia = pts(A.v); ib = pts(B.v); if (ia.length !== ib.length) { ia = [A.v[0], A.v[A.v.length > 3 ? 3 : A.v.length - 1]]; ib = [B.v[0], B.v[B.v.length > 3 ? 3 : B.v.length - 1]]; } }
+    g.save(); g.lineJoin = 'round'; g.lineCap = 'round';
+    for (let k = 1; k <= cut.n; k++) {
+      const t = k / (cut.n + 1), pts = ia.map((a, u) => { const p = m.vertices[a], q = m.vertices[ib[u]]; return proj([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t]); });
+      g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); if (pts.length > 2) g.closePath();
+      g.strokeStyle = 'rgba(8,10,14,.6)'; g.lineWidth = 5; g.stroke(); g.strokeStyle = '#ffffff'; g.lineWidth = 2.2; g.stroke();
+    }
+    g.restore();
   }
   const secOf = m => (subSel ? m.sections.find(x => x.key === subSel.id && x.sec === subSel.sec && x.side === subSel.side) : null);
   // Alt+click: one section of the part under the cursor (one value of each of its lists)
@@ -578,6 +636,7 @@ const Workspace = (() => {
     const m = viewer.model(); if (!m) return;
     const proj = viewer.projector(), P = m.vertices.map(v => proj(v));
     if (gridOn) drawGrid(g, w, h, proj, m);
+    if (cut) drawCut(g, proj);
     if (axesOn || activeAxes().length) drawAxes(g, w, h, m);
     const paint = (keys, fill, stroke, lw) => {
       g.lineJoin = 'round';
@@ -771,14 +830,16 @@ const Workspace = (() => {
         mouse = rel(e); altHeld = e.altKey;
         if (op) { if (!op.drag) { op.ctrl = e.ctrlKey; updateOp(mouse); } return; }                  // G / R / S: the mouse drives the operation
         if (hoverRaf) return;
-        hoverRaf = requestAnimationFrame(() => { hoverRaf = 0; const ch = compassHit(mouse); if (ch !== cHover) { cHover = ch; cv.classList.toggle('tool-handle', !!ch); viewer.redraw(); } if (ch) return; updateGizmoHover(); const h = gHover ? null : pick(mouse.x, mouse.y); if (h !== hover) { hover = h; cv.classList.toggle('tool-pick', !!h); viewer.redraw(); } updateAltHover(); });
+        hoverRaf = requestAnimationFrame(() => { hoverRaf = 0; if (cut) { updateCutHover(); return; } const ch = compassHit(mouse); if (ch !== cHover) { cHover = ch; cv.classList.toggle('tool-handle', !!ch); viewer.redraw(); } if (ch) return; updateGizmoHover(); const h = gHover ? null : pick(mouse.x, mouse.y); if (h !== hover) { hover = h; cv.classList.toggle('tool-pick', !!h); viewer.redraw(); } updateAltHover(); });
       },
       leave() { if (hover || hoverSec || gHover || cHover) { hover = null; hoverSec = null; gHover = null; cHover = null; viewer.redraw(); } },
+      wheel(e) { if (!cut) return false; cut.n = Math.max(1, Math.min(30, cut.n + (e.deltaY < 0 ? 1 : -1))); cutText(); viewer.redraw(); return true; },
       dbl: true,
     });
     cv.addEventListener('pointerup', e => {
       if (!downAt || e.button !== 0) return; const d = downAt; downAt = null;
       if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 4 || performance.now() - d.t > 600) return;      // it was a drag: the view turned
+      if (cut) { mouse = d.p; updateCutHover(); confirmCut(); return; }
       if (d.alt) { pickSection(d.p); return; }
       const id = pick(d.p.x, d.p.y);
       if (!id) { if (!d.shift && !d.ctrl) setSel([]); return; }
@@ -825,6 +886,8 @@ const Workspace = (() => {
     if (mod && low === 'y') { e.preventDefault(); undo(true); return; }
     if (mod && low === 'a') { e.preventDefault(); setSel(ids().filter(i => !hidden.has(i))); return; }
     if (mod && low === 'i') { e.preventDefault(); setSel(ids().filter(i => !sel.includes(i) && !hidden.has(i))); return; }
+    if (mod && low === 'r') { e.preventDefault(); cutOn(!cut); return; }
+    if (cut && k === 'Escape') { e.preventDefault(); cutOn(false); return; }
     if (mod && low === 'p') { e.preventDefault(); parentSel(); return; }
     if (mod && low === 'g') { e.preventDefault(); e.shiftKey ? ungroupSel() : groupSel(); return; }
     if (mod && low === 'd') { e.preventDefault(); duplicate(); return; }
@@ -836,6 +899,11 @@ const Workspace = (() => {
     if (e.altKey && low === 'h') { e.preventDefault(); showAll(); return; }
     if (e.altKey && low === 'z') { e.preventDefault(); setXray(!xrayOn); return; }
     if (e.altKey) return;
+    if ((k === '[' || k === ']') && !mod) {                                          // snap step: [ smaller, ] larger
+      e.preventDefault(); const opts = [...$('snapStep').options].map(o => Number(o.value)), i = Math.max(0, opts.indexOf(snapStep)), j = Math.max(0, Math.min(opts.length - 1, i + (k === ']' ? 1 : -1)));
+      snapStep = opts[j]; $('snapStep').value = String(snapStep); try { localStorage.setItem('ship-studio:snapstep', String(snapStep)); } catch (er) {} viewer.redraw();
+      viewer.toast(`Snap step ${snapStep}${snapOn ? '' : ' (Snap is off: Shift+Tab turns it on)'}`); return;
+    }
     if (k === 'Tab' && e.shiftKey) { e.preventDefault(); toggleSnap(); return; }
     if (low === 'p' && !e.shiftKey) { if (sel.length) { e.preventDefault(); separateSel(); } return; }
     if (e.shiftKey && low === 'h') { e.preventDefault(); isolate(); return; }
