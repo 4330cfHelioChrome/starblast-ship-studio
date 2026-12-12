@@ -15,6 +15,9 @@ every ship) and the [Starblast Sector Index](https://github.com/4330cfHelioChrom
 - **Fire**: the cannons shoot from the positions the code gives, at their own rate, speed and damage (bigger damage, bigger shot), as the real game
   draws them. The motion is illustrative.
 - **Ship color**: eight swatches and a slider; the color-based textures and the flames follow it. Remembered per browser.
+- **Find ship** (Ctrl+K): search every ship of the Ship Index (vanilla and mods) and load its code. The code is read live from the original source (pmgl's Starblast modding repository, or the mod's own script) and is never stored here; the models belong to their authors.
+- **Starts from the Fly**, read live the same way (a small built-in example ship is used if it cannot be read). **New ship** goes back to it.
+- **One screen**: on a wide, tall window the whole Studio fits without page scrolling; each panel scrolls inside itself.
 - **Workspace** (like Roblox Studio's Explorer): a list of every body, wing and ring with hide / show, mirror, cannon and booster tags; filter, rename (F2 or double-click), add, copy, delete.
 - **Select in the 3D view**: click a part (Shift+click adds, Ctrl+click toggles, Ctrl+A all, Alt+A none, Ctrl+I invert). The selection is outlined and shows move / rotate / scale handles.
 - **Blender-style editing**: **G** move, **R** rotate, **S** scale; then **X / Y / Z** locks an axis, a typed number sets the exact value, Enter or click applies, Esc or right click cancels, Ctrl snaps. Tools on the bar: Select (Q), Move (W), Rotate (E), Scale (T). Shift+D copies, X / Delete deletes, H hides (Alt+H shows all), Numpad 1 / 3 / 7 / 5 change the view, Ctrl+Z / Ctrl+Shift+Z undo and redo.
