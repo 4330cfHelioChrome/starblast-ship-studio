@@ -76,7 +76,7 @@
       <div class="tools" id="tools" role="toolbar" aria-label="Tools">
         <button type="button" data-tool="select" aria-pressed="true" title="Select (Q)">Select</button><button type="button" data-tool="move" aria-pressed="false" title="Move (W). Or press G">Move</button><button type="button" data-tool="rotate" aria-pressed="false" title="Rotate (E). Or press R">Rotate</button><button type="button" data-tool="scale" aria-pressed="false" title="Scale (T). Or press S">Scale</button>
         <span class="seg" id="upgSeg" role="group" aria-label="Upgrade level of the cannons in the preview"><em>Upgrade</em><button type="button" data-u="none" aria-pressed="false" title="Shots as with no upgrades">None</button><button type="button" data-u="full" aria-pressed="false" title="Shots with full upgrades">Full</button><button type="button" data-u="range" aria-pressed="true" title="Anything between none and full">Range</button></span><span class="touchonly"><button type="button" id="multiBtn" aria-pressed="false" title="Touch: the next taps add to the selection (like Shift+click)">Multi</button><button type="button" id="secBtn" aria-pressed="false" title="Touch: the next tap picks one section of a part (like Alt+click)">Section</button></span>
-        <span class="grow"></span><button type="button" id="fireBtn" class="fire" aria-pressed="false" title="Fire the cannons (F)">Fire</button><button type="button" id="undoBtn" title="Undo (Ctrl+Z)">Undo</button><button type="button" id="redoBtn" title="Redo (Ctrl+Shift+Z)">Redo</button>
+        <span class="grow"></span><button type="button" id="fireBtn" class="fire" aria-pressed="false" title="Fire the cannons (Ctrl+F)">Fire</button><button type="button" id="undoBtn" title="Undo (Ctrl+Z)">Undo</button><button type="button" id="redoBtn" title="Redo (Ctrl+Shift+Z)">Redo</button>
       </div>
       <div class="cvwrap"><canvas id="refCv" aria-hidden="true" hidden></canvas><canvas id="modelCv" aria-label="3D preview of the ship; click a part to select it, drag to rotate, scroll or pinch to zoom" tabindex="0"></canvas><canvas id="selCv" aria-hidden="true"></canvas><div id="opLine" class="opline" role="status" hidden></div><p id="modelEmpty" class="cvempty" hidden>No 3D data in this code</p></div>
       <div class="vbar"><span class="dim">Drag: rotate · Shift+drag / right drag: move camera · wheel: zoom · Ctrl+wheel: zoom speed</span>
@@ -85,6 +85,7 @@
 <label>Snap to <select id="snapTo" title="What Snap snaps to"><option value="grid">Grid steps</option><option value="points">Points of other parts</option></select></label>
 <label class="chk"><input type="checkbox" id="propOn"> Proportional editing <kbd>O</kbd></label>
 <label>Falloff <select id="propR" title="How many rings on each side follow"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>6</option></select> rings</label>
+<label>Picture <select id="qualSel" title="Auto draws fewer pixels when the page is slow; Sharp always draws every pixel"><option value="auto">Auto (faster when slow)</option><option value="full">Always sharp</option></select></label>
 <label class="chk"><input type="checkbox" id="mirOn"> Mirror editing <span class="dim">(rings of a part and its _L / _mirror copy move together)</span></label></div></span><button type="button" id="checkBtn" title="Check the ship for things that are likely to go wrong in the game">Check</button><span class="menuwrap"><button type="button" id="showBtn" aria-haspopup="true" aria-expanded="false" title="Hide kinds of parts or the booster flames for a moment, and the field of view">View ▾</button><div id="showMenu" class="menu showmenu" hidden><label><input type="checkbox" data-show="bodies" checked> Bodies</label><label><input type="checkbox" data-show="wings" checked> Wings</label><label><input type="checkbox" data-show="tori" checked> Rings</label><label><input type="checkbox" data-show="flames" checked> Booster flames</label><button type="button" id="showAll">Show everything</button><div class="hlrow"><span>Selection highlight</span><label><input type="radio" name="hl" value="edges" checked> Outline</label><label><input type="radio" name="hl" value="full"> All edges</label><label><input type="radio" name="hl" value="off"> Off</label><small>It also hides itself while you edit a texture.</small></div><div class="fovrow"><label for="fov">Field of view</label><span><input type="range" id="fov" min="10" max="120" step="1" value="35"><output id="fovOut" for="fov">35°</output><button type="button" id="fovReset" title="Back to 35°">Reset</button></span><small>Zooming moves the camera; it does not change this.</small></div></div></span><button type="button" id="invRot" aria-pressed="false" title="Swap the direction of up / down dragging (left / right stays)">Invert up/down</button><button type="button" data-view="top">Top</button><button type="button" data-view="bottom">Bottom</button><button type="button" data-view="side">Side</button><button type="button" data-view="front">Front</button><button type="button" data-view="iso">3D</button></span></div>
       <p class="dim gunnote" id="gunInfo" hidden></p>
       <div class="huebox" role="group" aria-labelledby="hueLbl">
@@ -626,11 +627,15 @@ const viewer = (() => {
   let overlayDirty = true;
   // Picture sharpness follows the speed: when the pictures come slowly (a slow graphics card, a huge ship, a very sharp screen) the 3D view is drawn with fewer
   // pixels (down to half) and stretched; it sharpens again when things are fast. busyUntil: the camera is being turned, so the overlay may skip its costly parts.
-  let rscale = 1, lastDraw = 0, ema = 16, good = 0, busyUntil = 0, busyT = 0;
+  let rscale = 1, lastDraw = 0, slow = 0, fast = 0, quality = 'auto', busyUntil = 0, busyT = 0;
   const bump = () => { busyUntil = performance.now() + 170; clearTimeout(busyT); busyT = setTimeout(() => redraw(), 190); };
   const draw = anim => {
     const t0 = performance.now(), dt = t0 - lastDraw; lastDraw = t0;
-    if (dt < 300) { ema = ema * .8 + dt * .2; if (ema > 40 && rscale > .5) { rscale = Math.max(.5, rscale * .8); ema = 24; good = 0; } else if (ema < (anim ? 36 : 20) && rscale < 1 && ++good > 100) { rscale = Math.min(1, rscale * 1.15); good = 0; } } else good = 0;
+    // Only a run of slow pictures one after the other counts (one slow picture, e.g. the page changing after a click, does not), and it sharpens again quickly.
+    if (dt > 0 && dt < 300) {
+      if (dt > 45) { slow++; fast = 0; } else { fast++; slow = 0; }
+      if (quality === 'auto') { if (slow >= 10 && rscale > .5) { rscale = Math.max(.5, rscale * .8); slow = 0; } else if (fast >= 20 && rscale < 1) { rscale = Math.min(1, rscale * 1.3); fast = 0; } }
+    } else { slow = 0; }
     gl ? drawGL() : draw2D(); if (afterDraw && (!anim || overlayDirty)) { overlayDirty = false; afterDraw(); }
   };
   let framePending = false;                                    // many redraw() calls in one frame draw once
@@ -756,7 +761,7 @@ const viewer = (() => {
     bgA = transparent ? 0 : baseA; drawGL();
     cv.toBlob(b => { bgA = baseA; redraw(); done(b); }, 'image/png');
   };
-  return { rect: crect, dirtyRect, busy: () => performance.now() < busyUntil, shipColor: () => hsv(hue / 360, .7, 1).map(x => x / 255), setBgAlpha(a) { baseA = bgA = a; redraw(); }, setGhost(k) { ghostKey = k; if (buf) { buf = null; } redraw(); }, show(m, keep = false) {
+  return { setQuality(q) { quality = q; if (q !== 'auto') rscale = 1; redraw(); }, getZoom: () => zoom, sceneRadius: () => radius, setCam(z, px, py) { zoom = Math.max(.2, Math.min(30, z)); pan = [px, py]; redraw(); }, rect: crect, dirtyRect, busy: () => performance.now() < busyUntil, shipColor: () => hsv(hue / 360, .7, 1).map(x => x / 255), setBgAlpha(a) { baseA = bgA = a; redraw(); }, setGhost(k) { ghostKey = k; if (buf) { buf = null; } redraw(); }, show(m, keep = false) {
       load(m, keep);                                                   // a new ship is fitted in the view, but the camera (angle, zoom, position, perspective) stays as you had it
       if (keep || shown) redraw(); else { shown = true; zoom = 1; pan = [0, 0]; view('iso'); }
     }, view, redraw, fire, isFiring: () => firing, webgl: !!gl,
