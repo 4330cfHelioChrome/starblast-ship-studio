@@ -63,29 +63,40 @@ const Workspace = (() => {
   const GROUP_LABEL = { bodies: 'Bodies', wings: 'Wings', tori: 'Rings' };
   let lastClick = null, lastTap = null;
   const folded = new Set();
-  function partRow(p, lvl) {
+  function partRow(p, lvl, child) {
     const on = sel.includes(p.id), hid = hidden.has(p.id);
     return `<div class="wsrow ${on ? 'sel' : ''} ${p.id === active() ? 'act' : ''} ${hid ? 'hid' : ''}" style="--lvl:${lvl}" data-id="${esc(p.id)}" role="treeitem" aria-selected="${on}">
-      <span class="ico">${ICON[p.kind]}</span><span class="nm" title="${esc(p.key)}">${esc(p.key)}</span><span class="tags">${p.mirrored ? '<span class="tag" title="Mirror: off center, so it is copied to the other side">M</span>' : ''}${p.laser ? '<span class="tag" title="Cannon: this body fires">C</span>' : ''}${p.propeller ? '<span class="tag" title="Booster: has a flame">B</span>' : ''}</span>
+      <span class="ico">${child ? '↳' : ICON[p.kind]}</span><span class="nm" title="${esc(p.key)}${p.parent ? ' (child of ' + esc(E.split(p.parent)[1]) + ')' : ''}">${esc(p.key)}</span><span class="tags">${p.mirrored ? '<span class="tag" title="Mirror: off center, so it is copied to the other side">M</span>' : ''}${p.laser ? '<span class="tag" title="Cannon: this body fires">C</span>' : ''}${p.propeller ? '<span class="tag" title="Booster: has a flame">B</span>' : ''}</span>
       <button type="button" class="eye" data-eye="${esc(p.id)}" aria-label="${hid ? 'Show' : 'Hide'} ${esc(p.key)}" title="${hid ? 'Show' : 'Hide'} (H)">${hid ? '◌' : '●'}</button></div>`;
   }
   function renderTree() {
     const box = $('wsTree'); if (!box) return;
     const list = E.parts(ship || {}), f = filter.toLowerCase(), match = p => !f || p.key.toLowerCase().includes(f);
+    const byId = new Map(list.map(p => [p.id, p])), kids = new Map();
+    for (const p of list) if (p.parent && byId.has(p.parent)) { if (!kids.has(p.parent)) kids.set(p.parent, []); kids.get(p.parent).push(p); }
+    const isChild = p => !f && p.parent && byId.has(p.parent);                            // children are listed under their parent (not while filtering)
+    const shown = new Set();
+    const tree = (p, lvl) => {                                                              // a part, then its children one step further in
+      if (shown.has(p.id)) return ''; shown.add(p.id);
+      let h = partRow(p, lvl, isChild(p));
+      if (!f) for (const c of kids.get(p.id) || []) h += tree(c, lvl + 1);
+      return h;
+    };
     let html = `<div class="wsrow root ${sel.length ? '' : 'sel'}" data-root="1" role="treeitem"><span class="ico">▣</span><span class="nm">${esc((ship && ship.name) || 'Ship')}</span><span class="tag">ship</span></div>`;
     for (const gname of E.groupNames(ship || {})) {                                  // groups first: a folder with its parts
-      const mem = list.filter(p => p.grp === gname), shown = mem.filter(match); if (!shown.length) continue;
+      const mem = list.filter(p => p.grp === gname), vis = mem.filter(match); if (!vis.length) continue;
       const all = mem.every(p => sel.includes(p.id)), hid = mem.every(p => hidden.has(p.id)), open = !folded.has(gname);
       html += `<div class="wsrow gfold ${all ? 'sel' : ''} ${hid ? 'hid' : ''}" style="--lvl:1" data-grp="${esc(gname)}" role="treeitem" aria-expanded="${open}"><button type="button" class="fold" data-fold="${esc(gname)}" aria-label="${open ? 'Collapse' : 'Expand'} ${esc(gname)}">${open ? '▾' : '▸'}</button><span class="ico">▤</span><span class="nm" title="Group ${esc(gname)}">${esc(gname)}</span><span class="tag" title="A group: click it to select all its parts">${mem.length}</span>
         <button type="button" class="eye" data-geye="${esc(gname)}" aria-label="${hid ? 'Show' : 'Hide'} group ${esc(gname)}" title="${hid ? 'Show' : 'Hide'} the group">${hid ? '◌' : '●'}</button></div>`;
-      if (open) for (const p of shown) html += partRow(p, 2);
+      if (open) for (const p of vis) if (!isChild(p)) html += tree(p, 2);
     }
     for (const g of Object.keys(GROUP_LABEL)) {
-      const items = list.filter(p => p.group === g && !p.grp && match(p));
+      const items = list.filter(p => p.group === g && !p.grp && !isChild(p) && match(p));
       if (!items.length) continue;
       html += `<div class="wsrow group" style="--lvl:1">${GROUP_LABEL[g]} (${items.length})</div>`;
-      for (const p of items) html += partRow(p, 2);
+      for (const p of items) html += tree(p, 2);
     }
+    for (const p of list) if (!shown.has(p.id) && match(p) && isChild(p)) html += tree(p, 2);           // a child whose parent is in another folder, or a loop: still shown
     if (!list.length) html += '<div class="wsrow group" style="--lvl:1">No parts yet</div>';
     box.innerHTML = html;
   }
@@ -182,11 +193,18 @@ const Workspace = (() => {
   function duplicate() {
     if (!sel.length) return; const out = [];
     mutate(s => {
-      const map = {};                                                            // a copied group becomes a group of its own
-      for (const id of sel) { const g = (E.partOf(s, id) || {}).group; if (g && !map[g]) map[g] = E.freeGroup(s, g + '_copy'); }
-      for (const id of sel) { const n = E.duplicate(s, id, true); out.push(n); const p = E.partOf(s, n); if (p && p.group) p.group = map[p.group]; }
+      const map = {}, ren = {}, all = E.withDescendants(s, sel);                 // a copied group becomes a group of its own; the children are copied with their parent
+      for (const id of all) { const g = (E.partOf(s, id) || {}).group; if (g && !map[g]) map[g] = E.freeGroup(s, g + '_copy'); }
+      for (const id of all) { const n = E.duplicate(s, id, true); ren[id] = n; out.push(n); const p = E.partOf(s, n); if (p && p.group) p.group = map[p.group]; }
+      for (const id of all) { const p = E.partOf(s, ren[id]); if (p && p.parent && ren[p.parent]) p.parent = ren[p.parent]; }     // the copies follow the copy of their parent
     }, out);
   }
+  function parentSel() {
+    if (sel.length < 2) { api.status('Select the children first and the parent last (the last one picked is the parent), then press Ctrl+P.'); return; }
+    const par = active(), kids = sel.filter(i => i !== par), keep = sel.slice(); let n = 0;
+    mutate(s => { n = E.setParent(s, kids, par); if (!n) { api.status('Nothing was set: a part cannot be the child of itself or of one of its own children.'); return false; } }, keep);
+  }
+  function unparentSel() { const keep = sel.slice(); if (!keep.some(i => E.parentOf(ship, i))) { api.status('The selection has no parent.'); return; } mutate(s => { E.clearParent(s, keep); }, keep); }
   function groupSel() { if (sel.length < 2) { api.status('Select two or more parts to group them.'); return; } const keep = sel.slice(); mutate(s => { E.group(s, keep); }, keep); }
   function ungroupSel() { const keep = sel.slice(); if (!keep.some(i => (E.partOf(ship, i) || {}).group)) { api.status('The selection is not in a group.'); return; } mutate(s => { E.ungroup(s, E.expand(ship, keep)); }, E.expand(ship, keep)); }
   function renameGroup(name) {
@@ -212,7 +230,7 @@ const Workspace = (() => {
     lastKey = key;
     const fa = document.activeElement, desc = fa && box.contains(fa) && fa.dataset ? { k: fa.dataset.k, sk: fa.dataset.sk, pair: fa.dataset.pair, i: fa.dataset.i } : null;
     let html = '';
-    if (id) html += `<div class="who"><button type="button" class="pname" title="Click to rename (F2)">${esc(E.split(id)[1])}</button>${(E.partOf(ship, id) || {}).group ? `<span class="dim">in group <b>${esc(E.partOf(ship, id).group)}</b></span><button type="button" class="linkbtn" id="ungrpBtn" title="Take the selected parts out of their group (Ctrl+Shift+G)">Ungroup</button>` : ''}<span class="dim">${kind}${sel.length > 1 ? ` · ${sel.length} selected (edits apply to all ${kind}s among them)` : ''}</span></div>`;
+    if (id) html += `<div class="who"><button type="button" class="pname" title="Click to rename (F2)">${esc(E.split(id)[1])}</button>${E.parentOf(ship, id) ? `<span class="dim">child of <b>${esc(E.split(E.parentOf(ship, id))[1])}</b></span><button type="button" class="linkbtn" id="unparBtn" title="Make it a free part again (Alt+P)">Unparent</button>` : ''}${E.childrenOf(ship, id).length ? `<span class="dim">${E.childrenOf(ship, id).length} child${E.childrenOf(ship, id).length > 1 ? 'ren' : ''} follow${E.childrenOf(ship, id).length > 1 ? '' : 's'} it</span>` : ''}${(E.partOf(ship, id) || {}).group ? `<span class="dim">in group <b>${esc(E.partOf(ship, id).group)}</b></span><button type="button" class="linkbtn" id="ungrpBtn" title="Take the selected parts out of their group (Ctrl+Shift+G)">Ungroup</button>` : ''}<span class="dim">${kind}${sel.length > 1 ? ` · ${sel.length} selected (edits apply to all ${kind}s among them)` : ''}</span></div>`;
     const secOn = !!(id && subSel && subSel.id === id), hasSec = secOn || !!(id && lastSub && lastSub.id === id);
     if (hasSec) html += `<div class="modebar" role="tablist" aria-label="What you are editing"><button type="button" role="tab" data-mode="part" aria-selected="${!secOn}">Whole part</button><button type="button" role="tab" class="sec" data-mode="sec" aria-selected="${secOn}">Section ${(secOn ? subSel : lastSub).sec}</button></div>`;
     if (secOn) {
@@ -280,6 +298,7 @@ const Workspace = (() => {
   function drawTex(cv, n) {
     const t = ShipTextures.tile(n), g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
     try { g.drawImage(atlasNow(), t.col * ShipTextures.TW, t.row * ShipTextures.TH, ShipTextures.TW, ShipTextures.TH, 0, 0, cv.width, cv.height); } catch (e) { /* atlas not readable */ }
+    if (t.dark) { g.fillStyle = 'rgba(0,0,0,' + (1 - ShipTextures.DARK) + ')'; g.fillRect(0, 0, cv.width, cv.height); }
   }
   function paintTex() {
     const row = $('props').querySelector('[data-tex]'); if (!row) return;
@@ -294,14 +313,15 @@ const Workspace = (() => {
     closePick();
     pop = document.createElement('div'); pop.className = 'texpick'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Choose a texture');
     const N = ShipTextures.COLS * ShipTextures.ROWS;
-    let html = '<div class="texhead"><b>Textures</b><span class="dim">click one · Esc closes</span></div><div class="texgrid">';
+    let html = `<div class="texhead"><b>Textures</b><label class="darkopt" title="Texture n.9 is the darker variant of n (for example 3.9)"><input type="checkbox" id="texDark" ${Math.abs(cur - Math.floor(cur) - .9) < .05 ? 'checked' : ''}> Dark (n.9)</label><span class="dim">click one · Esc closes</span></div><div class="texgrid">`;
     for (let n = 0; n < N; n++) html += `<button type="button" class="tcell ${n === Math.floor(cur) ? 'on' : ''}" data-n="${n}" title="Texture ${n}"><canvas width="64" height="16"></canvas><b>${n}</b></button>`;
     pop.innerHTML = html + '</div>'; document.body.appendChild(pop);
     pop.querySelectorAll('.tcell').forEach(b => drawTex(b.querySelector('canvas'), +b.dataset.n));
     const r = anchor.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
     pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px';
     pop.style.top = (r.bottom + 6 + h > innerHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6) + 'px';
-    pop.addEventListener('click', e => { const b = e.target.closest('.tcell'); if (b) { const n = +b.dataset.n; closePick(); onPick(n); } });
+    pop.addEventListener('change', e => { if (e.target.id !== 'texDark') return; pop.querySelectorAll('.tcell').forEach(b => drawTex(b.querySelector('canvas'), +b.dataset.n + (e.target.checked ? .9 : 0))); });
+    pop.addEventListener('click', e => { const b = e.target.closest('.tcell'); if (b) { const n = +b.dataset.n + ($('texDark') && $('texDark').checked ? .9 : 0); closePick(); onPick(n); } });
     pop.addEventListener('keydown', e => { if (e.key === 'Escape') { closePick(); anchor.focus && anchor.focus(); } });
     document.addEventListener('pointerdown', outside, true);
     (pop.querySelector('.tcell.on') || pop.querySelector('.tcell')).focus();
@@ -360,6 +380,7 @@ const Workspace = (() => {
       if (e.target.closest('.pname')) { renameInProps(active()); return; }
       if (e.target.id === 'sepBtn') { separateSel(); return; }
       if (e.target.id === 'ungrpBtn') { ungroupSel(); return; }
+      if (e.target.id === 'unparBtn') { unparentSel(); return; }
       const mode = e.target.closest('[data-mode]');
       if (mode) { if (mode.dataset.mode === 'part') subSel = null; else if (lastSub) subSel = { ...lastSub }; lastKey = ''; changed(); return; }
       if (e.target.id !== 'scaleGo') return;
@@ -625,7 +646,7 @@ const Workspace = (() => {
     if (type === 'rotate' && subSel) { api.status('A single section cannot be turned: leave it (Alt+click) to turn the whole part.'); return false; }
     if (type === 'rotate' && !sel.some(i => kindOf(i) !== 'torus')) { api.status('Rings have no angle to turn.'); return false; }
     const c = selBox(); if (!c) return false;
-    op = { sub: subSel && { ...subSel }, type, axis, m0: from || mouse || { x: viewer.canvas.clientWidth / 2, y: viewer.canvas.clientHeight / 2 }, base: E.clone(ship), ids: sel.slice(), c, num: '', value: 0, snap: false, drag: !!from };
+    op = { sub: subSel && { ...subSel }, type, axis, m0: from || mouse || { x: viewer.canvas.clientWidth / 2, y: viewer.canvas.clientHeight / 2 }, base: E.clone(ship), ids: E.withDescendants(ship, sel), sel: sel.slice(), c, num: '', value: 0, snap: false, drag: !!from };       // the children of a moved part move with it
     op.last = op.m0; viewer.canvas.classList.add('tool-grab'); updateOp(op.m0); return true;
   }
   const label = () => ({ move: 'Move', rotate: 'Rotate', scale: 'Scale' })[op.type];
@@ -670,7 +691,9 @@ const Workspace = (() => {
         const a0 = Math.atan2(op.m0.y - O.y, op.m0.x - O.x), a1 = Math.atan2(m.y - O.y, m.x - O.x); let d = (a1 - a0) * 180 / Math.PI; d = ((d + 540) % 360) - 180;
         deg = d * ROT_SIGN(); if (snapNow()) deg = Math.round(deg / 5) * 5;
       }
-      deg = Math.round(deg * 100) / 100; for (const id of op.ids) E.rotate(next, id, deg); txt = `${deg}°`; op.value = deg;
+      deg = Math.round(deg * 100) / 100; for (const id of op.ids) E.rotate(next, id, deg);
+      if (op.ids.length > 1) { const sc2 = 0.01 * (Number(ship.scale) || 1); E.rotateOffsets(next, op.ids, { x: op.c[1] / sc2, y: op.c[0] / sc2 }, deg); }      // several parts (a group, a parent and its children) turn about their middle
+      txt = `${deg}°`; op.value = deg;
     } else {
       let f;
       if (op.num !== '' && Number.isFinite(parseFloat(op.num))) f = parseFloat(op.num);
@@ -694,7 +717,7 @@ const Workspace = (() => {
   }
   function endOp(apply) {
     if (!op) return; if (opPending) { updateOpNow(opPending); opPending = null; } const o = op; op = null; viewer.canvas.classList.remove('tool-grab'); $('opLine').hidden = true; delete $('opLine').dataset.op;
-    if (apply && o.next && JSON.stringify(o.next) !== JSON.stringify(o.base)) { pendingSub = o.sub; commit(o.next, o.ids); } else rebuild();
+    if (apply && o.next && JSON.stringify(o.next) !== JSON.stringify(o.base)) { pendingSub = o.sub; commit(o.next, o.sel); } else rebuild();
     viewer.redraw();
   }
   // which way is "positive"? looking down on the ship (the top is nearer the viewer) the angle grows to the left; from below it flips
@@ -776,10 +799,12 @@ const Workspace = (() => {
     if (mod && low === 'y') { e.preventDefault(); undo(true); return; }
     if (mod && low === 'a') { e.preventDefault(); setSel(ids().filter(i => !hidden.has(i))); return; }
     if (mod && low === 'i') { e.preventDefault(); setSel(ids().filter(i => !sel.includes(i) && !hidden.has(i))); return; }
+    if (mod && low === 'p') { e.preventDefault(); parentSel(); return; }
     if (mod && low === 'g') { e.preventDefault(); e.shiftKey ? ungroupSel() : groupSel(); return; }
     if (mod && low === 'd') { e.preventDefault(); duplicate(); return; }
     if (mod || (e.target.closest && e.target.closest('dialog'))) return;
     if (e.altKey && low === 'a') { e.preventDefault(); setSel([]); return; }
+    if (e.altKey && low === 'p') { e.preventDefault(); unparentSel(); return; }
     if (e.altKey && low === 'g') { e.preventDefault(); ungroupSel(); return; }
     if (e.altKey && low === 'd') { e.preventDefault(); openArray(); return; }
     if (e.altKey && low === 'h') { e.preventDefault(); showAll(); return; }
@@ -909,6 +934,7 @@ const Workspace = (() => {
     $('snapStep').onchange = e => { snapStep = Number(e.target.value) || 5; viewer.redraw(); try { localStorage.setItem('ship-studio:snapstep', String(snapStep)); } catch (er) {} };
     try { snapOn = localStorage.getItem('ship-studio:snap') === '1'; const st = Number(localStorage.getItem('ship-studio:snapstep')); if (st > 0) snapStep = st; } catch (e) {}
     $('snapBtn').setAttribute('aria-pressed', String(snapOn)); $('snapStep').value = String(snapStep);
+    $('parWs').onclick = parentSel; $('unparWs').onclick = unparentSel;
     $('grpWs').onclick = groupSel; $('ungrpWs').onclick = ungroupSel;
     $('sepWs').onclick = separateSel; $('arrWs').onclick = openArray; $('arrGo').onclick = applyArray; $('arrCancel').onclick = () => $('arrayDlg').close();
     $('arrayDlg').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); applyArray(); } });
