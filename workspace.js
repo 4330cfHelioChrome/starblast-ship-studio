@@ -44,17 +44,18 @@ const Workspace = (() => {
   }
   // The code text is only written at once while the Code tab is on screen. Otherwise it waits (until the browser is idle, or the Code tab is opened, or something
   // reads it: Save, Copy, leaving the page): writing it means making CoffeeScript out of the whole ship and coloring it, which on a big ship is a long stall.
+  let lastCodeLen = 0;
   const codeShown = () => { const e = $('paneCode'); return !!e && !e.hidden && !e.classList.contains('off'); };
   function scheduleCode() {
     pendingGen = true; clearTimeout(codeTimer);
-    codeTimer = setTimeout(() => { if (codeShown() || !window.requestIdleCallback) flush(); else requestIdleCallback(() => flush(), { timeout: 4000 }); }, codeShown() ? 250 : 1500); syncUndo();
+    codeTimer = setTimeout(() => { if (codeShown() || !window.requestIdleCallback) flush(); else requestIdleCallback(() => flush(), { timeout: 4000 }); }, codeShown() ? (lastCodeLen > 40000 ? 900 : 250) : 1500); syncUndo();     // (a long code text takes long to write and color: wait for a pause)
   }
   // write the code text now (before it is read: saved, copied, exported, edited by hand)
   async function flush() {
     clearTimeout(codeTimer); if (!pendingGen) return; pendingGen = false;
     try {
       const code = api.codeReady() ? api.toCodeSync(ship) : await api.toCode(ship);
-      if (!pendingGen) api.setCodeText(code);                                   // (if another edit came meanwhile, its own flush will write)
+      lastCodeLen = code.length; if (!pendingGen) api.setCodeText(code);                                   // (if another edit came meanwhile, its own flush will write)
     } catch (e) { api.status('Code not written: ' + e.message); }
   }
   const mutate = (fn, select) => { const next = E.clone(ship); const r = fn(next); if (r === false) return; commit(next, select); };
