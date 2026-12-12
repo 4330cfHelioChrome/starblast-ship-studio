@@ -597,3 +597,4 @@ body.has-fab { padding-bottom: 96px; }
 .props .scalerow input { width: 58px; }
 .props .who .dim b { color: var(--text); }
 .props .who .linkbtn { background: none; border: 1px solid var(--line2); color: var(--text); font: inherit; font-size: 11px; padding: 1px 8px; cursor: pointer; }
+.vbtns { flex-wrap: wrap; justify-content: flex-end; } .vbtns button { white-space: nowrap; }
