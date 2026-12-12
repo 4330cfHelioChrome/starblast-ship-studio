@@ -1,0 +1,21 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+
+test('index.html links the files the build copies, and every vendored script it loads exists', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  for (const f of ['style.css', 'model.js', 'parse.js', 'textures.js']) assert.ok(new RegExp(`(href|src)="${f.replace('.', '\\.')}"`).test(html), f);
+  for (const m of html.matchAll(/loadScript\('([^']+)'\)/g)) assert.ok(fs.existsSync(m[1]), m[1]);
+  assert.ok(fs.existsSync('images/favicon.svg') && fs.existsSync('images/readme.png'));
+});
+
+test('the example ship is valid: the page can read it and build a model with a cannon', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  const code = /const STARTER = `([\s\S]*?)`;/.exec(html)[1];
+  assert.ok(code.startsWith('return model ='));
+  const CoffeeScript = (() => { const m = { exports: {} }; new Function('module', 'exports', 'window', fs.readFileSync('vendor/coffeescript.js', 'utf8').replace(/\}\)\(this\);?\s*$/, '})(exports);') )(m, m.exports, {}); return m.exports.CoffeeScript || m.exports; })();
+  const ship = new Function(CoffeeScript.compile(code, { bare: true }))();
+  const { build } = require('../model');
+  const m = build(ship);
+  assert.ok(m.faces.length > 20 && m.guns.length === 2);
+});
