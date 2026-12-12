@@ -1,0 +1,436 @@
+// The Studio's workspace: the part list (outliner), selecting parts by clicking the model, Blender-style move / rotate / scale
+// (tools and G / R / S), the properties panel, undo, and the exports. The page gives it the viewer and the code box through `init`.
+// The ship is edited as data (ship-edit.js); every change is written back as ship editor code, so the code box always matches.
+
+const Workspace = (() => {
+  const E = ShipEdit, $ = id => document.getElementById(id);
+  const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  let api = null, viewer = null;
+  let ship = null;                                   // the ship as last read from the code
+  let sel = [], hidden = new Set(), hover = null, pendingSel = null, tool = 'select', op = null, mouse = null, filter = '';
+  let hist = [], fut = [], busy = false, lastKey = '';
+
+  const ids = () => E.parts(ship || {}).map(p => p.id);
+  const kindOf = id => E.GROUPS[E.split(id)[0]];
+  const active = () => sel[sel.length - 1] || null;
+
+  /* ---------- model building ---------- */
+  function withoutHidden(s) {
+    const c = E.clone(s);
+    for (const id of hidden) E.remove(c, id);
+    return c;
+  }
+  const build = s => ShipModel.build(withoutHidden(s));
+
+  /* ---------- committing a change ---------- */
+  const history = () => { const c = api.getCode(); if (hist[hist.length - 1] !== c) hist.push(c); if (hist.length > 100) hist.shift(); };
+  async function commit(next, select) {
+    if (busy) return; busy = true;
+    try {
+      const code = await api.toCode(next);
+      history(); fut = []; pendingSel = (typeof select === 'function' || Array.isArray(select)) ? select : sel.slice();
+      await api.setCode(code, true);
+    } catch (e) { api.status('Not applied: ' + e.message); } finally { busy = false; }
+  }
+  const mutate = (fn, select) => { const next = E.clone(ship); const r = fn(next); if (r === false) return; commit(next, select); };
+  async function undo(redo) {
+    const from = redo ? fut : hist, to = redo ? hist : fut; if (!from.length || busy) return;
+    busy = true;
+    try { to.push(api.getCode()); const c = from.pop(); pendingSel = sel.slice(); await api.setCode(c, true); } finally { busy = false; syncUndo(); }
+  }
+  const syncUndo = () => { $('undoBtn').disabled = !hist.length; $('redoBtn').disabled = !fut.length; };
+
+  /* ---------- selection ---------- */
+  function setSel(list, keepActive) {
+    const set = []; for (const id of list) if (!set.includes(id) && E.partOf(ship, id)) set.push(id);
+    sel = set; changed();
+  }
+  const toggle = id => setSel(sel.includes(id) ? sel.filter(x => x !== id) : [...sel, id]);
+  function changed() { renderTree(); renderProps(); viewer.redraw(); }
+
+  /* ---------- the part list ---------- */
+  const ICON = { body: '◆', wing: '◣', torus: '◯' };
+  const GROUP_LABEL = { bodies: 'Bodies', wings: 'Wings', tori: 'Rings' };
+  let lastClick = null, lastTap = null;
+  function renderTree() {
+    const box = $('wsTree'); if (!box) return;
+    const list = E.parts(ship || {}), f = filter.toLowerCase();
+    let html = `<div class="wsrow root ${sel.length ? '' : 'sel'}" data-root="1" role="treeitem"><span class="ico">▣</span><span class="nm">${esc((ship && ship.name) || 'Ship')}</span><span class="tag">ship</span></div>`;
+    for (const g of Object.keys(GROUP_LABEL)) {
+      const items = list.filter(p => p.group === g && (!f || p.key.toLowerCase().includes(f)));
+      if (!items.length) continue;
+      html += `<div class="wsrow group" style="--lvl:1">${GROUP_LABEL[g]} (${items.length})</div>`;
+      for (const p of items) {
+        const on = sel.includes(p.id), hid = hidden.has(p.id);
+        html += `<div class="wsrow ${on ? 'sel' : ''} ${p.id === active() ? 'act' : ''} ${hid ? 'hid' : ''}" style="--lvl:2" data-id="${esc(p.id)}" role="treeitem" aria-selected="${on}">
+          <span class="ico">${ICON[p.kind]}</span><span class="nm">${esc(p.key)}</span>${p.mirrored ? '<span class="tag" title="Off center: mirrored to the other side">mirror</span>' : ''}${p.laser ? '<span class="tag" title="Has a cannon">cannon</span>' : ''}${p.propeller ? '<span class="tag" title="Has a booster flame">booster</span>' : ''}
+          <button type="button" class="eye" data-eye="${esc(p.id)}" aria-label="${hid ? 'Show' : 'Hide'} ${esc(p.key)}" title="${hid ? 'Show' : 'Hide'} (H)">${hid ? '◌' : '●'}</button></div>`;
+      }
+    }
+    if (!list.length) html += '<div class="wsrow group" style="--lvl:1">No parts yet</div>';
+    box.innerHTML = html;
+  }
+  function bindTree() {
+    const box = $('wsTree');
+    box.addEventListener('click', e => {
+      const eye = e.target.closest('[data-eye]'); if (eye) { toggleHide([eye.dataset.eye]); return; }
+      if (e.target.closest('input.rn')) return;
+      const row = e.target.closest('.wsrow'); if (!row) return;
+      if (row.dataset.root) { setSel([]); return; }
+      const id = row.dataset.id; if (!id) return;
+      if (e.shiftKey && lastClick) {                                              // a range, in list order
+        const order = [...box.querySelectorAll('[data-id]')].map(r => r.dataset.id), a = order.indexOf(lastClick), b = order.indexOf(id);
+        if (a >= 0 && b >= 0) { const [lo, hi] = a < b ? [a, b] : [b, a]; setSel([...new Set([...sel, ...order.slice(lo, hi + 1)])]); return; }
+      }
+      // a second click on the same row (the list is redrawn by the first, so there is no dblclick event) renames it
+      const now = performance.now(), again = lastTap && lastTap.id === id && now - lastTap.t < 450 && !e.shiftKey && !e.ctrlKey && !e.metaKey; lastTap = { id, t: now };
+      if (e.ctrlKey || e.metaKey) toggle(id); else setSel([id]);
+      lastClick = id;
+      if (again) { lastTap = null; rename(id); }
+    });
+    box.addEventListener('keydown', e => {
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      const order = [...box.querySelectorAll('[data-id]')].map(r => r.dataset.id); if (!order.length) return;
+      e.preventDefault(); const i = order.indexOf(active()), n = Math.max(0, Math.min(order.length - 1, i < 0 ? 0 : i + (e.key === 'ArrowDown' ? 1 : -1)));
+      if (e.shiftKey) setSel([...sel.filter(x => x !== order[n]), order[n]]); else setSel([order[n]]); lastClick = order[n];
+      box.querySelector('.act')?.scrollIntoView({ block: 'nearest' });
+    });
+    $('wsFilter').oninput = e => { filter = e.target.value; renderTree(); };
+    document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const before = new Set(ids()); mutate(s => { E.add(s, b.dataset.add); }, () => ids().filter(i => !before.has(i))); });
+    $('wsDup').onclick = duplicate; $('wsDel').onclick = del;
+  }
+  const rebuild = () => { viewer.show(build(ship), true); viewer.redraw(); };
+
+  function rename(id) {
+    const row = $('wsTree').querySelector(`[data-id="${CSS.escape(id)}"] .nm`); if (!row) return;
+    const old = E.split(id)[1], input = document.createElement('input'); input.className = 'rn'; input.value = old; input.setAttribute('aria-label', 'Part name');
+    row.replaceWith(input); input.focus(); input.select();
+    let done = false;
+    const finish = ok => {
+      if (done) return; done = true;
+      const name = input.value;
+      if (ok && name.trim() && name !== old) {
+        let nid = null; const next = E.clone(ship); nid = E.rename(next, id, name);
+        if (!nid) { api.status('That name is empty or already used.'); renderTree(); return; }
+        if (hidden.delete(id)) hidden.add(nid);
+        commit(next, sel.map(x => x === id ? nid : x));
+      } else renderTree();
+    };
+    input.onkeydown = e => { if (e.key === 'Enter') finish(true); else if (e.key === 'Escape') finish(false); e.stopPropagation(); };
+    input.onblur = () => finish(true);
+  }
+  function toggleHide(list) {
+    const allHidden = list.every(i => hidden.has(i));
+    for (const i of list) allHidden ? hidden.delete(i) : hidden.add(i);
+    rebuild(); changed();
+  }
+  function duplicate() { if (!sel.length) return; const out = []; mutate(s => { for (const id of sel) out.push(E.duplicate(s, id, true)); }, out); }
+  function del() { if (!sel.length) return; const gone = sel.slice(); gone.forEach(i => hidden.delete(i)); mutate(s => { for (const id of gone) E.remove(s, id); }, []); }
+
+  /* ---------- properties ---------- */
+  function renderProps() {
+    const box = $('props'); if (!box || !ship) return;
+    const id = active(), kind = id ? kindOf(id) : 'ship', key = kind + '|' + (id || '') + '|' + sel.length + '|' + !!(id && E.partOf(ship, id).laser);
+    const src = id ? E.partOf(ship, id) : ship;
+    if (key === lastKey && box.querySelector('input')) {                      // same layout: only update the values (keeps the focus while tabbing)
+      box.querySelectorAll('input[data-k]').forEach(i => { if (i === document.activeElement) return; const v = E.getIn(src, i.dataset.k); if (i.type === 'checkbox') i.checked = !!v; else i.value = E.fmtField(i.dataset.t, v); });
+      return;
+    }
+    lastKey = key;
+    let html = '';
+    if (id) html += `<div class="who"><b>${esc(E.split(id)[1])}</b><span class="dim">${kind}${sel.length > 1 ? ` · ${sel.length} selected (edits apply to all ${kind}s among them)` : ''}</span></div>`;
+    for (const sec of E.FIELDS[kind]) {
+      const has = sec.toggle ? !!src[sec.toggle] : true;
+      html += `<h3>${sec.h}${sec.toggle ? `<label><input type="checkbox" data-toggle="${sec.toggle}" ${has ? 'checked' : ''}> ${has ? 'On' : 'Off'}</label>` : ''}</h3>`;
+      if (!has) continue;
+      html += '<div class="grid">' + sec.f.map(f => {
+        const v = E.getIn(src, f.k);
+        if (f.t === 'bool') return `<label class="fld chk wide"><input type="checkbox" data-k="${f.k}" data-t="bool" ${v ? 'checked' : ''}><span>${f.l}</span></label>`;
+        return `<label class="fld ${f.wide ? 'wide' : ''}"><span>${f.l}${f.u ? ' (' + f.u + ')' : ''}</span><input type="text" data-k="${f.k}" data-t="${f.t}" value="${esc(E.fmtField(f.t, v))}" autocomplete="off" spellcheck="false"></label>`;
+      }).join('') + '</div>';
+    }
+    if (id) html += `<h3>Scale</h3><div class="row"><input type="text" id="scaleIn" value="1" aria-label="Scale factor" autocomplete="off"><button type="button" id="scaleGo" title="Multiply the size of the selected parts (S)">Apply ×</button></div>
+      <p class="note dim">Scale multiplies widths, heights and positions. Cannon and booster settings are under their own headings.</p>`;
+    else html += '<p class="note dim">Click a part in the 3D view or in the Workspace to edit its location, shape, cannon and booster. Nothing selected: these are the ship\'s own settings.</p>';
+    box.innerHTML = html;
+  }
+  function bindProps() {
+    const box = $('props');
+    box.addEventListener('change', e => {
+      const t = e.target;
+      if (t.dataset.toggle) {
+        const k = t.dataset.toggle, on = t.checked, ids2 = sel.filter(i => kindOf(i) === 'body');
+        mutate(s => { for (const i of ids2) { const p = E.partOf(s, i); if (on) p[k] = E.clone(E.DEFAULT_LASER); else delete p[k]; } });
+        return;
+      }
+      if (t.id === 'scaleIn') return;
+      const k = t.dataset.k; if (!k) return;
+      let v; try { v = t.type === 'checkbox' ? t.checked : E.parseField(t.dataset.t, t.value); t.classList.remove('bad'); } catch (err) { t.classList.add('bad'); t.title = err.message; return; }
+      const id = active(), kind = id ? kindOf(id) : 'ship', targets = id ? sel.filter(i => kindOf(i) === kind) : [null];
+      mutate(s => { for (const i of targets) { const o = i ? E.partOf(s, i) : s; if (v === undefined || (t.dataset.t === 'bool' && !v && k !== 'doubleside' && k !== 'vertical' && k !== 'propeller')) E.delIn(o, k); else E.setIn(o, k, v); } });
+    });
+    box.addEventListener('click', e => {
+      if (e.target.id !== 'scaleGo') return;
+      const f = Number($('scaleIn').value); if (!(f > 0)) { $('scaleIn').classList.add('bad'); return; }
+      const targets = sel.slice(); mutate(s => { for (const i of targets) E.scaleBy(s, i, f); });
+    });
+    box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input[type=text]')) e.target.blur(); if (e.key === 'Escape') e.target.blur(); });
+  }
+
+  /* ---------- picking and the overlay ---------- */
+  function pick(x, y) {
+    const m = viewer.model(); if (!m) return null;
+    const P = m.vertices.map(v => viewer.toScreen(v)); let best = null, bd = Infinity;
+    for (const f of m.faces) {
+      const a = P[f.i[0]], b = P[f.i[1]], c = P[f.i[2]];
+      const den = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y); if (Math.abs(den) < 1e-9) continue;
+      const u = ((b.y - c.y) * (x - c.x) + (c.x - b.x) * (y - c.y)) / den, v = ((c.y - a.y) * (x - c.x) + (a.x - c.x) * (y - c.y)) / den, w = 1 - u - v;
+      if (u < -1e-6 || v < -1e-6 || w < -1e-6) continue;
+      const d = u * a.d + v * b.d + w * c.d; if (d < bd) { bd = d; best = f.key; }
+    }
+    return best;
+  }
+  const rel = e => { const r = viewer.canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  function selBox() {                                                          // the middle of the selected parts, in model coordinates
+    const m = viewer.model(); if (!m || !sel.length) return null;
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; let n = 0;
+    for (const f of m.faces) if (sel.includes(f.key)) for (const i of f.i) { n++; for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], m.vertices[i][k]); hi[k] = Math.max(hi[k], m.vertices[i][k]); } }
+    return n ? lo.map((x, k) => (x + hi[k]) / 2) : null;
+  }
+  // model unit vectors for the data axes: x = sideways (F), y = along the ship (L), z = up (A)
+  const AX = { x: [0, 1, 0], y: [1, 0, 0], z: [0, 0, 1] }, COL = { x: '#e5534b', y: '#6fcf6f', z: '#5b9cf5' };
+  const add3 = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+  function gizmo() {
+    const c = selBox(); if (!c || tool === 'select') return null;
+    const O = viewer.toScreen(c), axes = {};
+    for (const k of ['x', 'y', 'z']) {
+      const S = viewer.toScreen(add3(c, AX[k], .05)), dx = S.x - O.x, dy = S.y - O.y, l = Math.hypot(dx, dy);
+      axes[k] = { dx: l > 1e-6 ? dx / l : 0, dy: l > 1e-6 ? dy / l : 0, len: l * 20 };       // px per model unit (l is for 0.05)
+    }
+    return { c, O, axes };
+  }
+  const GLEN = 64;
+  function drawOverlay() {
+    const cv = $('selCv'), host = viewer.canvas, d = window.devicePixelRatio || 1, w = host.clientWidth, h = host.clientHeight;
+    if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+    const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
+    const m = viewer.model(); if (!m) return;
+    const P = m.vertices.map(v => viewer.toScreen(v));
+    const paint = (keys, fill, stroke, lw) => {
+      g.lineJoin = 'round';
+      for (const f of m.faces) {
+        if (!keys.includes(f.key)) continue;
+        const a = P[f.i[0]], b = P[f.i[1]], c = P[f.i[2]];
+        g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.lineTo(c.x, c.y); g.closePath();
+        if (fill) { g.fillStyle = fill; g.fill(); }
+        if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); }
+      }
+    };
+    if (hover && !sel.includes(hover)) paint([hover], 'rgba(255,255,255,.10)', 'rgba(255,255,255,.35)', 1);
+    if (sel.length) { paint(sel, 'rgba(255,170,50,.20)', 'rgba(255,190,80,.55)', 1); if (active()) paint([active()], 'rgba(255,170,50,.12)', 'rgba(255,210,120,.95)', 1.2); }
+    const gz = gizmo(); if (!gz) return;
+    const { O } = gz; g.lineCap = 'round';
+    if (tool === 'rotate') {
+      g.beginPath(); g.arc(O.x, O.y, GLEN, 0, 7); g.strokeStyle = COL.z; g.lineWidth = 2.5; g.stroke();
+    } else for (const k of ['x', 'y', 'z']) {
+      const a = gz.axes[k]; if (!a.len && !a.dx && !a.dy) continue;
+      const len = GLEN * Math.min(1, Math.max(.25, Math.hypot(a.dx, a.dy) || 0) + .0), ex = O.x + a.dx * GLEN, ey = O.y + a.dy * GLEN;
+      g.strokeStyle = g.fillStyle = COL[k]; g.lineWidth = 2.5; g.beginPath(); g.moveTo(O.x, O.y); g.lineTo(ex, ey); g.stroke();
+      if (tool === 'move') { const nx = -a.dy, ny = a.dx; g.beginPath(); g.moveTo(ex + a.dx * 10, ey + a.dy * 10); g.lineTo(ex + nx * 5, ey + ny * 5); g.lineTo(ex - nx * 5, ey - ny * 5); g.closePath(); g.fill(); }
+      else g.fillRect(ex - 5, ey - 5, 10, 10);
+      g.font = '11px system-ui, sans-serif'; g.fillText(k.toUpperCase(), ex + a.dx * 16 - 3, ey + a.dy * 16 + 4); void len;
+    }
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(O.x, O.y, 3.5, 0, 7); g.fill();
+  }
+  function gizmoHit(p) {
+    const gz = gizmo(); if (!gz) return null; const { O } = gz;
+    if (tool === 'rotate') { const r = Math.hypot(p.x - O.x, p.y - O.y); return Math.abs(r - GLEN) < 9 ? { type: 'rotate' } : null; }
+    if (tool === 'scale' && Math.hypot(p.x - O.x, p.y - O.y) < 9) return { type: 'scale', axis: null };
+    for (const k of ['x', 'y', 'z']) {
+      const a = gz.axes[k], ex = O.x + a.dx * GLEN, ey = O.y + a.dy * GLEN, vx = ex - O.x, vy = ey - O.y, l2 = vx * vx + vy * vy || 1;
+      const t = Math.max(0, Math.min(1, ((p.x - O.x) * vx + (p.y - O.y) * vy) / l2)), dx = p.x - (O.x + vx * t), dy = p.y - (O.y + vy * t);
+      if (Math.hypot(dx, dy) < 9) return { type: tool, axis: tool === 'scale' ? null : k };
+    }
+    return null;
+  }
+
+  /* ---------- Blender-style operations: G / R / S, or drag a handle ---------- */
+  function startOp(type, axis, from) {
+    if (!sel.length || op) return false;
+    if (type === 'rotate' && !sel.some(i => kindOf(i) !== 'torus')) { api.status('Rings have no angle to turn.'); return false; }
+    const c = selBox(); if (!c) return false;
+    op = { type, axis, m0: from || mouse || { x: viewer.canvas.clientWidth / 2, y: viewer.canvas.clientHeight / 2 }, base: E.clone(ship), ids: sel.slice(), c, num: '', value: 0, snap: false, drag: !!from };
+    op.last = op.m0; viewer.canvas.classList.add('tool-grab'); updateOp(op.m0); return true;
+  }
+  const label = () => ({ move: 'Move', rotate: 'Rotate', scale: 'Scale' })[op.type];
+  function updateOp(m) {
+    if (!op) return; op.last = m;
+    const next = E.clone(op.base), O = viewer.toScreen(op.c), k = 1 / (0.01 * (Number(ship.scale) || 1));
+    let txt = '';
+    if (op.type === 'move') {
+      let vec = [0, 0, 0], data;                                                        // vec in model units
+      const dx = m.x - op.m0.x, dy = m.y - op.m0.y;
+      const sv = a => { const S = viewer.toScreen(add3(op.c, AX[a], .1)); return [(S.x - O.x) * 10, (S.y - O.y) * 10]; };
+      if (op.num !== '' && Number.isFinite(parseFloat(op.num))) { const a = op.axis || 'y'; vec = AX[a].map(x => x * parseFloat(op.num) / k); data = `${a.toUpperCase()}: ${parseFloat(op.num)}`; }
+      else if (op.axis) {
+        const s = sv(op.axis), l2 = s[0] * s[0] + s[1] * s[1] || 1; let t = (dx * s[0] + dy * s[1]) / l2; if (op.snap) t = Math.round(t * k / 5) * 5 / k;
+        vec = AX[op.axis].map(x => x * t); data = `${op.axis.toUpperCase()}: ${+(t * k).toFixed(2)}`;
+      } else {
+        const lens = { x: Math.hypot(...sv('x')), y: Math.hypot(...sv('y')), z: Math.hypot(...sv('z')) }, drop = Object.keys(lens).sort((a, b) => lens[a] - lens[b])[0];
+        const [a1, a2] = ['x', 'y', 'z'].filter(a => a !== drop), s1 = sv(a1), s2 = sv(a2), det = s1[0] * s2[1] - s1[1] * s2[0] || 1e-9;
+        let t1 = (dx * s2[1] - dy * s2[0]) / det, t2 = (s1[0] * dy - s1[1] * dx) / det;
+        if (op.snap) { t1 = Math.round(t1 * k / 5) * 5 / k; t2 = Math.round(t2 * k / 5) * 5 / k; }
+        vec = add3(add3([0, 0, 0], AX[a1], t1), AX[a2], t2); data = `${a1.toUpperCase()}: ${+(t1 * k).toFixed(2)}  ${a2.toUpperCase()}: ${+(t2 * k).toFixed(2)}`;
+      }
+      for (const id of op.ids) E.move(next, id, vec); txt = data; op.value = vec;
+    } else if (op.type === 'rotate') {
+      let deg;
+      if (op.num !== '' && Number.isFinite(parseFloat(op.num))) deg = parseFloat(op.num);
+      else {
+        const a0 = Math.atan2(op.m0.y - O.y, op.m0.x - O.x), a1 = Math.atan2(m.y - O.y, m.x - O.x); let d = (a1 - a0) * 180 / Math.PI; d = ((d + 540) % 360) - 180;
+        deg = d * ROT_SIGN(); if (op.snap) deg = Math.round(deg / 5) * 5;
+      }
+      deg = Math.round(deg * 100) / 100; for (const id of op.ids) E.rotate(next, id, deg); txt = `${deg}°`; op.value = deg;
+    } else {
+      let f;
+      if (op.num !== '' && Number.isFinite(parseFloat(op.num))) f = parseFloat(op.num);
+      else { const r0 = Math.hypot(op.m0.x - O.x, op.m0.y - O.y) || 1; f = Math.max(.05, Math.hypot(m.x - O.x, m.y - O.y) / r0); if (op.snap) f = Math.round(f * 10) / 10; }
+      f = Math.max(.01, Math.round(f * 1000) / 1000); for (const id of op.ids) E.scaleBy(next, id, f); txt = `×${f}`; op.value = f;
+    }
+    op.next = next; viewer.show(ShipModel.build(withoutHidden(next)), true);
+    const line = $('opLine'); line.hidden = false; line.textContent = `${label()}  ${txt}${op.type === 'move' && !op.axis && op.num === '' ? '' : ''}   (X Y Z: axis · type a number · Enter / click: apply · Esc: cancel)`;
+  }
+  function endOp(apply) {
+    if (!op) return; const o = op; op = null; viewer.canvas.classList.remove('tool-grab'); $('opLine').hidden = true;
+    if (apply && o.next && JSON.stringify(o.next) !== JSON.stringify(o.base)) commit(o.next, o.ids); else rebuild();
+    viewer.redraw();
+  }
+  // which way is "positive"? looking down on the ship (the top is nearer the viewer) the angle grows to the left; from below it flips
+  const ROT_SIGN = () => (viewer.toScreen([0, 0, 1]).d < viewer.toScreen([0, 0, 0]).d ? 1 : -1) * -1;
+
+  /* ---------- pointer on the viewport ---------- */
+  let downAt = null, hoverRaf = 0;
+  function bindViewport() {
+    const cv = viewer.canvas;
+    viewer.setHook({
+      down(e) {
+        if (e.button === 2) { if (op) endOp(false); return !!op; }
+        if (e.button !== 0) return false;
+        const p = rel(e); mouse = p;
+        if (op) { endOp(true); return true; }
+        const h = sel.length ? gizmoHit(p) : null;
+        if (h) { startOp(h.type, h.axis, p); op.snap = e.ctrlKey; return true; }
+        downAt = { x: e.clientX, y: e.clientY, t: performance.now(), shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, p };
+        return false;
+      },
+      move(e) { const p = rel(e); mouse = p; if (op) { op.snap = e.ctrlKey; updateOp(p); } },
+      up() { if (op && op.drag) endOp(true); },
+      hover(e) {
+        mouse = rel(e); if (op || hoverRaf) return;
+        hoverRaf = requestAnimationFrame(() => { hoverRaf = 0; const h = pick(mouse.x, mouse.y); if (h !== hover) { hover = h; cv.classList.toggle('tool-pick', !!h); viewer.redraw(); } });
+      },
+      leave() { if (hover) { hover = null; viewer.redraw(); } },
+      dbl: true,
+    });
+    cv.addEventListener('pointerup', e => {
+      if (!downAt || e.button !== 0) return; const d = downAt; downAt = null;
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 4 || performance.now() - d.t > 600) return;      // it was a drag: the view turned
+      const id = pick(d.p.x, d.p.y);
+      if (!id) { if (!d.shift && !d.ctrl) setSel([]); return; }
+      if (d.ctrl) toggle(id);
+      else if (d.shift) { sel.includes(id) && id === active() ? setSel(sel.filter(x => x !== id)) : setSel([...sel.filter(x => x !== id), id]); }
+      else setSel([id]);
+      lastClick = id;
+    });
+    cv.addEventListener('dblclick', () => { zoomReset(); });
+    cv.addEventListener('contextmenu', e => { if (op) e.preventDefault(); });
+    document.addEventListener('pointermove', e => { if (op && !op.drag && e.target !== cv) { const p = rel(e); mouse = p; updateOp(p); } });
+    viewer.setAfterDraw(drawOverlay);
+  }
+  const zoomReset = () => viewer.view('iso');
+
+  /* ---------- tools and keys ---------- */
+  function setTool(t) {
+    tool = t; document.querySelectorAll('#tools [data-tool]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === t)));
+    viewer.canvas.classList.toggle('tool-move', t !== 'select'); viewer.redraw();
+  }
+  const typing = t => t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+  function onKey(e) {
+    if (typing(e.target) && !(op && e.target === document.body)) return;
+    const k = e.key, low = k.length === 1 ? k.toLowerCase() : k, mod = e.ctrlKey || e.metaKey;
+    if (op) {                                                                    // the modal operation owns the keys
+      if (k === 'Escape') { endOp(false); e.preventDefault(); return; }
+      if (k === 'Enter') { endOp(true); e.preventDefault(); return; }
+      if ((low === 'x' || low === 'y' || low === 'z') && !mod) { op.axis = op.type === 'move' ? (op.axis === low ? null : low) : op.axis; updateOp(op.last); e.preventDefault(); return; }
+      if (/^[0-9.]$/.test(k) || (k === '-' && !op.num)) { op.num += k; updateOp(op.last); e.preventDefault(); return; }
+      if (k === 'Backspace') { op.num = op.num.slice(0, -1); updateOp(op.last); e.preventDefault(); return; }
+      if (k === 'Control') { op.snap = true; updateOp(op.last); }
+      return;
+    }
+    if (mod && low === 'z') { e.preventDefault(); undo(e.shiftKey); return; }
+    if (mod && low === 'y') { e.preventDefault(); undo(true); return; }
+    if (mod && low === 'a') { e.preventDefault(); setSel(ids().filter(i => !hidden.has(i))); return; }
+    if (mod && low === 'i') { e.preventDefault(); setSel(ids().filter(i => !sel.includes(i) && !hidden.has(i))); return; }
+    if (mod && low === 'd') { e.preventDefault(); duplicate(); return; }
+    if (mod || (e.target.closest && e.target.closest('dialog'))) return;
+    if (e.altKey && low === 'a') { e.preventDefault(); setSel([]); return; }
+    if (e.altKey && low === 'h') { e.preventDefault(); hidden.clear(); rebuild(); changed(); return; }
+    if (e.altKey) return;
+    if (e.shiftKey && low === 'd') { e.preventDefault(); duplicate(); return; }
+    const map = { g: 'move', r: 'rotate', s: 'scale' };
+    if (map[low] && !e.shiftKey) { if (startOp(map[low], null)) e.preventDefault(); return; }
+    if (low === 'a' && !e.shiftKey) { e.preventDefault(); setSel(ids().filter(i => !hidden.has(i))); return; }
+    if (low === 'x' || k === 'Delete') { if (sel.length) { e.preventDefault(); del(); } return; }
+    if (low === 'h' && !e.shiftKey) { if (sel.length) { e.preventDefault(); toggleHide(sel.slice()); } return; }
+    if (k === 'F2' && active()) { e.preventDefault(); $('wsTree').focus(); rename(active()); return; }
+    if (low === 'q') setTool('select'); else if (low === 'w') setTool('move'); else if (low === 'e') setTool('rotate'); else if (low === 't') setTool('scale');
+    else if (k === 'Escape') { if (sel.length) setSel([]); }
+    else if (e.code === 'Numpad1') viewer.view(e.ctrlKey ? 'side' : 'front'); else if (e.code === 'Numpad3') viewer.view('side'); else if (e.code === 'Numpad7') viewer.view('top'); else if (e.code === 'Numpad5' || e.code === 'Numpad0') viewer.view('iso');
+  }
+
+  /* ---------- exports ---------- */
+  function save(data, name, type) {
+    const a = document.createElement('a'), blob = data instanceof Blob ? data : new Blob([data], { type });
+    a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  function bindExport() {
+    const btn = $('exportBtn'), menu = $('exportMenu');
+    const close = () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+    btn.onclick = e => { e.stopPropagation(); menu.hidden = !menu.hidden; btn.setAttribute('aria-expanded', String(!menu.hidden)); if (!menu.hidden) menu.querySelector('button').focus(); };
+    document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest('.menuwrap')) close(); });
+    menu.addEventListener('keydown', e => { if (e.key === 'Escape') { close(); btn.focus(); } const b = [...menu.querySelectorAll('button')], i = b.indexOf(document.activeElement); if (e.key === 'ArrowDown') { e.preventDefault(); b[(i + 1) % b.length].focus(); } if (e.key === 'ArrowUp') { e.preventDefault(); b[(i + b.length - 1) % b.length].focus(); } });
+    menu.addEventListener('click', e => {
+      const b = e.target.closest('[data-export]'); if (!b) return; close();
+      const s = E.clone(ship), name = ship.name || 'ship';
+      switch (b.dataset.export) {
+        case 'mod': save(E.modCode(s), E.fileName(s, '_mod.js'), 'text/javascript'); break;
+        case 'png': case 'pngt': viewer.snapshot(b.dataset.export === 'pngt', blob => { if (blob) save(blob, E.fileName(s, '.png')); else api.status('The picture needs WebGL.'); }); break;
+        case 'obj': save(E.toOBJ(ShipModel.build(s), s), E.fileName(s, '.obj'), 'text/plain'); break;
+        case 'fbx': save(E.toFBX(ShipModel.build(s), s), E.fileName(s, '.fbx'), 'application/octet-stream'); break;
+        case 'code': $('codeDownload').click(); break;
+      }
+      void name;
+    });
+  }
+
+  /* ---------- wiring ---------- */
+  function init(a) {
+    api = a; viewer = a.viewer;
+    bindTree(); bindProps(); bindViewport(); bindExport();
+    document.querySelectorAll('#tools [data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
+    $('undoBtn').onclick = () => undo(false); $('redoBtn').onclick = () => undo(true);
+    document.addEventListener('keydown', onKey);
+    $('codeText').addEventListener('focus', () => { history(); syncUndo(); });
+    syncUndo();
+  }
+  // the page calls this whenever the code has been read: a new ship object (typespec removed)
+  function loaded(s) {
+    ship = E.clone(s);
+    for (const h of [...hidden]) if (!E.partOf(ship, h)) hidden.delete(h);
+    let want = sel.slice();
+    if (pendingSel) { want = typeof pendingSel === 'function' ? pendingSel() : pendingSel; pendingSel = null; }
+    sel = want.filter(i => E.partOf(ship, i)); lastKey = '';
+    renderTree(); renderProps(); syncUndo(); viewer.redraw();
+  }
+  return { init, loaded, build, hasHidden: () => hidden.size > 0 };
+})();
