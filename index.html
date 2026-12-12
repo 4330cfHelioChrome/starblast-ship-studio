@@ -1030,10 +1030,11 @@ async function toEditorCode(found) {
   return ShipParse.compactCoffee('return ' + js2coffee.build('model=' + JSON5.stringify(o)).code);
 }
 let archive = null;
+const hasGuns = o => !!(o.lasers || Object.values(o.bodies || {}).some(b => b && b.laser) || ShipParse.viewLasers(o));
 async function liveShip(set, ship) {                                       // -> { code, source } for a ship of the Ship Index
   const key = squash(ship.name), key2 = squash(ship.id || ship.name), own = PMGL_FILE[set.id];
   for (const f of [own, 'vanilla.js'].filter((x, i, a) => x && a.indexOf(x) === i)) {
-    try { const f1 = (await scriptMap(PMGL_URL + f)); const o = f1.get(key) || f1.get(key2); if (o) return { code: await toEditorCode(o), source: 'the Starblast modding repository (pmgl)' }; } catch (e) { delete scriptCache[PMGL_URL + f]; }
+    try { const f1 = (await scriptMap(PMGL_URL + f)); const o = f1.get(key) || f1.get(key2); if (o && ship.src && !hasGuns(o)) continue; if (o) return { code: await toEditorCode(o), source: 'the Starblast modding repository (pmgl)' }; } catch (e) { delete scriptCache[PMGL_URL + f]; }
   }
   let raw = ship.src;
   if (!raw && set.archive) {
