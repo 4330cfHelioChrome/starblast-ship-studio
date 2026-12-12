@@ -1,0 +1,32 @@
+// Writes the site to dist/: the page, its scripts, styles, fonts and images. There is no data to fetch and nothing to compile:
+// the build only copies files and adds a version to the script and style links so browsers never run a stale copy.
+const fs = require('fs');
+const path = require('path');
+
+function copyDir(from, to) {
+  fs.mkdirSync(to, { recursive: true });
+  for (const e of fs.readdirSync(from, { withFileTypes: true })) {
+    const a = path.join(from, e.name), b = path.join(to, e.name);
+    e.isDirectory() ? copyDir(a, b) : fs.copyFileSync(a, b);
+  }
+}
+
+function main() {
+  fs.rmSync('dist', { recursive: true, force: true });
+  fs.mkdirSync('dist', { recursive: true });
+  const version = Date.now().toString(36);
+  let html = fs.readFileSync('index.html', 'utf8');
+  for (const f of ['style.css', 'model.js', 'parse.js', 'textures.js']) {
+    const link = new RegExp(`(href|src)="${f.replace('.', '\\.')}"`);
+    if (!link.test(html)) throw new Error(`index.html does not link ${f}`);
+    html = html.replace(link, `$1="${f}?v=${version}"`);
+    fs.copyFileSync(f, path.join('dist', f));
+  }
+  fs.writeFileSync('dist/index.html', html);
+  copyDir('vendor', 'dist/vendor');
+  copyDir('images', 'dist/images');
+  console.log('Wrote dist/ (version ' + version + ')');
+}
+
+if (require.main === module) main();
+module.exports = { main };
