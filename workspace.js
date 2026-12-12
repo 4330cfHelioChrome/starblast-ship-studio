@@ -1376,6 +1376,7 @@ const Workspace = (() => {
     if (mod && low === 'p') { e.preventDefault(); parentSel(); return; }
     if (mod && low === 'g') { e.preventDefault(); e.shiftKey ? ungroupSel() : groupSel(); return; }
     if (mod && low === 'd') { e.preventDefault(); duplicate(); return; }
+    if (mod && low === 'f' && !e.shiftKey && codeShown()) return;                    // on the Code tab Ctrl+F is Find / Replace
     if (mod && low === 'f' && !e.shiftKey) { e.preventDefault(); const fb = $('fireBtn'); if (!fb.disabled) fb.click(); else viewer.toast('This ship has no cannon to fire'); return; }
     if (mod || (e.target.closest && e.target.closest('dialog'))) return;
     if (e.altKey && low === 'a') { e.preventDefault(); setSel([]); return; }
