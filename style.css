@@ -650,3 +650,35 @@ kbd { font: 11px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; bac
 #codeFocus { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; }
 #codeFocus .cf { position: absolute; left: 3px; right: 3px; border: 1px solid rgba(185, 205, 255, .45); background: rgba(130, 160, 220, .07); border-radius: 2px; }
 #codeFocus .cf.act { border-color: rgba(235, 240, 255, .9); background: rgba(130, 160, 220, .11); }
+
+/* ---------- devices: phones, tablets, laptops, big screens ---------- */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.wrap { padding-left: max(var(--pad-x, 32px), env(safe-area-inset-left)); padding-right: max(var(--pad-x, 32px), env(safe-area-inset-right)); }
+.touchonly { display: none; gap: 3px; }
+@media (pointer: coarse) { .touchonly { display: inline-flex; } .tools button, .wsbar button, .seg button, .dbtn, .helpbtn, .vbtns button, .tabs button, .dtabs button, .menu button, .snapstep { min-height: 40px; } .wsrow { min-height: 38px; } .props input[type=text] { min-height: 38px; font-size: 16px; } .tex { padding: 4px; } }
+@media (max-width: 999px) {
+  :root { --pad-x: 14px; }
+  .tools { flex-wrap: wrap; } .tools .grow { display: none; }
+  .tagline { font-size: 12px; }
+  .props .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .props .srow { grid-template-columns: minmax(0, 1fr) 74px 74px 44px; gap: 6px; }
+  .props .cols { grid-template-columns: 74px 74px 44px; gap: 6px; }
+  .menu, .showmenu, .wsmenu { max-width: calc(100vw - 24px); }
+  .studiobar { gap: 6px; } .studiobar .grow { display: none; }
+  .aboutgrid { grid-template-columns: 1fr; }
+}
+@media (min-width: 700px) and (max-width: 999px) { .studio #modelCv { height: clamp(300px, 56vh, 640px); } .studio .codewrap { min-height: clamp(300px, 56vh, 640px); } .props, .wstree { max-height: clamp(320px, 62vh, 680px); } }
+@media (max-width: 480px) { .texgrid { grid-template-columns: repeat(4, 1fr); } .texpick { left: 6px !important; right: 6px; max-width: none; } .tcell canvas { width: 100%; } .mast h1 { font-size: 15px; } .sitelink { padding: 6px 10px; } .opline { right: 8px; font-size: 11px; } }
+@media (max-height: 520px) and (orientation: landscape) and (max-width: 999px) { .studio #modelCv { height: clamp(170px, 64vh, 320px); } .tagline { display: none; } }
+@media (min-width: 1000px) and (max-width: 1279px) {
+  :root { --pad-x: 18px; }
+  .studio { grid-template-columns: var(--wcol, 200px) minmax(0, 1fr) var(--pcol, minmax(0, 0.7fr)); gap: 14px; }
+  .props .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1900px) { .studio { grid-template-columns: var(--wcol, 290px) minmax(0, 1.3fr) var(--pcol, minmax(0, 1fr)); gap: 24px; } .props, .wstree { font-size: 14px; } }
+@media (max-width: 480px) { .studiotabs { flex-wrap: wrap; } .studiotabs button { flex: 1 1 auto; padding-left: 8px; padding-right: 8px; font-size: 13px; } }
+@media (max-width: 1279px) {
+  .props .srow { grid-template-columns: minmax(0, 1fr) 74px 74px 44px; gap: 6px; }
+  .props .cols { grid-template-columns: 74px 74px 44px; gap: 6px; }
+  .props h3 { flex-wrap: wrap; }
+}
