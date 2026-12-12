@@ -877,7 +877,7 @@ async function applyCode(keep) {
     st.textContent = 'Reading…';
     const r = await readPasted(text); if (seq !== applySeq) return;
     const entry = r.ships[0], ship = { ...entry.ship }; delete ship.typespec;
-    const m = Workspace.build(ship); Workspace.loaded(ship);
+    Workspace.loaded(ship, !keep); const m = Workspace.build(ship);
     $('codeTitle').textContent = entry.name; viewer.show(m, keep); $('modelEmpty').hidden = m.faces.length > 0; setGuns(m, keep);
     st.textContent = (m.vertices.length ? `${m.vertices.length} vertices · ${m.faces.length} faces · ` : '') + `${text.split('\n').length} lines of code`;
   } catch (e) { if (seq === applySeq) st.textContent = 'Not applied: ' + e.message; }
@@ -951,7 +951,8 @@ async function scriptMap(url) {                                           // a s
 }
 async function toEditorCode(found) {
   await Promise.all([loadScript('vendor/json5.min.js'), loadScript('vendor/js2coffee.js')]);
-  const o = { ...found }; delete o.typespec;
+  const o = { ...found }; const vl = ShipParse.viewLasers(found); delete o.typespec;
+  if (vl) o.lasers = vl;                                      // cannons that only the compiled form lists: kept so Fire works
   return ShipParse.compactCoffee('return ' + js2coffee.build('model=' + JSON5.stringify(o)).code);
 }
 let archive = null;
