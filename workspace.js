@@ -7,7 +7,7 @@ const Workspace = (() => {
   const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   let api = null, viewer = null;
   let ship = null;                                   // the ship as last read from the code
-  let pendingSub = null, subSel = null, sel = [], hidden = new Set(), hover = null, pendingSel = null, tool = 'select', op = null, mouse = null, filter = '';
+  let altHeld = false, hoverSec = null, pendingSub = null, subSel = null, sel = [], hidden = new Set(), hover = null, pendingSel = null, tool = 'select', op = null, mouse = null, filter = '';
   let hist = [], fut = [], busy = false, lastKey = '';
 
   const ids = () => E.parts(ship || {}).map(p => p.id);
@@ -332,15 +332,29 @@ const Workspace = (() => {
   }
   const secOf = m => (subSel ? m.sections.find(x => x.key === subSel.id && x.sec === subSel.sec && x.side === subSel.side) : null);
   // Alt+click: one section of the part under the cursor (one value of each of its lists)
-  function pickSection(p) {
-    const id = pick(p.x, p.y), m = viewer.model(); if (!id || !m) return;
+  function sectionAt(p) {                                                    // the section under the cursor: the nearest one of the part there
+    const id = pick(p.x, p.y), m = viewer.model(); if (!id || !m) return null;
     let best = null, bd = Infinity;
     for (const sc of m.sections) {
       if (sc.key !== id) continue;
       const c = [0, 0, 0]; for (const i of sc.v) for (let k = 0; k < 3; k++) c[k] += m.vertices[i][k] / sc.v.length;
       const S = viewer.toScreen(c), d = Math.hypot(S.x - p.x, S.y - p.y); if (d < bd) { bd = d; best = sc; }
     }
-    if (!best) return;
+    return best && { id, sec: best.sec, side: best.side, sc: best };
+  }
+  // while Alt is held: show which section a click would pick
+  function updateAltHover() {
+    let h = null;
+    if (altHeld && mouse && !op) { const r = sectionAt(mouse); h = r ? { id: r.id, sec: r.sec, side: r.side } : null; }
+    const same = (a, b) => (!a && !b) || (a && b && a.id === b.id && a.sec === b.sec && a.side === b.side);
+    if (!same(h, hoverSec)) {
+      hoverSec = h; viewer.redraw();
+      if (h) viewer.toast(`Alt+click: ${E.split(h.id)[1]}, section ${h.sec}`);
+    }
+    viewer.canvas.classList.toggle('tool-alt', altHeld);
+  }
+  function pickSection(p) {
+    const r = sectionAt(p); if (!r) return; const { id } = r, best = r.sc;
     if (subSel && subSel.id === id && subSel.sec === best.sec && subSel.side === best.side) { subSel = null; changed(); return; }
     sel = [id]; subSel = { id, sec: best.sec, side: best.side }; lastKey = ''; changed();
     viewer.toast(`${E.split(id)[1]}: section ${best.sec} (Alt+click again to leave)`);
@@ -376,6 +390,13 @@ const Workspace = (() => {
     };
     if (hover && !sel.includes(hover)) paint([hover], 'rgba(255,255,255,.10)', 'rgba(255,255,255,.35)', 1);
     if (sel.length) { paint(sel, 'rgba(255,170,50,.20)', 'rgba(255,190,80,.55)', 1); if (active()) paint([active()], 'rgba(255,170,50,.12)', 'rgba(255,210,120,.95)', 1.2); }
+    if (altHeld && hoverSec) {
+      const hs = m.sections.find(x => x.key === hoverSec.id && x.sec === hoverSec.sec && x.side === hoverSec.side);
+      if (hs) {
+        const q = hs.v.map(i => P[i]); g.save(); g.setLineDash([6, 4]); g.beginPath(); q.forEach((a, i) => (i ? g.lineTo(a.x, a.y) : g.moveTo(a.x, a.y))); if (q.length > 2) g.closePath();
+        g.strokeStyle = '#ffe066'; g.lineWidth = 3; g.stroke(); g.restore(); g.fillStyle = '#ffe066'; for (const a of q) { g.beginPath(); g.arc(a.x, a.y, 3.5, 0, 7); g.fill(); }
+      }
+    }
     const sc = secOf(m);
     if (sc) {
       const q = sc.v.map(i => P[i]); g.beginPath(); q.forEach((a, i) => (i ? g.lineTo(a.x, a.y) : g.moveTo(a.x, a.y))); if (q.length > 2) g.closePath();
@@ -481,10 +502,10 @@ const Workspace = (() => {
       move(e) { const p = rel(e); mouse = p; if (op) { op.snap = e.ctrlKey; updateOp(p); } },
       up() { if (op && op.drag) endOp(true); },
       hover(e) {
-        mouse = rel(e); if (op || hoverRaf) return;
-        hoverRaf = requestAnimationFrame(() => { hoverRaf = 0; const h = pick(mouse.x, mouse.y); if (h !== hover) { hover = h; cv.classList.toggle('tool-pick', !!h); viewer.redraw(); } });
+        mouse = rel(e); altHeld = e.altKey; if (op || hoverRaf) return;
+        hoverRaf = requestAnimationFrame(() => { hoverRaf = 0; const h = pick(mouse.x, mouse.y); if (h !== hover) { hover = h; cv.classList.toggle('tool-pick', !!h); viewer.redraw(); } updateAltHover(); });
       },
-      leave() { if (hover) { hover = null; viewer.redraw(); } },
+      leave() { if (hover || hoverSec) { hover = null; hoverSec = null; viewer.redraw(); } },
       dbl: true,
     });
     cv.addEventListener('pointerup', e => {
@@ -588,6 +609,9 @@ const Workspace = (() => {
     });
     $('undoBtn').onclick = () => undo(false); $('redoBtn').onclick = () => undo(true);
     document.addEventListener('keydown', onKey);
+    document.addEventListener('keydown', e => { if (e.key === 'Alt' && !altHeld) { altHeld = true; updateAltHover(); } });
+    document.addEventListener('keyup', e => { if (e.key === 'Alt') { altHeld = false; updateAltHover(); } });
+    window.addEventListener('blur', () => { if (altHeld) { altHeld = false; updateAltHover(); } });
     $('codeText').addEventListener('focus', () => { history(); syncUndo(); });
     syncUndo();
   }
