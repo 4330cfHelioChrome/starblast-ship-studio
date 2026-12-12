@@ -134,7 +134,7 @@ const Workspace = (() => {
     const src = id ? E.partOf(ship, id) : ship;
     if (key === lastKey && box.querySelector('input')) {                      // same layout: only update the values (keeps the focus while tabbing)
       box.querySelectorAll('input[data-k]').forEach(i => { if (i === document.activeElement) return; const v = E.getIn(src, i.dataset.k); if (i.type === 'checkbox') i.checked = !!v; else i.value = E.fmtField(i.dataset.t, v); });
-      return;
+      paintTex(); return;
     }
     lastKey = key;
     let html = '';
@@ -146,13 +146,50 @@ const Workspace = (() => {
       html += '<div class="grid">' + sec.f.map(f => {
         const v = E.getIn(src, f.k);
         if (f.t === 'bool') return `<label class="fld chk wide"><input type="checkbox" data-k="${f.k}" data-t="bool" ${v ? 'checked' : ''}><span>${f.l}</span></label>`;
-        return `<label class="fld ${f.wide ? 'wide' : ''}"><span>${f.l}${f.u ? ' (' + f.u + ')' : ''}</span><input type="text" data-k="${f.k}" data-t="${f.t}" value="${esc(E.fmtField(f.t, v))}" autocomplete="off" spellcheck="false"></label>`;
+        return `<div class="fld ${f.wide ? 'wide' : ''}"><label class="lbl"><span>${f.l}${f.u ? ' (' + f.u + ')' : ''}</span><input type="text" data-k="${f.k}" data-t="${f.t}" value="${esc(E.fmtField(f.t, v))}" autocomplete="off" spellcheck="false"></label>${f.k === 'texture' ? '<div class="texrow" data-tex="texture"></div>' : ''}</div>`;
       }).join('') + '</div>';
     }
     if (id) html += `<h3>Scale</h3><div class="row"><input type="text" id="scaleIn" value="1" aria-label="Scale factor" autocomplete="off"><button type="button" id="scaleGo" title="Multiply the size of the selected parts (S)">Apply ×</button></div>
       <p class="note dim">Scale multiplies widths, heights and positions. Cannon and booster settings are under their own headings.</p>`;
     else html += '<p class="note dim">Click a part in the 3D view or in the Workspace to edit its location, shape, cannon and booster. Nothing selected: these are the ship\'s own settings.</p>';
-    box.innerHTML = html;
+    box.innerHTML = html; paintTex();
+  }
+  /* ---------- textures: see the picture, not only the number ---------- */
+  const texList = v => (Array.isArray(v) ? v : v == null ? [] : [v]).map(Number).filter(Number.isFinite);
+  const atlasNow = () => viewer.atlas() || (atlasFallback = atlasFallback || ShipTextures.atlas());
+  let atlasFallback = null;
+  function drawTex(cv, n) {
+    const t = ShipTextures.tile(n), g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
+    try { g.drawImage(atlasNow(), t.col * ShipTextures.TW, t.row * ShipTextures.TH, ShipTextures.TW, ShipTextures.TH, 0, 0, cv.width, cv.height); } catch (e) { /* atlas not readable */ }
+  }
+  function paintTex() {
+    const row = $('props').querySelector('[data-tex]'); if (!row) return;
+    const id = active(), v = E.getIn(id ? E.partOf(ship, id) : ship, 'texture'), list = texList(v);
+    row.innerHTML = list.map((n, i) => `<span class="tex" data-i="${i}" role="button" tabindex="0" title="Texture ${n}: click to change"><canvas width="64" height="16"></canvas><b>${n}</b><i data-del="${i}" title="Remove" aria-label="Remove texture ${n}">×</i></span>`).join('') + '<button type="button" class="tex add" data-add title="Add a texture for the next section">+</button>';
+    row.querySelectorAll('.tex[data-i] canvas').forEach((c, i) => drawTex(c, list[i]));
+  }
+  let pop = null;
+  function closePick() { if (pop) { pop.remove(); pop = null; document.removeEventListener('pointerdown', outside, true); } }
+  const outside = e => { if (pop && !pop.contains(e.target) && !e.target.closest('.texrow')) closePick(); };
+  function openPick(anchor, cur, onPick) {
+    closePick();
+    pop = document.createElement('div'); pop.className = 'texpick'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Choose a texture');
+    const N = ShipTextures.COLS * ShipTextures.ROWS;
+    let html = '<div class="texhead"><b>Textures</b><span class="dim">click one · Esc closes</span></div><div class="texgrid">';
+    for (let n = 0; n < N; n++) html += `<button type="button" class="tcell ${n === Math.floor(cur) ? 'on' : ''}" data-n="${n}" title="Texture ${n}"><canvas width="64" height="16"></canvas><b>${n}</b></button>`;
+    pop.innerHTML = html + '</div>'; document.body.appendChild(pop);
+    pop.querySelectorAll('.tcell').forEach(b => drawTex(b.querySelector('canvas'), +b.dataset.n));
+    const r = anchor.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+    pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px';
+    pop.style.top = (r.bottom + 6 + h > innerHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6) + 'px';
+    pop.addEventListener('click', e => { const b = e.target.closest('.tcell'); if (b) { const n = +b.dataset.n; closePick(); onPick(n); } });
+    pop.addEventListener('keydown', e => { if (e.key === 'Escape') { closePick(); anchor.focus && anchor.focus(); } });
+    document.addEventListener('pointerdown', outside, true);
+    (pop.querySelector('.tcell.on') || pop.querySelector('.tcell')).focus();
+  }
+  function setTexture(fn) {                                                   // fn(list) -> new list; applied to every selected part of this kind
+    const id = active(), kind = id ? kindOf(id) : null, targets = id ? sel.filter(i => kindOf(i) === kind) : [];
+    mutate(s => { for (const i of targets) { const o = E.partOf(s, i), l = fn(texList(o.texture)); if (l.length) o.texture = l; else delete o.texture; } });
   }
   function bindProps() {
     const box = $('props');
@@ -169,7 +206,17 @@ const Workspace = (() => {
       const id = active(), kind = id ? kindOf(id) : 'ship', targets = id ? sel.filter(i => kindOf(i) === kind) : [null];
       mutate(s => { for (const i of targets) { const o = i ? E.partOf(s, i) : s; if (v === undefined || (t.dataset.t === 'bool' && !v && k !== 'doubleside' && k !== 'vertical' && k !== 'propeller')) E.delIn(o, k); else E.setIn(o, k, v); } });
     });
+    const texAct = e => {
+      const del = e.target.closest('[data-del]'), chip = e.target.closest('.tex[data-i]'), add = e.target.closest('[data-add]');
+      if (del) { const i = +del.dataset.del; setTexture(l => l.filter((_, k) => k !== i)); return true; }
+      if (chip) { const i = +chip.dataset.i, cur = texList(E.getIn(partNow(), 'texture'))[i]; openPick(chip, cur, n => setTexture(l => l.map((x, k) => k === i ? n : x))); return true; }
+      if (add) { const l = texList(E.getIn(partNow(), 'texture')); openPick(add, l[l.length - 1] ?? 0, n => setTexture(l2 => [...l2, n])); return true; }
+      return false;
+    };
+    const partNow = () => (active() ? E.partOf(ship, active()) : ship);
+    box.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.tex[data-i]')) { e.preventDefault(); texAct(e); } });
     box.addEventListener('click', e => {
+      if (texAct(e)) return;
       if (e.target.id !== 'scaleGo') return;
       const f = Number($('scaleIn').value); if (!(f > 0)) { $('scaleIn').classList.add('bad'); return; }
       const targets = sel.slice(); mutate(s => { for (const i of targets) E.scaleBy(s, i, f); });
