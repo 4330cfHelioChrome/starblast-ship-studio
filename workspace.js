@@ -23,7 +23,7 @@ const Workspace = (() => {
     return c;
   }
   // the model, with the cannons at the chosen upgrade level: none (the first number of each pair), full (the last) or the whole range
-  let upg = 'range';
+  let upg = 'full';
   function modelOf(s) {
     const m = ShipModel.build(s);
     if (kindsOff.has('flames')) m.flames = [];
