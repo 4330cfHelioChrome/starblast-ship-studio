@@ -368,18 +368,41 @@ function weaponStats(guns) {
 }
 const DEFAULT_LASER = { damage: [6, 8], rate: 3, type: 1, speed: [140, 170], number: 1, error: 0 };
 
+// A small calculator for the number boxes: + - * / % ^ ( ) and decimals ("20 + 60 * 2" is 140). Returns NaN for anything else (nothing is ever run as code).
+function evalExpr(text) {
+  const src = String(text).replace(/,/g, '.').replace(/\s+/g, ''); if (!src) return NaN;
+  let i = 0;
+  const peek = () => src[i];
+  function num() {
+    const m = /^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/i.exec(src.slice(i)); if (!m) return NaN; i += m[0].length; return parseFloat(m[0]);
+  }
+  function atom() {
+    if (peek() === '(') { i++; const v = sum(); if (peek() !== ')') return NaN; i++; return v; }
+    if (peek() === '-') { i++; return -atom(); } if (peek() === '+') { i++; return atom(); }
+    if (/^pi/i.test(src.slice(i, i + 2))) { i += 2; return Math.PI; }
+    return num();
+  }
+  function pow() { let v = atom(); while (peek() === '^') { i++; v = Math.pow(v, atom()); } return v; }
+  function prod() { let v = pow(); while (peek() === '*' || peek() === '/' || peek() === '%') { const o = src[i++], r = pow(); v = o === '*' ? v * r : o === '/' ? v / r : v % r; } return v; }
+  function sum() { let v = prod(); while (peek() === '+' || peek() === '-') { const o = src[i++], r = prod(); v = o === '+' ? v + r : v - r; } return v; }
+  const v = sum(); return i === src.length && Number.isFinite(v) ? Math.round(v * 1e6) / 1e6 : NaN;
+}
+const hasMath = t => /[*/%^()]|[0-9.)]\s*[+-]\s*[0-9.(]|^\s*[+-]?\s*\(/i.test(t) || /pi/i.test(t);
 // text in a field -> value; undefined means "remove the key". Throws Error for text that is not a number / list.
 function parseField(t, text) {
   text = String(text).trim();
   if (t === 'bool') return text === 'true';
   if (t === 'text') return text || undefined;
   if (!text) return undefined;
-  const nums = text.replace(/^\[|\]$/g, '').split(/[\s,;]+/).filter(Boolean).map(Number);
-  if (!nums.length || nums.some(n => !Number.isFinite(n))) throw new Error('Numbers only (use commas for a list)');
+  const body = text.replace(/^\[|\]$/g, '');
+  // with a calculation in it ("20 + 60 * 2, 5 * 3") the entries are split at commas or semicolons only; plain lists may also use spaces
+  const nums = (hasMath(body) ? body.split(/;|,(?![^()]*\))/).map(x => x.trim()).filter(Boolean).map(evalExpr) : body.split(/[\s,;]+/).filter(Boolean).map(Number));
+  if (!nums.length || nums.some(n => !Number.isFinite(n))) throw new Error('Numbers or a calculation like 20 + 60 * 2 (commas make a list)');
   if (t === 'num') { if (nums.length !== 1) throw new Error('One number'); return nums[0]; }
   if (t === 'int') { if (nums.length !== 1) throw new Error('One number'); return Math.round(nums[0]); }
   if (t === 'arr') return nums;
-  return nums.length === 1 && !/[,;\s]/.test(text.replace(/^\[|\]$/g, '').trim()) ? nums[0] : nums;
+  const listy = hasMath(body) ? /;|,(?![^()]*\))/.test(body) : /[,;\s]/.test(body.trim());
+  return nums.length === 1 && !listy ? nums[0] : nums;
 }
 function fmtField(t, v) {
   if (v === undefined || v === null) return t === 'bool' ? 'false' : '';
@@ -478,5 +501,5 @@ function toFBX(model, ship) {
   return cat(out);
 }
 
-return { cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
+return { evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
 });
