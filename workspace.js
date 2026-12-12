@@ -183,7 +183,9 @@ const Workspace = (() => {
     $('pivotSel').onchange = e => { pivot = e.target.value; saveOpts(); viewer.redraw(); }; $('snapTo').onchange = e => { snapMode = e.target.value; saveOpts(); };
     $('propOn').onchange = e => { propOn = e.target.checked; saveOpts(); viewer.redraw(); }; $('propR').onchange = e => { propR = +e.target.value; saveOpts(); };
     $('mirOn').onchange = e => { mirOn = e.target.checked; saveOpts(); };
-    window.__setProp = () => { propOn = !propOn; set(); saveOpts(); viewer.toast('Proportional editing ' + (propOn ? 'on' : 'off')); };
+    const pb = () => $('propBtn').setAttribute('aria-pressed', String(propOn)); pb();
+    window.__setProp = () => { propOn = !propOn; set(); pb(); saveOpts(); viewer.toast('Proportional editing ' + (propOn ? 'on' : 'off') + (edit ? '' : ' (it works on the rings in Edit mode)')); };
+    $('propBtn').onclick = () => window.__setProp(); $('propOn').addEventListener('change', pb);
   }
   const smooth = x => x * x * (3 - 2 * x);
   function ringTargets() {                                                    // the selected rings (weight 1) and, with proportional editing, their neighbours (weight falling off)
@@ -1453,7 +1455,7 @@ const Workspace = (() => {
   function bindExport() {
     const btn = $('exportBtn'), menu = $('exportMenu');
     const close = () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
-    btn.onclick = e => { e.stopPropagation(); menu.hidden = !menu.hidden; btn.setAttribute('aria-expanded', String(!menu.hidden)); if (!menu.hidden) menu.querySelector('button').focus(); };
+    btn.onclick = e => { e.stopPropagation(); menu.hidden = !menu.hidden; btn.setAttribute('aria-expanded', String(!menu.hidden)); if (!menu.hidden) { placeMenu(menu); menu.querySelector('button').focus(); } };
     document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest('.menuwrap')) close(); });
     menu.addEventListener('keydown', e => { if (e.key === 'Escape') { close(); btn.focus(); } const b = [...menu.querySelectorAll('button')], i = b.indexOf(document.activeElement); if (e.key === 'ArrowDown') { e.preventDefault(); b[(i + 1) % b.length].focus(); } if (e.key === 'ArrowUp') { e.preventDefault(); b[(i + b.length - 1) % b.length].focus(); } });
     menu.addEventListener('click', e => {
@@ -1486,10 +1488,14 @@ const Workspace = (() => {
     let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {}
     let top = 40; const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
     const clamp = (u, r) => { const w = Math.min(Math.max(260, r.w), innerWidth - 8), h = Math.min(Math.max(160, r.h), innerHeight - 8); return { w, h, x: Math.max(4 - w + 80, Math.min(innerWidth - 80, r.x)), y: Math.max(4, Math.min(innerHeight - 40, r.y)) }; };
-    function layout() {                                                       // the docked ones share the grid; splitters rest while something floats
-      const any = UNITS.some(u => st[u.k] && wide()), docked = UNITS.filter(u => !(st[u.k] && wide()));
-      main.classList.toggle('hasfloat', any); main.classList.toggle('allfloat', any && !docked.length);
-      if (any) main.style.gridTemplateColumns = docked.map(u => u.col).join(' ') || '1fr'; else main.style.removeProperty('grid-template-columns');
+    const DEF_ORDER = ['work', 'model', 'side'];
+    const orderOf = () => { const o = Array.isArray(st._o) ? st._o.filter(k => DEF_ORDER.includes(k)) : []; for (const k of DEF_ORDER) if (!o.includes(k)) o.push(k); return o; };
+    const dockedList = () => orderOf().map(k => UNITS.find(u => u.k === k)).filter(u => !(st[u.k] && wide()));
+    function layout() {                                                       // the docked ones share the grid in their order; splitters rest while something floats or the order was changed
+      const any = UNITS.some(u => st[u.k] && wide()), docked = dockedList(), custom = orderOf().join() !== DEF_ORDER.join();
+      main.classList.toggle('hasfloat', any || (custom && wide())); main.classList.toggle('allfloat', any && !docked.length);
+      orderOf().forEach((k, i) => { UNITS.find(u => u.k === k).el.style.order = wide() ? i : ''; });
+      if (any || (custom && wide())) main.style.gridTemplateColumns = docked.map(u => u.col).join(' ') || '1fr'; else main.style.removeProperty('grid-template-columns');
     }
     function paint(u) {
       const on = !!st[u.k] && wide(), e = u.el; e.classList.toggle('fl', on);
@@ -1501,11 +1507,28 @@ const Workspace = (() => {
       const r = u.el.getBoundingClientRect(); st[u.k] = clamp(u, { x: at ? at.x : r.left + 24, y: at ? at.y : r.top + 24, w: Math.min(r.width, 640), h: Math.min(r.height, 620) });
       u.el.style.zIndex = ++top; all(); save();
     }
-    function dock(u) { st[u.k] = null; delete st[u.k]; all(); save(); }
+    function dock(u, at) {                                                    // at: the place among the docked windows (left to right); without it the window goes back to its own place
+      if (at !== undefined) { const D = dockedList().map(x => x.k).filter(k => k !== u.k); D.splice(Math.max(0, Math.min(D.length, at)), 0, u.k); st._o = [...D, ...orderOf().filter(k => !D.includes(k))]; }
+      st[u.k] = null; delete st[u.k]; all(); save();
+    }
+    // where a window dropped here would dock: near the left or right edge of the page area, or near the gap between two docked windows (or anywhere over an empty page area)
+    function dockSpot(px, py, self) {
+      const mr = main.getBoundingClientRect(); if (py < mr.top - 30 || py > mr.bottom + 30 || px < mr.left - 40 || px > mr.right + 40) return null;
+      const D = dockedList().filter(u => u !== self); if (!D.length) return { at: 0, x: mr.left, w: mr.width };
+      const rs = D.map(u => u.el.getBoundingClientRect()), xs = [mr.left, ...rs.slice(0, -1).map((r, i) => (r.right + rs[i + 1].left) / 2), mr.right];
+      let best = -1, bd = 70; xs.forEach((x, i) => { const d = Math.abs(px - x); if (d < bd) { bd = d; best = i; } });
+      if (best < 0) return null; return { at: best, x: xs[best] - 6, w: 12 };
+    }
+    const zone = document.createElement('div'); zone.className = 'dockzone'; zone.hidden = true; document.body.appendChild(zone);
     function drag(u, e, grab) {                                               // move a floating window by its title bar
       e.preventDefault(); document.body.classList.add('resizing'); const el = u.el;
-      const mv = ev => { const r = clamp(u, { ...st[u.k], x: ev.clientX - grab.x, y: ev.clientY - grab.y }); st[u.k] = r; el.style.left = r.x + 'px'; el.style.top = r.y + 'px'; };
-      const up = () => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.body.classList.remove('resizing'); save(); viewer.redraw(); };
+      let spot = null;
+      const mv = ev => {
+        const r = clamp(u, { ...st[u.k], x: ev.clientX - grab.x, y: ev.clientY - grab.y }); st[u.k] = r; el.style.left = r.x + 'px'; el.style.top = r.y + 'px';
+        spot = ev.shiftKey ? null : dockSpot(ev.clientX, ev.clientY, u);                     // (Shift while moving: no snapping)
+        if (spot) { const mr = main.getBoundingClientRect(); Object.assign(zone.style, { left: spot.x + 'px', top: mr.top + 'px', width: spot.w + 'px', height: mr.height + 'px' }); zone.hidden = false; } else zone.hidden = true;
+      };
+      const up = () => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.body.classList.remove('resizing'); zone.hidden = true; if (spot) dock(u, spot.at); else save(); viewer.redraw(); };
       document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up);
     }
     for (const u of UNITS) {
@@ -1581,10 +1604,15 @@ const Workspace = (() => {
   }
 
   /* ---------- the Workspace button menus (Add / Link / More) ---------- */
+  function placeMenu(m) {                                                          // a menu that would run off the bottom or the right of the window opens upwards / to the left
+    m.classList.remove('up', 'right', 'left0'); const r = m.getBoundingClientRect(), b = m.parentElement && m.parentElement.getBoundingClientRect();
+    if (r.bottom > innerHeight - 6 && b && b.top - r.height - 6 > 0) m.classList.add('up'); else if (r.bottom > innerHeight - 6) { m.style.maxHeight = Math.max(120, innerHeight - r.top - 10) + 'px'; m.style.overflowY = 'auto'; }
+    if (r.right > innerWidth - 6) m.classList.add('right');
+  }
   function initWsMenus() {
     const closeAll = () => document.querySelectorAll('.wsmenu').forEach(m => { m.hidden = true; const b = document.querySelector(`[data-menu="${m.id}"]`); if (b) b.setAttribute('aria-expanded', 'false'); });
     document.querySelectorAll('[data-menu]').forEach(b => b.addEventListener('click', e => {
-      e.stopPropagation(); const m = $(b.dataset.menu), was = !m.hidden; closeAll(); m.hidden = was; b.setAttribute('aria-expanded', String(!was));
+      e.stopPropagation(); const m = $(b.dataset.menu), was = !m.hidden; closeAll(); m.hidden = was; b.setAttribute('aria-expanded', String(!was)); if (!was) placeMenu(m);
     }));
     document.addEventListener('click', e => { if (!e.target.closest('.wsmenu')) closeAll(); else if (e.target.closest('.wsmenu button')) closeAll(); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); });
@@ -1601,6 +1629,7 @@ const Workspace = (() => {
     });
     $('xrayBtn').onclick = () => setXray(!xrayOn);
     $('refBtn').onclick = e => { e.stopPropagation(); toggleRefs(); };
+    $('addRefBtn').onclick = () => { toggleRefs(true); $('refFile').click(); };
     $('checkBtn').onclick = e => { e.stopPropagation(); toggleCheck(); };
     $('props').addEventListener('change', e => { if (e.target.dataset && e.target.dataset.ram !== undefined) { const on = e.target.value === '1'; mutate(s => { if (on) s.ram = true; else delete s.ram; }, sel.slice()); } });
     initOpts(); refRestore(); scheduleCheck();
@@ -1626,7 +1655,7 @@ const Workspace = (() => {
     $('arrayDlg').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); applyArray(); } });
     $('isoBtn').onclick = isolate; $('showAllWs').onclick = showAll; $('showAll').onclick = showAll;
     const sb = $('showBtn'), sm = $('showMenu'), closeShow = () => { sm.hidden = true; sb.setAttribute('aria-expanded', 'false'); };
-    sb.onclick = e => { e.stopPropagation(); sm.hidden = !sm.hidden; sb.setAttribute('aria-expanded', String(!sm.hidden)); };
+    sb.onclick = e => { e.stopPropagation(); sm.hidden = !sm.hidden; sb.setAttribute('aria-expanded', String(!sm.hidden)); if (!sm.hidden) placeMenu(sm); };
     document.addEventListener('click', e => { if (!sm.hidden && !e.target.closest('.menuwrap')) closeShow(); });
     sm.addEventListener('keydown', e => { if (e.key === 'Escape') { closeShow(); sb.focus(); } });
     sm.querySelectorAll('[data-show]').forEach(c => c.onchange = () => { c.checked ? kindsOff.delete(c.dataset.show) : kindsOff.add(c.dataset.show); rebuild(); });
