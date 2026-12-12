@@ -7,7 +7,7 @@ const Workspace = (() => {
   const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   let api = null, viewer = null;
   let ship = null;                                   // the ship as last read from the code
-  let axesOn = true, gHover = null, snapOn = false, snapStep = 5, kindsOff = new Set(), xrayOn = false, lastSub = null, altHeld = false, hoverSec = null, pendingSub = null, subSel = null, sel = [], hidden = new Set(), hover = null, pendingSel = null, tool = 'select', op = null, mouse = null, filter = '';
+  let gridOn = true, axesOn = true, gHover = null, snapOn = false, snapStep = 5, kindsOff = new Set(), xrayOn = false, lastSub = null, altHeld = false, hoverSec = null, pendingSub = null, subSel = null, sel = [], hidden = new Set(), hover = null, pendingSel = null, tool = 'select', op = null, mouse = null, filter = '';
   let toggleSnap = () => {};
   let hist = [], fut = [], busy = false, lastKey = '';
 
@@ -450,17 +450,49 @@ const Workspace = (() => {
   }
   const GLEN = 64;
   // the three axes in the view: faint lines through the middle of the ship (X red, Y green, Z blue, as in Blender) and a small compass in the corner
+  // active axes of a G / R / S in progress: one axis (X / Y / Z) or two (Shift+X / Y / Z)
+  const activeAxes = () => (!op ? [] : op.axis ? [op.axis] : op.plane ? ['x', 'y', 'z'].filter(q => q !== op.plane) : []);
+  // a line through screen point (px, py) in direction (ux, uy), across the whole canvas
+  function longLine(g, px, py, ux, uy) { g.beginPath(); g.moveTo(px - ux * 6000, py - uy * 6000); g.lineTo(px + ux * 6000, py + uy * 6000); g.stroke(); }
+  // where the ray from (px, py) in direction (ux, uy) leaves the canvas (for the axis letter)
+  function edgePoint(px, py, ux, uy, w, h, m = 16) {
+    let t = Infinity;
+    if (ux > 1e-6) t = Math.min(t, (w - m - px) / ux); else if (ux < -1e-6) t = Math.min(t, (m - px) / ux);
+    if (uy > 1e-6) t = Math.min(t, (h - m - py) / uy); else if (uy < -1e-6) t = Math.min(t, (m - py) / uy);
+    return t > 0 && isFinite(t) ? [px + ux * t, py + uy * t] : null;
+  }
+  // the floor: a grid on the plane of X and Y (as in Blender). With Snap on the cells are the snap step; otherwise the step follows the zoom.
+  function drawGrid(g, w, h) {
+    const P0 = viewer.toScreen([0, 0, 0]), PL = viewer.toScreen([1, 0, 0]), PF = viewer.toScreen([0, 1, 0]);
+    const aL = [PL.x - P0.x, PL.y - P0.y], aF = [PF.x - P0.x, PF.y - P0.y], det = aL[0] * aF[1] - aL[1] * aF[0];
+    if (Math.abs(det) < 0.06 * Math.hypot(...aL) * Math.hypot(...aF)) return;               // seen edge-on: no floor to draw
+    const unit = 0.01 * (Number(ship && ship.scale) || 1), pxPerData = Math.sqrt(Math.abs(det)) * unit;   // pixels per data unit
+    let step = snapOn ? snapStep : [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find(v => v * pxPerData >= 26) || 1000;
+    while (step * pxPerData < 8) step *= 5;
+    const toLF = (x, y) => { const dx = x - P0.x, dy = y - P0.y; return [(dx * aF[1] - dy * aF[0]) / det, (aL[0] * dy - aL[1] * dx) / det]; };   // screen -> (L, F) on the floor
+    const cs = [toLF(0, 0), toLF(w, 0), toLF(0, h), toLF(w, h)], Lr = [Math.min(...cs.map(c => c[0])), Math.max(...cs.map(c => c[0]))], Fr = [Math.min(...cs.map(c => c[1])), Math.max(...cs.map(c => c[1]))];
+    const sM = step * unit, major = 5;
+    g.save(); g.lineWidth = 1;
+    const line = (L1, F1, L2, F2, a) => { g.globalAlpha = a; g.beginPath(); g.moveTo(P0.x + aL[0] * L1 + aF[0] * F1, P0.y + aL[1] * L1 + aF[1] * F1); g.lineTo(P0.x + aL[0] * L2 + aF[0] * F2, P0.y + aL[1] * L2 + aF[1] * F2); g.stroke(); };
+    g.strokeStyle = '#c8d2e6';
+    let i0 = Math.ceil(Lr[0] / sM), i1 = Math.floor(Lr[1] / sM);
+    if (i1 - i0 < 500) for (let i = i0; i <= i1; i++) if (i) line(i * sM, Fr[0], i * sM, Fr[1], i % major ? .07 : .17);
+    i0 = Math.ceil(Fr[0] / sM); i1 = Math.floor(Fr[1] / sM);
+    if (i1 - i0 < 500) for (let i = i0; i <= i1; i++) if (i) line(Lr[0], i * sM, Lr[1], i * sM, i % major ? .07 : .17);
+    g.restore();
+    g.save(); g.font = '10px system-ui, sans-serif'; g.fillStyle = 'rgba(200,210,230,.55)'; g.fillText(`${step} unit${step === 1 ? '' : 's'} per cell${snapOn ? ' (snap)' : ''}`, 10, h - 8); g.restore();
+  }
   function drawAxes(g, w, h, m) {
-    const b = m.bounds; let ext = 1.2;
-    if (b) ext = Math.max(.6, ...b.lo.map(Math.abs), ...b.hi.map(Math.abs)) * 1.5;
+    const act = activeAxes(), o0 = viewer.toScreen([0, 0, 0]);
     g.save(); g.lineCap = 'round'; g.font = '11px system-ui, sans-serif';
     for (const k of ['x', 'y', 'z']) {
-      const a = viewer.toScreen(add3([0, 0, 0], AX[k], -ext)), c = viewer.toScreen(add3([0, 0, 0], AX[k], ext));
-      g.strokeStyle = COL[k]; g.globalAlpha = .35; g.lineWidth = 1; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(c.x, c.y); g.stroke();
-      g.globalAlpha = .8; g.fillStyle = COL[k]; g.fillText(k.toUpperCase(), c.x + 4, c.y - 4);
+      const p = viewer.toScreen(AX[k]), l = Math.hypot(p.x - o0.x, p.y - o0.y); if (l < 1e-6) continue;       // an axis pointing at the viewer is a dot
+      const ux = (p.x - o0.x) / l, uy = (p.y - o0.y) / l, on = act.includes(k);
+      g.strokeStyle = COL[k]; g.globalAlpha = act.length ? (on ? .95 : .12) : .4; g.lineWidth = on ? 2.5 : 1; longLine(g, o0.x, o0.y, ux, uy);
+      const e = edgePoint(o0.x, o0.y, ux, uy, w, h); if (e) { g.globalAlpha = on || !act.length ? .9 : .3; g.fillStyle = COL[k]; g.font = (on ? 'bold 13px' : '11px') + ' system-ui, sans-serif'; g.fillText(k.toUpperCase(), e[0] - 4, e[1] + 4); }
     }
     g.restore();
-    const cx = w - 46, cy = 46, o = viewer.toScreen([0, 0, 0]);                       // the compass: turns with the view
+    const cx = w - 46, cy = 46, o = o0;                       // the compass: turns with the view
     const axes = ['x', 'y', 'z'].map(k => { const p = viewer.toScreen(AX[k].map(x => x * .05)), l = Math.hypot(p.x - o.x, p.y - o.y) || 1; return { k, dx: (p.x - o.x) / l * (Math.min(1, l / .05 / viewer.scale() * 1.0)), dy: (p.y - o.y) / l, d: p.d - o.d, len: l }; });
     axes.sort((p, q) => q.d - p.d);                                                      // far ones first
     g.save(); g.fillStyle = 'rgba(15,17,20,.55)'; g.beginPath(); g.arc(cx, cy, 38, 0, 7); g.fill();
@@ -479,7 +511,8 @@ const Workspace = (() => {
     const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
     const m = viewer.model(); if (!m) return;
     const P = m.vertices.map(v => viewer.toScreen(v));
-    if (axesOn) drawAxes(g, w, h, m);
+    if (gridOn) drawGrid(g, w, h);
+    if (axesOn || activeAxes().length) drawAxes(g, w, h, m);
     const paint = (keys, fill, stroke, lw) => {
       g.lineJoin = 'round';
       for (const f of m.faces) {
@@ -512,9 +545,10 @@ const Workspace = (() => {
     const gz = gizmo(); if (!gz) return;
     const { O } = gz; g.lineCap = 'round';
     const hot = k => !!(gHover && gHover.k === k);
-    if (op && op.plane) for (const q of ['x', 'y', 'z'].filter(q2 => q2 !== op.plane)) { const a = gz.axes[q]; g.save(); g.setLineDash([3, 7]); g.strokeStyle = COL[q]; g.lineWidth = 1.5; g.beginPath(); g.moveTo(O.x - a.dx * 4000, O.y - a.dy * 4000); g.lineTo(O.x + a.dx * 4000, O.y + a.dy * 4000); g.stroke(); g.restore(); }
-    if (op && op.axis) {                                                            // the locked axis of a G / R / S operation: a guide line across the view
-      const a = gz.axes[op.axis]; g.save(); g.setLineDash([8, 6]); g.strokeStyle = COL[op.axis]; g.lineWidth = 1.5; g.beginPath(); g.moveTo(O.x - a.dx * 4000, O.y - a.dy * 4000); g.lineTo(O.x + a.dx * 4000, O.y + a.dy * 4000); g.stroke(); g.restore();
+    for (const q of activeAxes()) {                                                 // the axes a G / R / S works on, through the middle of the selection, like Blender
+      const a = gz.axes[q]; g.save(); g.lineCap = 'round';
+      g.strokeStyle = COL[q]; g.globalAlpha = .22; g.lineWidth = 7; longLine(g, O.x, O.y, a.dx, a.dy);
+      g.globalAlpha = 1; g.lineWidth = 2; longLine(g, O.x, O.y, a.dx, a.dy); g.restore();
     }
     if (tool === 'rotate') {
       g.beginPath(); g.arc(O.x, O.y, GLEN, 0, 7);
@@ -597,7 +631,12 @@ const Workspace = (() => {
     } else {
       let f;
       if (op.num !== '' && Number.isFinite(parseFloat(op.num))) f = parseFloat(op.num);
-      else { const r0 = Math.hypot(op.m0.x - O.x, op.m0.y - O.y) || 1; f = Math.max(.05, Math.hypot(m.x - O.x, m.y - O.y) / r0); if (snapNow()) f = Math.round(f * 10) / 10; }
+      else {
+        // the size follows the distance of the mouse from the middle, linearly: 1 where the mouse was when S was pressed. The reference length is at
+        // least 120 px, so starting close to the middle does not make the size jump about wildly (the ratio of two tiny distances).
+        const r0 = Math.hypot(op.m0.x - O.x, op.m0.y - O.y), ref = Math.max(r0, 120), r1 = Math.hypot(m.x - O.x, m.y - O.y);
+        f = Math.max(.05, 1 + (r1 - r0) / ref); if (snapNow()) f = Math.round(f * 10) / 10;
+      }
       f = Math.max(.01, Math.round(f * 1000) / 1000);
       const F = op.axis ? { x: 1, y: 1, z: 1, [op.axis]: f } : op.plane ? { x: f, y: f, z: f, [op.plane]: 1 } : f;   // X / Y / Z: only that direction grows; Shift+X / Y / Z: all but that one
       if (op.sub) E.scaleSection(next, op.sub.id, op.sub.sec, F);
@@ -754,12 +793,15 @@ const Workspace = (() => {
       upg = b.dataset.u; document.querySelectorAll('#upgSeg [data-u]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); rebuild();
     });
     $('xrayBtn').onclick = () => setXray(!xrayOn);
+    try { gridOn = localStorage.getItem('ship-studio:grid') !== '0'; } catch (e) {}
+    $('gridBtn').setAttribute('aria-pressed', String(gridOn));
+    $('gridBtn').onclick = () => { gridOn = !gridOn; $('gridBtn').setAttribute('aria-pressed', String(gridOn)); try { localStorage.setItem('ship-studio:grid', gridOn ? '1' : '0'); } catch (e) {} viewer.redraw(); };
     try { axesOn = localStorage.getItem('ship-studio:axes') !== '0'; } catch (e) {}
     $('axesBtn').setAttribute('aria-pressed', String(axesOn));
     $('axesBtn').onclick = () => { axesOn = !axesOn; $('axesBtn').setAttribute('aria-pressed', String(axesOn)); try { localStorage.setItem('ship-studio:axes', axesOn ? '1' : '0'); } catch (e) {} viewer.redraw(); };
-    const setSnap = on => { snapOn = on; $('snapBtn').setAttribute('aria-pressed', String(on)); try { localStorage.setItem('ship-studio:snap', on ? '1' : '0'); } catch (e) {} viewer.toast(on ? `Snap on: move ${snapStep} units, turn 5°, scale 0.1 (hold Ctrl to switch)` : 'Snap off (hold Ctrl to snap)'); };
+    const setSnap = on => { snapOn = on; $('snapBtn').setAttribute('aria-pressed', String(on)); try { localStorage.setItem('ship-studio:snap', on ? '1' : '0'); } catch (e) {} viewer.redraw(); viewer.toast(on ? `Snap on: move ${snapStep} units, turn 5°, scale 0.1 (hold Ctrl to switch)` : 'Snap off (hold Ctrl to snap)'); };
     $('snapBtn').onclick = () => setSnap(!snapOn); toggleSnap = () => setSnap(!snapOn);
-    $('snapStep').onchange = e => { snapStep = Number(e.target.value) || 5; try { localStorage.setItem('ship-studio:snapstep', String(snapStep)); } catch (er) {} };
+    $('snapStep').onchange = e => { snapStep = Number(e.target.value) || 5; viewer.redraw(); try { localStorage.setItem('ship-studio:snapstep', String(snapStep)); } catch (er) {} };
     try { snapOn = localStorage.getItem('ship-studio:snap') === '1'; const st = Number(localStorage.getItem('ship-studio:snapstep')); if (st > 0) snapStep = st; } catch (e) {}
     $('snapBtn').setAttribute('aria-pressed', String(snapOn)); $('snapStep').value = String(snapStep);
     $('grpWs').onclick = groupSel; $('ungrpWs').onclick = ungroupSel;
