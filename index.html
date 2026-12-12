@@ -221,7 +221,7 @@ const viewer = (() => {
   const cv = $('modelCv');
   const gl = cv.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: false });
   const ctx = gl ? null : cv.getContext('2d');
-  let reach = 0, model = null, pan = [0, 0], zk = 1, flip = 1, xray = false, ortho = false, axisView = null, fov = 35, yaw = 0, pitch = 0.9, zoom = 1, drag = null, radius = 1, mid = [0, 0, 0], buf = null;
+  let shown = false, reach = 0, model = null, pan = [0, 0], zk = 1, flip = 1, xray = false, ortho = false, axisView = null, fov = 35, yaw = 0, pitch = 0.9, zoom = 1, drag = null, radius = 1, mid = [0, 0, 0], buf = null;
   let hue = 190;                                           // the "ship color": what the color-based textures follow
   let ACCENT = [88, 178, 196];                             // the same color as plain RGB, for the 2D fallback
   const mix = (a, b, t) => a.map((x, i) => Math.round(x * (1 - t) + b[i] * t));
@@ -385,21 +385,33 @@ const viewer = (() => {
         float a = clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0) * vA; gl_FragColor = vec4(c * vA, a); }`);
   }
   let atlasTex = null;
-  // every upload makes new GPU buffers: the old ones must be deleted or they pile up (the page slows down more and more until it is reloaded)
-  function freeBuf() {
-    if (buf && gl) for (const k in buf) if (buf[k] instanceof WebGLBuffer) gl.deleteBuffer(buf[k]);
-    buf = null;
-  }
+  function freeBuf() { buf = null; }                           // (the buffers themselves are kept and refilled by upload)
+  // The graphics-card buffers are made once and refilled on every upload (no new ones per edit); the data is built in typed arrays.
+  const glb = {};
+  const fill = (name, arr) => {
+    if (!glb[name]) glb[name] = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, glb[name]); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.DYNAMIC_DRAW); return glb[name];
+  };
+  const tileCache = new Map();
   function upload() {
-    const pos = [], nor = [], uv = [], tile = [];
-    for (const f of model.faces) {
-      const a = scene(model.vertices[f.i[0]]), b = scene(model.vertices[f.i[1]]), c = scene(model.vertices[f.i[2]]);
-      const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
-      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
-      const t = ShipTextures.tile(f.tex);
-      [a, b, c].forEach((p, k) => { pos.push(p[0], p[1], p[2]); nor.push(nx, ny, nz); const q = f.uv ? f.uv[k] : [0, .5]; uv.push(q[0], q[1]); tile.push(t.col, t.row, t.tint * 4 + t.frac); });
+    const F = model.faces, V = model.vertices, nF = F.length;
+    const pos = new Float32Array(nF * 9), nor = new Float32Array(nF * 9), uv = new Float32Array(nF * 6), tile = new Float32Array(nF * 9);
+    const sx = new Float64Array(V.length), sy = new Float64Array(V.length), sz = new Float64Array(V.length);     // the points in scene axes, worked out once
+    for (let i = 0; i < V.length; i++) { const v = V[i]; sx[i] = v[1] - mid[0]; sy[i] = -v[0] - mid[1]; sz[i] = v[2] - mid[2]; }
+    for (let k = 0; k < nF; k++) {
+      const f = F[k], i0 = f.i[0], i1 = f.i[1], i2 = f.i[2];
+      const ux = sx[i1] - sx[i0], uy = sy[i1] - sy[i0], uz = sz[i1] - sz[i0], vx = sx[i2] - sx[i0], vy = sy[i2] - sy[i0], vz = sz[i2] - sz[i0];
+      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const nl = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+      let t = tileCache.get(f.tex); if (!t) { t = ShipTextures.tile(f.tex); tileCache.set(f.tex, t); }
+      const tz = t.tint * 4 + t.frac, o = k * 9, o2 = k * 6, id = [i0, i1, i2];
+      for (let c = 0; c < 3; c++) {
+        const j = id[c], q = f.uv ? f.uv[c] : null;
+        pos[o + c * 3] = sx[j]; pos[o + c * 3 + 1] = sy[j]; pos[o + c * 3 + 2] = sz[j];
+        nor[o + c * 3] = nx; nor[o + c * 3 + 1] = ny; nor[o + c * 3 + 2] = nz;
+        uv[o2 + c * 2] = q ? q[0] : 0; uv[o2 + c * 2 + 1] = q ? q[1] : .5;
+        tile[o + c * 3] = t.col; tile[o + c * 3 + 1] = t.row; tile[o + c * 3 + 2] = tz;
+      }
     }
-    const mkb = arr => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW); return b; };
     const lp = []; for (const l of model.lasers) lp.push(...scene(l));
     // booster flames: two triangles per quad, with texture coordinates (across, along)
     const fp = [], fu = [];
@@ -407,8 +419,8 @@ const viewer = (() => {
       const P = q.map(scene), U = [[0, 0], [0, 1], [1, 1], [1, 0]];
       for (const k of [0, 1, 2, 2, 3, 0]) { fp.push(...P[k]); fu.push(...U[k]); }
     }
-    buf = { pos: mkb(pos), nor: mkb(nor), uv: mkb(uv), tile: mkb(tile), n: pos.length / 3, lasers: lp.length ? mkb(lp) : null, nl: lp.length / 3,
-      flame: fp.length ? mkb(fp) : null, flameUv: fu.length ? mkb(fu) : null, nf: fp.length / 3 };
+    buf = { pos: fill('pos', pos), nor: fill('nor', nor), uv: fill('uv', uv), tile: fill('tile', tile), n: nF * 3, lasers: lp.length ? fill('lasers', new Float32Array(lp)) : null, nl: lp.length / 3,
+      flame: fp.length ? fill('flame', new Float32Array(fp)) : null, flameUv: fu.length ? fill('flameUv', new Float32Array(fu)) : null, nf: fp.length / 3 };
     if (!atlasTex) {                                          // the texture sheet is drawn once, then improved from the wiki's chart
       atlasTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, atlasTex);
       atlasCv = ShipTextures.atlas(); fetchChart();
@@ -702,7 +714,10 @@ const viewer = (() => {
     bgA = transparent ? 0 : 1; drawGL();
     cv.toBlob(b => { bgA = 1; redraw(); done(b); }, 'image/png');
   };
-  return { show(m, keep = false) { load(m, keep); if (keep) redraw(); else { zoom = 1; pan = [0, 0]; view('iso'); } }, view, redraw, fire, isFiring: () => firing, webgl: !!gl,
+  return { show(m, keep = false) {
+      load(m, keep);                                                   // a new ship is fitted in the view, but the camera (angle, zoom, position, perspective) stays as you had it
+      if (keep || shown) redraw(); else { shown = true; zoom = 1; pan = [0, 0]; view('iso'); }
+    }, view, redraw, fire, isFiring: () => firing, webgl: !!gl,
     toScreen, projector, setFov, getFov: () => fov, viewAxis, setOrtho, isOrtho: () => ortho, orbit: (dy, dp) => { yaw += dy; pitch = Math.max(0, Math.min(Math.PI, pitch + dp)); ortho = false; axisView = null; redraw(); }, axisView: () => (ortho ? axisView : null), snapshot, canvas: cv, setXray: on => { xray = on; redraw(); }, isXray: () => xray, toast, panTo: (x, y) => { pan = [x, y]; redraw(); }, getPan: () => pan.slice(), resetCamera: () => { pan = [0, 0]; zoom = 1; if (model) { const keepM = model; load(keepM, false); } redraw(); }, atlas: () => atlasCv, model: () => model, setHook: h => { hook = h; }, setAfterDraw: f => { afterDraw = f; }, scale: () => Math.min(cv.clientWidth, cv.clientHeight) * .5 / radius * zoom };   // keep: an edit of the code keeps the angle, the zoom and Fire
 })();
 
@@ -902,25 +917,39 @@ const KIND_LABEL = { json: 'a ship object (JSON)', mod: 'a modding script', edit
 let applyTimer = 0, applySeq = 0, saveTimer = 0;
 const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { localStorage.setItem(STORE, $('codeText').value); } catch (e) {} }, 400); };
 async function applyCode(keep) {
-  colorize(); clearTimeout(applyTimer); const seq = ++applySeq, st = $('codeStatus'), text = $('codeText').value;
+  colorize(); Workspace.codeFocus(false); clearTimeout(applyTimer); const seq = ++applySeq, st = $('codeStatus'), text = $('codeText').value;
   try {
     st.textContent = 'Reading…';
     const r = await readPasted(text); if (seq !== applySeq) return;
     const entry = r.ships[0], ship = { ...entry.ship }; delete ship.typespec;
-    Workspace.loaded(ship, !keep); const m = Workspace.build(ship);
+    Workspace.loaded(ship, !keep, true); const m = Workspace.build(ship);
     $('codeTitle').textContent = entry.name; viewer.show(m, keep); $('modelEmpty').hidden = m.faces.length > 0; setGuns(m, keep);
     st.textContent = (m.vertices.length ? `${m.vertices.length} vertices · ${m.faces.length} faces · ` : '') + `${text.split('\n').length} lines of code`;
   } catch (e) { if (seq === applySeq) st.textContent = 'Not applied: ' + e.message; }
 }
 $('codeText').addEventListener('input', () => { clearTimeout(applyTimer); $('codeStatus').textContent = 'Editing…'; applyTimer = setTimeout(() => applyCode(true), 300); save(); });
+// a change made with the mouse: the ship is shown at once; the code text follows (Workspace writes it a moment later)
+function showShip(ship) {
+  Workspace.loaded(ship, false); const m = Workspace.build(ship);
+  $('codeTitle').textContent = ship.name || 'Ship'; viewer.show(m, true); $('modelEmpty').hidden = m.faces.length > 0; setGuns(m, true);
+  $('codeStatus').textContent = `${m.vertices.length} vertices · ${m.faces.length} faces`;
+}
+function setCodeText(text) {
+  $('codeText').value = text; save(); colorize(); Workspace.codeFocus(false); const m = viewer.model();
+  $('codeStatus').textContent = (m && m.vertices.length ? `${m.vertices.length} vertices · ${m.faces.length} faces · ` : '') + `${text.split('\n').length} lines of code`;
+}
+const codeReady = () => typeof js2coffee !== 'undefined' && typeof JSON5 !== 'undefined';
+const toCodeSync = ship => ShipParse.compactCoffee('return ' + js2coffee.build('model=' + JSON5.stringify(ship)).code);
 function setCode(text, keep) { $('codeText').value = text; save(); return applyCode(keep); }
 $('codeCopy').onclick = async () => {
+  await Workspace.flush();
   const b = $('codeCopy'), old = b.textContent;
   try { await navigator.clipboard.writeText($('codeText').value); b.textContent = 'Copied'; markSaved(); }
   catch (e) { $('codeText').select(); document.execCommand('copy'); b.textContent = 'Copied'; markSaved(); }
   setTimeout(() => { b.textContent = old; }, 1400);
 };
-$('codeDownload').onclick = () => {
+$('codeDownload').onclick = async () => {
+  await Workspace.flush();
   const name = ($('codeTitle').textContent || 'ship').replace(/[^\w.-]+/g, '_') || 'ship', a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([$('codeText').value], { type: 'text/plain' })); a.download = name + '.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); markSaved();
 };
@@ -969,7 +998,7 @@ const squash = n => String(n).toLowerCase().replace(/[^a-z0-9]/g, '');
 let clean = '';                                                           // the code as last loaded or started: only code that differs is worth a warning
 const markSaved = () => { clean = $('codeText').value; };                 // the code as it was when it was last saved, copied or exported
 // leaving or reloading the page with changes that were not saved / copied / exported asks first
-window.addEventListener('beforeunload', e => { if ($('codeText').value !== clean) { e.preventDefault(); e.returnValue = ''; return ''; } });
+window.addEventListener('beforeunload', e => { if ($('codeText').value !== clean || Workspace.pending()) { e.preventDefault(); e.returnValue = ''; return ''; } });
 const confirmReplace = msg => $('codeText').value === clean || $('codeText').value.trim() === '' || confirm(msg);
 const scriptCache = {};
 async function scriptMap(url) {                                           // a script's ships by name
@@ -1053,7 +1082,8 @@ async function shipToCode(ship) {                       // the editor's CoffeeSc
   await Promise.all([loadScript('vendor/json5.min.js'), loadScript('vendor/js2coffee.js')]);
   return ShipParse.compactCoffee('return ' + js2coffee.build('model=' + JSON5.stringify(ship)).code);
 }
-Workspace.init({ markSaved, viewer, getCode: () => $('codeText').value, setCode, toCode: shipToCode, status: t => { $('codeStatus').textContent = t; } });
+Workspace.init({ markSaved, viewer, getCode: () => $('codeText').value, setCode, toCode: shipToCode, showShip, setCodeText, codeReady, toCodeSync, status: t => { $('codeStatus').textContent = t; } });
 pane('model');
+loadScript('vendor/json5.min.js'); loadScript('vendor/js2coffee.js');                  // ready for writing code after a mouse edit
 (async () => { if (!first) first = await startCode(); clean = first; $('codeText').value = first; applyCode(false); })();
 </script></body></html>
