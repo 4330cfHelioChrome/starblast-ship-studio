@@ -256,6 +256,19 @@ const Workspace = (() => {
     const keep = [...set].map(q => q + before(q)), made = segs.map(q => q + 1 + before(q)); edit.secs = [...new Set([...keep, ...made])].sort((a, b) => a - b).map(q => ({ sec: q, side }));
     mutate(s => { let ok = false; for (const q of segs.slice().reverse()) ok = E.cutSegment(s, id, q, 1) || ok; return ok ? undefined : false; }, [id]);
   }
+  function editFill() {                                                       // F: close the open end of the part (a ring at an end gets a flat cap)
+    const id = edit.id, n = ringCount(), side = edit.secs.length ? edit.secs[0].side : 1, set = new Set(edit.secs.map(s => s.sec)); let start = false, endd = false;
+    if (!set.has(0) && !set.has(n - 1)) { viewer.toast('Select a ring at an end of the part (the first or the last), then press F'); return; }
+    mutate(s => { if (set.has(n - 1)) endd = !!E.capSection(s, id, n - 1); if (set.has(0)) start = !!E.capSection(s, id, 0); return start || endd ? undefined : false; }, [id]);
+    if (!start && !endd) { viewer.toast('That end is already closed (its width and height are 0)'); return; }
+    edit.secs = [...(start ? [{ sec: 0, side }] : []), ...(endd ? [{ sec: n + (start ? 1 : 0), side }] : [])]; changed();
+    viewer.toast('Filled: the end is closed by a flat ring. M merges rings into a point.');
+  }
+  function editMerge() {                                                      // M: the selected rings come together at their middle, as one point
+    if (!edit.secs.length) { viewer.toast('Select the rings to merge, then press M'); return; }
+    const id = edit.id, list = [...new Set(edit.secs.map(s => s.sec))];
+    mutate(s => (E.mergeSections(s, id, list) ? undefined : false), [id]); viewer.toast(`Merged ${list.length} ring${list.length > 1 ? 's' : ''} at their center`);
+  }
   function editBevel(t) {                                                     // Ctrl+B: cut the corner at the selected rings (not the end ones)
     const id = edit.id, side = edit.secs.length ? edit.secs[0].side : 1, list = [...new Set(edit.secs.map(s => s.sec))].sort((a, b) => a - b), n = ringCount(), ok = list.filter(q => q > 0 && q < n - 1);
     if (!ok.length) { viewer.toast('Select a ring that is not at the end of the part, then press Ctrl+B'); return; }
@@ -538,7 +551,7 @@ const Workspace = (() => {
     const n = sel.length, one = n === 1, bodies = sel.filter(i => E.split(i)[0] === 'bodies').length;
     if (edit) {
       const r = edit.secs.length > 0;
-      return [['Extrude', 'E', editExtrude, !r], ['Subdivide', 'W', editSubdivide, edit.secs.length < 2], ['Bevel', 'Ctrl+B', () => editBevel(.3), !r], ['Copy rings', 'Shift+D', editDup, !r], ['Delete rings', 'X', editDel, !r], '-',
+      return [['Fill (close the end)', 'F', editFill, !r], ['Merge at center', 'M', editMerge, !r], ['Extrude', 'E', editExtrude, !r], ['Subdivide', 'W', editSubdivide, edit.secs.length < 2], ['Bevel', 'Ctrl+B', () => editBevel(.3), !r], ['Copy rings', 'Shift+D', editDup, !r], ['Delete rings', 'X', editDel, !r], '-',
         ['Move', 'G', () => startOp('move', null, mouse), !(r || edit.pt)], ['Scale', 'S', () => startOp('scale', null, mouse), !r], '-',
         ['Select all rings', 'A', () => { const m = viewer.model(); edit.pt = null; edit.secs = m.sections.filter(x => x.key === edit.id).map(x => ({ sec: x.sec, side: x.side })); changed(); }, false],
         ['Proportional editing: ' + (propOn ? 'on' : 'off'), 'O', () => window.__setProp(), false], ['Select more', 'Numpad +', () => growRings(true), !r], ['Select fewer', 'Numpad -', () => growRings(false), !r], '-', ['Leave Edit mode', 'Tab', () => editOff(), false]];
@@ -648,10 +661,16 @@ const Workspace = (() => {
       const v = E.getIn(ship, f.k);
       return `<label class="fld ${f.wide ? 'wide' : ''}"><span>${f.l}</span><input type="text" data-k="${f.k}" data-t="${f.t}" value="${esc(E.fmtField(f.t, v))}" autocomplete="off" spellcheck="false"></label>`;
     }).join('') + '</div>';
+    h += `<label class="fld wide"><span>Attack</span><select data-ram title="How the ship fights. A ramming ship crashes into enemies: mass and speed are its weapon, and it needs no cannon."><option value=""${ship.ram ? '' : ' selected'}>Cannons</option><option value="1"${ship.ram ? ' selected' : ''}>Ramming (crashes into enemies)</option></select></label>`;
     h += '<h3>Upgrades <span class="dim cols"><i>None</i><i>Full</i><i>Change</i></span></h3><div class="stats">';
     for (const [path, label] of E.STATS) {
       const [a, b] = E.pairOf(E.getIn(ship, path));
       h += `<div class="srow"><span>${label}</span><input type="text" data-pair="${path}" data-i="0" value="${esc(num(a))}" aria-label="${label}, no upgrade" autocomplete="off" spellcheck="false"><input type="text" data-pair="${path}" data-i="1" value="${esc(num(b))}" aria-label="${label}, full upgrade" autocomplete="off" spellcheck="false"><span class="chg">${a !== undefined && b !== undefined ? pct(a, b) : ''}</span></div>`;
+    }
+    if (ship.ram) {
+      const [m0, m1] = E.pairOf(E.getIn(ship, 'specs.ship.mass')), [s0, s1] = E.pairOf(E.getIn(ship, 'specs.ship.speed')), r = x => Math.round(x * 10) / 10;
+      const i0 = m0 !== undefined && s0 !== undefined ? r(m0 * s0 / 100) : 0, i1 = (m1 !== undefined ? m1 : m0) !== undefined && (s1 !== undefined ? s1 : s0) !== undefined ? r((m1 !== undefined ? m1 : m0) * (s1 !== undefined ? s1 : s0) / 100) : 0;
+      h += `<div class="srow ro"><span>Ram impact <small>(mass × speed ÷ 100, to compare ramming ships)</small></span><b>${i0}</b><b>${i1}</b><span class="chg">${pct(i0, i1)}</span></div>`;
     }
     const w = E.weaponStats(modelOfFull().guns);
     if (w) {
@@ -815,7 +834,7 @@ const Workspace = (() => {
     }
     if (subSel) { const sc = secOf(m); if (sc) { const c = [0, 0, 0]; for (const i of sc.v) for (let k = 0; k < 3; k++) c[k] += m.vertices[i][k] / sc.v.length; return c; } }
     const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; let n = 0;
-    for (const f of m.faces) if (sel.includes(f.key)) for (const i of f.i) { n++; for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], m.vertices[i][k]); hi[k] = Math.max(hi[k], m.vertices[i][k]); } }
+    const ss = new Set(sel); for (const f of m.faces) if (ss.has(f.key)) for (const i of f.i) { n++; const v = m.vertices[i]; for (let k = 0; k < 3; k++) { if (v[k] < lo[k]) lo[k] = v[k]; if (v[k] > hi[k]) hi[k] = v[k]; } }
     return n ? lo.map((x, k) => (x + hi[k]) / 2) : null;
   }
   /* ---------- loop cut (Ctrl+R): new sections in the middle of a segment ---------- */
@@ -994,6 +1013,23 @@ const Workspace = (() => {
     }
     g.restore();
   }
+  let ocache = null;
+  function outlineOf(m) {
+    const key = sel.join('|') + '#' + m.faces.length + '#' + m.vertices.length;                  // the same faces and points: the same edges, even while a part is being moved
+    if (ocache && ocache.key === key) { ocache.m = m; return ocache; }
+    const set = new Set(sel), faces = [], edges = new Map(), keyOf = (a, b) => (a < b ? a * 1e6 + b : b * 1e6 + a);
+    m.faces.forEach((f, fi) => { if (set.has(f.key)) faces.push(fi); });
+    for (const fi of faces) { const f = m.faces[fi]; for (let k = 0; k < 3; k++) { const a = f.i[k], b = f.i[(k + 1) % 3], e = keyOf(a, b), o = edges.get(e); if (!o) edges.set(e, { a, b, f1: fi, f2: -1 }); else o.f2 = fi; } }
+    const E1 = [...edges.values()], n = E1.length, ea = new Int32Array(n), eb = new Int32Array(n), f1 = new Int32Array(n), f2 = new Int32Array(n);
+    E1.forEach((o, i) => { ea[i] = o.a; eb[i] = o.b; f1[i] = o.f1; f2[i] = o.f2; });
+    const front = new Uint8Array(m.faces.length), oa = new Int32Array(n), ob = new Int32Array(n);
+    ocache = { m, key, segs(P) {
+      const m = this.m; for (const fi of faces) { const f = m.faces[fi], A = P[f.i[0]], B = P[f.i[1]], C = P[f.i[2]]; front[fi] = ((B.x - A.x) * (C.y - A.y) - (B.y - A.y) * (C.x - A.x)) > 0 ? 1 : 0; }
+      let c = 0; for (let i = 0; i < n; i++) if (f2[i] < 0 || front[f1[i]] !== front[f2[i]]) { oa[c] = ea[i]; ob[c] = eb[i]; c++; }
+      return { a: oa, b: ob, n: c };
+    } };
+    return ocache;
+  }
   function drawOverlay() {
     const cv = $('selCv'), host = viewer.canvas, d = window.devicePixelRatio || 1, w = host.clientWidth, h = host.clientHeight;
     if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
@@ -1001,11 +1037,12 @@ const Workspace = (() => {
     paintRefs(w, h, d); drawRefs(g, false);
     const m = viewer.model(); if (!m) return;
     const proj = viewer.projector(), P = projected(m);
+    const busy = viewer.busy() && m.faces.length > 2500;                              // the camera is being turned on a big ship: the costly parts wait until it stops
     if (altHeld) {                                                                    // Alt: every point of the model is shown (Alt+click picks a section)
       g.save(); g.fillStyle = 'rgba(8,10,14,.6)'; for (const p of P) if (p.w > 0) g.fillRect(p.x - 2.5, p.y - 2.5, 5, 5);
       g.fillStyle = '#e6eeff'; for (const p of P) if (p.w > 0) g.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); g.restore();
     }
-    if (gridOn) drawGrid(g, w, h, proj, m);
+    if (gridOn && !busy) drawGrid(g, w, h, proj, m);
     if (cut) drawCut(g, proj);
     if (axesOn || activeAxes().length) drawAxes(g, w, h, m);
     const paint = (keys, fill, stroke, lw) => {
@@ -1018,23 +1055,19 @@ const Workspace = (() => {
         if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); }
       }
     };
-    if (xrayOn) {                                                                  // X-ray: thin edges of every face
+    if (xrayOn && !busy) {                                                                  // X-ray: thin edges of every face
       g.strokeStyle = 'rgba(200,210,230,.22)'; g.lineWidth = 1; g.beginPath();
       for (const f of m.faces) { const a = P[f.i[0]], b = P[f.i[1]], c = P[f.i[2]]; g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.lineTo(c.x, c.y); g.closePath(); }
       g.stroke();
     }
     if (hover && !sel.includes(hover)) paint([hover], 'rgba(255,255,255,.10)', 'rgba(255,255,255,.35)', 1);
-    if (sel.length && hlMode !== 'off' && !texPeek) {                                   // the selection: all edges (Full), only the outline (Edges, the default), or nothing (Off, or while a texture is being edited)
+    if (sel.length && hlMode !== 'off' && !texPeek && !busy) {                                   // the selection: all edges (Full), only the outline (Edges, the default), or nothing (Off, or while a texture is being edited)
       if (hlMode === 'full') { paint(sel, 'rgba(130,160,220,.20)', 'rgba(185,205,255,.6)', 1); if (active()) paint([active()], 'rgba(160,185,240,.12)', 'rgba(255,255,255,.95)', 1.2); }
       else {
-        // the outline: edges at the border of the part and its silhouette (where the surface turns away from the viewer)
-        const info = new Map(), keyOf = (a, b) => (a < b ? a * 1e6 + b : b * 1e6 + a), segs = [];
-        for (const f of m.faces) if (sel.includes(f.key)) {
-          const A = P[f.i[0]], B = P[f.i[1]], C = P[f.i[2]], front = ((B.x - A.x) * (C.y - A.y) - (B.y - A.y) * (C.x - A.x)) > 0;
-          for (let k = 0; k < 3; k++) { const a2 = f.i[k], b2 = f.i[(k + 1) % 3], e = keyOf(a2, b2), o = info.get(e); if (!o) info.set(e, { a: a2, b: b2, n: 1, front }); else { o.n++; o.mixed = o.mixed || o.front !== front; } }
-        }
-        for (const o of info.values()) if (o.n === 1 || o.mixed) segs.push(o);
-        const trace = () => { g.beginPath(); for (const o of segs) { g.moveTo(P[o.a].x, P[o.a].y); g.lineTo(P[o.b].x, P[o.b].y); } g.stroke(); };
+        // the outline: edges at the border of the part and its silhouette (where the surface turns away from the viewer). Which edges there are only changes with
+        // the model and the selection, so that is worked out once; each picture only asks which faces look towards the viewer.
+        const oc = outlineOf(m), segs = oc.segs(P);
+        const trace = () => { g.beginPath(); for (let i = 0; i < segs.n; i++) { const a = P[segs.a[i]], b = P[segs.b[i]]; g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); } g.stroke(); };
         g.lineJoin = 'round'; g.lineCap = 'round';
         g.strokeStyle = 'rgba(8,10,14,.55)'; g.lineWidth = 3.6; trace();                // a dark edge under the light one, so it shows on bright and dark surfaces
         g.strokeStyle = 'rgba(220,230,255,.95)'; g.lineWidth = 1.6; trace();
@@ -1047,7 +1080,7 @@ const Workspace = (() => {
         g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.stroke(); g.restore(); g.fillStyle = '#ffffff'; for (const a of q) { g.beginPath(); g.arc(a.x, a.y, 3.5, 0, 7); g.fill(); }
       }
     }
-    if (edit) drawEdit(g, m, P);
+    if (edit && !busy) drawEdit(g, m, P);
     drawWrapCursor(g, w, h);
     if (op && op.snapT) { const q = viewer.toScreen(op.snapT); g.save(); g.strokeStyle = '#ffd27a'; g.lineWidth = 2; g.beginPath(); g.arc(q.x, q.y, 9, 0, 7); g.stroke(); g.restore(); }
     drawBoxSel(g);
@@ -1344,6 +1377,8 @@ const Workspace = (() => {
     if (edit && (e.code === 'NumpadAdd' || e.code === 'NumpadSubtract')) { e.preventDefault(); growRings(e.code === 'NumpadAdd'); return; }
     if (low === 'o' && !e.shiftKey) { e.preventDefault(); window.__setProp(); return; }
     if (low === 'b' && !e.shiftKey) { e.preventDefault(); boxArm = true; viewer.canvas.classList.add('tool-box'); viewer.toast('Box select: drag a rectangle (Shift adds, Esc cancels)'); return; }
+    if (edit && !e.shiftKey && low === 'f') { e.preventDefault(); editFill(); return; }
+    if (edit && !e.shiftKey && low === 'm') { e.preventDefault(); editMerge(); return; }
     if (edit && !e.shiftKey && low === 'w') { e.preventDefault(); editSubdivide(); return; }
     if (edit && !e.shiftKey && low === 'e') { e.preventDefault(); editExtrude(); return; }
     if (edit && e.shiftKey && low === 'd') { e.preventDefault(); editDup(); return; }
@@ -1567,6 +1602,7 @@ const Workspace = (() => {
     $('xrayBtn').onclick = () => setXray(!xrayOn);
     $('refBtn').onclick = e => { e.stopPropagation(); toggleRefs(); };
     $('checkBtn').onclick = e => { e.stopPropagation(); toggleCheck(); };
+    $('props').addEventListener('change', e => { if (e.target.dataset && e.target.dataset.ram !== undefined) { const on = e.target.value === '1'; mutate(s => { if (on) s.ram = true; else delete s.ram; }, sel.slice()); } });
     initOpts(); refRestore(); scheduleCheck();
     $('editBtn').onclick = () => (edit ? editOff() : editOn());
     $('multiBtn').onclick = () => { multiOn = !multiOn; $('multiBtn').setAttribute('aria-pressed', String(multiOn)); };
