@@ -339,17 +339,6 @@ body.has-fab { padding-bottom: 96px; }
 #codeText.editing { cursor: text; border-color: var(--accent); }
 #codeApply[hidden] { display: none; }
 
-/* wide screens: the 3D model and its code side by side, so the code can be edited while looking at the ship */
-@media (min-width: 1100px) {
-  .codedlg:not(.pastedlg) { width: min(1360px, calc(100vw - 32px)); }
-  .codedlg:not(.pastedlg)[open] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-rows: min-content; align-content: start; }
-  .codedlg:not(.pastedlg) .dhead, .codedlg:not(.pastedlg) .dnote, .codedlg:not(.pastedlg) .dfoot { grid-column: 1 / -1; }
-  .codedlg:not(.pastedlg) .dfoot { grid-row: 4; }
-  .codedlg:not(.pastedlg) .dtabs { display: none; }
-  #paneModel { grid-column: 1; grid-row: 3; margin-right: 8px; }
-  #paneCode, #paneCode[hidden] { display: flex !important; grid-column: 2; grid-row: 3; margin-left: 8px; }
-  #paneCode #codeText { height: 100%; min-height: clamp(320px, 62vh, 620px); }
-}
 
 /* the code pane's own bar: Find / Replace on the left, Update 3D and Copy code on the right, above the code */
 .codebar { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; flex-wrap: wrap; }
@@ -387,19 +376,83 @@ body.has-fab { padding-bottom: 96px; }
 .studiobar .info { margin: 0; }
 .shiptitle { margin: 0 0 10px; font-size: 15px; letter-spacing: .08em; text-transform: uppercase; }
 .studiotabs { display: none; }
-.studio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; margin-top: 6px; }
-.studio .dpane, .studio .dpane[hidden] { display: flex; flex-direction: column; margin: 0; }
+.studio { display: grid; grid-template-columns: 250px minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; align-items: start; margin-top: 6px; }
+.studio .dpane, .studio .dpane[hidden] { display: flex; flex-direction: column; margin: 0; min-width: 0; }
+.studio .dpane.off, .studio .dpane.off[hidden] { display: none; }
 .studio #modelCv { height: clamp(320px, 58vh, 640px); }
 .studio .codewrap { min-height: clamp(320px, 58vh, 640px); }
 .studio .codewrap #codeText { position: absolute; inset: 0; height: 100%; width: 100%; }
 .studio #codeStatus { margin: 8px 0 0; }
+.sidecol { min-width: 0; display: flex; flex-direction: column; }
+.sidetabs { display: flex; margin: 0 0 12px; }
 @media (max-width: 999px) {
   .studio { display: block; }
   .studio .dpane[hidden] { display: none; }
   .studiotabs { display: flex; margin: 0 0 12px; }
+  .sidetabs { display: none; }
+  .sidecol { display: block; }
   .studio #modelCv { height: clamp(220px, 46vh, 420px); }
   .studio .codewrap { min-height: clamp(260px, 56vh, 480px); }
 }
+
+/* viewport: selection overlay, tools, modal operation line */
+#selCv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.opline { position: absolute; left: 8px; bottom: 8px; background: rgba(15, 17, 20, .88); border: 1px solid var(--line2); padding: 3px 10px; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); pointer-events: none; }
+.opline[hidden] { display: none; }
+#modelCv.tool-grab { cursor: grabbing; } #modelCv.tool-pick { cursor: pointer; } #modelCv.tool-move { cursor: move; }
+.tools { display: flex; gap: 4px; flex-wrap: wrap; margin: 0 0 8px; }
+.tools button, .wsbar button { background: var(--panel); border: 1px solid var(--line2); color: var(--dim); font: inherit; font-size: 12px; padding: 5px 12px; cursor: pointer; }
+.tools button:hover, .wsbar button:hover { color: var(--text); border-color: var(--dim); }
+.tools button[aria-pressed=true] { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+.tools button:disabled { opacity: .35; cursor: not-allowed; }
+.tools .grow { flex: 1 1 auto; }
+
+/* workspace (the outliner) */
+.wsbar { display: flex; gap: 4px; flex-wrap: wrap; margin: 0 0 8px; }
+.wsfilter { width: 100%; box-sizing: border-box; background: var(--bg); color: var(--text); border: 1px solid var(--line2); font: inherit; font-size: 13px; padding: 5px 8px; margin: 0 0 8px; }
+.wstree { border: 1px solid var(--line2); background: var(--bg); padding: 4px 0; min-height: 120px; max-height: clamp(260px, 52vh, 560px); overflow: auto; font-size: 13px; outline: none; }
+.wstree:focus-visible { border-color: var(--dim); }
+.wsrow { display: flex; align-items: center; gap: 6px; padding: 2px 8px 2px calc(8px + var(--lvl, 0) * 16px); cursor: pointer; user-select: none; white-space: nowrap; min-height: 24px; }
+.wsrow:hover { background: var(--panel); }
+.wsrow.sel { background: #2a2418; box-shadow: inset 2px 0 0 #e8a33d; }
+.wsrow.act { background: #3a2f18; }
+.wsrow.hid .nm { opacity: .4; text-decoration: line-through; }
+.wsrow .ico { width: 14px; text-align: center; color: var(--dim); flex: none; }
+.wsrow .nm { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; }
+.wsrow .tag { font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); border: 1px solid var(--line2); padding: 0 4px; flex: none; }
+.wsrow .eye { background: none; border: 0; color: var(--dim); cursor: pointer; padding: 0 2px; font-size: 13px; flex: none; }
+.wsrow .eye:hover { color: var(--text); }
+.wsrow.group { color: var(--dim); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; cursor: default; }
+.wsrow input.rn { flex: 1 1 auto; min-width: 0; background: var(--panel); color: var(--text); border: 1px solid var(--dim); font: inherit; padding: 0 4px; }
+.wshint { font-size: 11px; margin: 8px 0 0; }
+
+/* properties */
+.props { border: 1px solid var(--line2); background: var(--bg); padding: 0 0 8px; max-height: clamp(320px, 66vh, 700px); overflow: auto; }
+.props h3 { margin: 0; padding: 7px 12px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); background: var(--panel); border-top: 1px solid var(--line2); display: flex; align-items: center; gap: 8px; }
+.props h3:first-child { border-top: 0; }
+.props h3 label { margin-left: auto; text-transform: none; letter-spacing: 0; display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.props .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 8px; padding: 8px 12px 4px; }
+.props .fld { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.props .fld.wide { grid-column: 1 / -1; }
+.props .fld > span { font-size: 11px; color: var(--dim); }
+.props input[type=text] { width: 100%; box-sizing: border-box; background: var(--panel); color: var(--text); border: 1px solid var(--line2); font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 4px 6px; }
+.props input[type=text]:focus { outline: none; border-color: var(--text); }
+.props input.bad { border-color: var(--bad); }
+.props .fld.chk { flex-direction: row; align-items: center; gap: 8px; cursor: pointer; }
+.props .fld.chk > span { color: var(--text); font-size: 13px; }
+.props .note { padding: 8px 12px; margin: 0; font-size: 12px; }
+.props .row { display: flex; gap: 6px; padding: 6px 12px 0; align-items: center; }
+.props .row button { background: var(--panel); border: 1px solid var(--line2); color: var(--text); font: inherit; font-size: 12px; padding: 4px 10px; cursor: pointer; }
+.props .row input { width: 80px; }
+.props .who { padding: 10px 12px 6px; font-size: 14px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.props .who b { letter-spacing: .06em; text-transform: uppercase; }
+
+/* export menu */
+.menuwrap { position: relative; display: inline-block; }
+.menu { position: absolute; z-index: 20; left: 0; top: calc(100% + 4px); min-width: 230px; background: var(--panel); border: 1px solid var(--line2); box-shadow: 0 6px 18px rgba(0, 0, 0, .45); display: flex; flex-direction: column; }
+.menu[hidden] { display: none; }
+.menu button { background: none; border: 0; color: var(--text); font: inherit; font-size: 13px; text-align: left; padding: 8px 14px; cursor: pointer; }
+.menu button:hover, .menu button:focus-visible { background: var(--line); outline: none; }
 
 /* code colours (close to VS Code Dark+) and the suggestion list */
 .codewrap #codeText { color: transparent; caret-color: var(--text); z-index: 1; }
