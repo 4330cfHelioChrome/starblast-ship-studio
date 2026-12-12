@@ -1404,7 +1404,16 @@ const Workspace = (() => {
     a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
   function texMap(done) {                                                         // the texture sheet (8 x 8 tiles; tile n is at column n % 8, row n / 8) as a picture
-    const cv = viewer.atlas(); if (!cv || !cv.toBlob) { api.status('The texture sheet is not ready yet.'); return; } cv.toBlob(b => (b ? done(b) : api.status('The texture sheet could not be saved.')), 'image/png');
+    const src = viewer.atlas(); if (!src || !src.getContext) { api.status('The texture sheet is not ready yet.'); return; }
+    // the sheet as the ship looks now: tiles the game tints with the ship color get that color (the same rule as the 3D view: grey stays, red follows the color)
+    const cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height; const g = cv.getContext('2d'); g.drawImage(src, 0, 0);
+    const rgb = viewer.shipColor(), TW = ShipTextures.TW, TH = ShipTextures.TH, C = ShipTextures.COLS;
+    for (const n of ShipTextures.TINTED) {
+      if (n < 0 || n >= C * ShipTextures.ROWS) continue; const x = (n % C) * TW, y = Math.floor(n / C) * TH, im = g.getImageData(x, y, TW, TH), d = im.data;
+      for (let i = 0; i < d.length; i += 4) { const base = Math.min(d[i + 1], d[i + 2]), k = Math.max(d[i] - base, 0); d[i] = Math.min(255, base + rgb[0] * k); d[i + 1] = Math.min(255, base + rgb[1] * k); d[i + 2] = Math.min(255, base + rgb[2] * k); }
+      g.putImageData(im, x, y);
+    }
+    cv.toBlob(b => (b ? done(b) : api.status('The texture sheet could not be saved.')), 'image/png');
   }
   function bindExport() {
     const btn = $('exportBtn'), menu = $('exportMenu');
