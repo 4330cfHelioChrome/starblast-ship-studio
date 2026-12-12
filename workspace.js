@@ -9,7 +9,7 @@ const Workspace = (() => {
   let ship = null;                                   // the ship as last read from the code
   let cut = null, hlMode = 'edges', texPeek = false, cHover = null, gridOn = true, axesOn = true, gHover = null, snapOn = false, snapStep = 5, kindsOff = new Set(), xrayOn = false, lastSub = null, altHeld = false, hoverSec = null, pendingSub = null, subSel = null, sel = [], hidden = new Set(), hover = null, pendingSel = null, tool = 'select', op = null, mouse = null, filter = '';
   let toggleSnap = () => {};
-  let hist = [], fut = [], busy = false, lastKey = '';
+  let hist = [], fut = [], lastKey = '';
 
   const ids = () => E.parts(ship || {}).map(p => p.id);
   const kindOf = id => E.GROUPS[E.split(id)[0]];
@@ -33,20 +33,28 @@ const Workspace = (() => {
   const build = s => modelOf(withoutHidden(s));
 
   /* ---------- committing a change ---------- */
-  const history = () => { const c = api.getCode(); if (hist[hist.length - 1] !== c) hist.push(c); if (hist.length > 100) hist.shift(); };
-  async function commit(next, select) {
-    if (busy) return; busy = true;
+  // The ship object is the truth while you edit with the mouse: a change shows at once (no reading of code again), and the code text is written
+  // about a quarter of a second later, when you stop. History keeps snapshots of the ship, not of the code.
+  const snap = () => JSON.stringify(ship);
+  const history = () => { const c = snap(); if (hist[hist.length - 1] !== c) hist.push(c); if (hist.length > 100) hist.shift(); };
+  let codeTimer = 0, pendingGen = false;
+  function commit(next, select) {
+    history(); fut = []; pendingSel = (typeof select === 'function' || Array.isArray(select)) ? select : sel.slice();
+    api.showShip(next); scheduleCode();
+  }
+  function scheduleCode() { pendingGen = true; clearTimeout(codeTimer); codeTimer = setTimeout(flush, 250); syncUndo(); }
+  // write the code text now (before it is read: saved, copied, exported, edited by hand)
+  async function flush() {
+    clearTimeout(codeTimer); if (!pendingGen) return; pendingGen = false;
     try {
-      const code = await api.toCode(next);
-      history(); fut = []; pendingSel = (typeof select === 'function' || Array.isArray(select)) ? select : sel.slice();
-      await api.setCode(code, true);
-    } catch (e) { api.status('Not applied: ' + e.message); } finally { busy = false; }
+      const code = api.codeReady() ? api.toCodeSync(ship) : await api.toCode(ship);
+      if (!pendingGen) api.setCodeText(code);                                   // (if another edit came meanwhile, its own flush will write)
+    } catch (e) { api.status('Code not written: ' + e.message); }
   }
   const mutate = (fn, select) => { const next = E.clone(ship); const r = fn(next); if (r === false) return; commit(next, select); };
-  async function undo(redo) {
-    const from = redo ? fut : hist, to = redo ? hist : fut; if (!from.length || busy) return;
-    busy = true;
-    try { to.push(api.getCode()); const c = from.pop(); pendingSel = sel.slice(); await api.setCode(c, true); } finally { busy = false; syncUndo(); }
+  function undo(redo) {
+    const from = redo ? fut : hist, to = redo ? hist : fut; if (!from.length) return;
+    to.push(snap()); const c = from.pop(); pendingSel = sel.slice(); api.showShip(JSON.parse(c)); scheduleCode(); syncUndo();
   }
   const syncUndo = () => { $('undoBtn').disabled = !hist.length; $('redoBtn').disabled = !fut.length; };
 
@@ -56,7 +64,7 @@ const Workspace = (() => {
     sel = set; if (!keepSub) subSel = null; if (lastSub && !set.includes(lastSub.id)) lastSub = null; changed();
   }
   const toggle = id => setSel(sel.includes(id) ? sel.filter(x => x !== id) : [...sel, id]);
-  function changed() { renderTree(); renderProps(); viewer.redraw(); }
+  function changed() { renderTree(); renderProps(); viewer.redraw(); codeFocus(true); }
 
   /* ---------- the part list ---------- */
   const ICON = { body: '◆', wing: '◣', torus: '◯' };
@@ -932,6 +940,26 @@ const Workspace = (() => {
     viewer.panTo(p[0] - (O.x - r.width / 2), p[1] - (O.y - r.height / 2));
   }
 
+  /* ---------- the selected parts, outlined in the code box ---------- */
+  let focusEl = null;
+  function codeFocus(reveal) {
+    const ta = $('codeText'); if (!ta) return;
+    if (!focusEl) { focusEl = document.createElement('div'); focusEl.id = 'codeFocus'; focusEl.setAttribute('aria-hidden', 'true'); ta.parentNode.appendChild(focusEl); ta.addEventListener('scroll', () => codeFocus(false)); }
+    focusEl.textContent = '';
+    if (!sel.length) return;
+    const cs = getComputedStyle(ta), lh = parseFloat(cs.lineHeight) || 18, pad = parseFloat(cs.paddingTop) || 10, text = ta.value; let firstTop = null;
+    for (const id of sel) {
+      const r = ShipEditor.blockRange(text, id); if (!r) continue;
+      const d = document.createElement('div'); d.className = 'cf' + (id === active() ? ' act' : '');
+      const top = pad + 1 + r.from * lh; d.style.top = (top - ta.scrollTop - 1) + 'px'; d.style.height = ((r.to - r.from + 1) * lh + 2) + 'px'; focusEl.appendChild(d);
+      if (firstTop === null) firstTop = top;
+    }
+    // the code pane is on screen and you are not typing in it: bring the first selected part into view
+    if (reveal && firstTop !== null && ta.offsetParent !== null && document.activeElement !== ta) {
+      if (firstTop < ta.scrollTop + lh || firstTop > ta.scrollTop + ta.clientHeight - 3 * lh) { ta.scrollTop = Math.max(0, firstTop - ta.clientHeight * .25); }
+    }
+  }
+
   /* ---------- exports ---------- */
   function save(data, name, type) {
     const a = document.createElement('a'), blob = data instanceof Blob ? data : new Blob([data], { type });
@@ -1058,11 +1086,12 @@ const Workspace = (() => {
     document.addEventListener('keydown', e => { if (e.key === 'Alt' && !altHeld) { altHeld = true; updateAltHover(); } });
     document.addEventListener('keyup', e => { if (e.key === 'Alt') { altHeld = false; updateAltHover(); } });
     window.addEventListener('blur', () => { if (altHeld) { altHeld = false; updateAltHover(); } });
-    $('codeText').addEventListener('focus', () => { history(); syncUndo(); });
+    const ct = $('codeText'); ct.addEventListener('focus', () => { flush(); history(); syncUndo(); }); ct.addEventListener('pointerdown', () => flush(), true); ct.addEventListener('keydown', () => flush(), true);
     syncUndo();
   }
   // the page calls this whenever the code has been read: a new ship object (typespec removed)
-  function loaded(s, fresh) {
+  function loaded(s, fresh, fromCode) {
+    if (fromCode) { clearTimeout(codeTimer); pendingGen = false; }
     ship = E.clone(s); E.normalizeMirror(ship);                                            // bodies with an old `mirror: false` become single bodies, as the game shows them
     if (fresh) { hidden.clear(); kindsOff.clear(); document.querySelectorAll('#showMenu [data-show]').forEach(c => { c.checked = true; }); for (const p of E.parts(ship)) if (p.group === 'bodies' && ShipParse.isMarker(p.key)) hidden.add(p.id); }    // a new ship: its team ring (teamMarker bodies) starts hidden
     for (const h of [...hidden]) if (!E.partOf(ship, h)) hidden.delete(h);
@@ -1071,7 +1100,7 @@ const Workspace = (() => {
     sel = want.filter(i => E.partOf(ship, i)); lastKey = '';
     if (pendingSub) { subSel = pendingSub; pendingSub = null; }
     if (subSel && (!sel.includes(subSel.id) || !E.partOf(ship, subSel.id))) subSel = null;
-    renderTree(); renderProps(); syncUndo(); viewer.redraw();
+    renderTree(); renderProps(); syncUndo(); viewer.redraw(); codeFocus(false);
   }
-  return { init, loaded, build, hasHidden: () => hidden.size > 0 };
+  return { init, loaded, build, flush, codeFocus, pending: () => pendingGen, hasHidden: () => hidden.size > 0 };
 })();
