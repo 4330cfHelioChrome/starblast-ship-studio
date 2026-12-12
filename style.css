@@ -510,8 +510,8 @@ body.has-fab { padding-bottom: 96px; }
 .tex:hover, .tex:focus-visible { border-color: var(--text); outline: none; }
 .tex canvas { width: 64px; height: 16px; display: block; image-rendering: auto; background: #000; }
 .tex b { font-size: 10px; font-weight: 600; color: var(--dim); }
-.tex i { position: absolute; top: -6px; right: -6px; width: 14px; height: 14px; line-height: 13px; text-align: center; font-style: normal; font-size: 11px; background: var(--bg); border: 1px solid var(--line2); border-radius: 50%; display: none; }
-.tex:hover i { display: block; }
+.tex > i { position: absolute; top: -6px; right: -6px; width: 14px; height: 14px; line-height: 13px; text-align: center; font-style: normal; font-size: 11px; background: var(--bg); border: 1px solid var(--line2); border-radius: 50%; display: none; }
+.tex:hover > i { display: block; }
 .tex.add { width: 32px; justify-content: center; font-size: 18px; color: var(--dim); height: 36px; }
 .texpick { position: fixed; z-index: 60; background: var(--panel); border: 1px solid var(--dim); box-shadow: 0 10px 30px rgba(0, 0, 0, .6); padding: 8px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: auto; }
 .texhead { display: flex; justify-content: space-between; gap: 16px; font-size: 12px; margin: 0 0 6px; }
@@ -738,3 +738,33 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .props .attack { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .props .attack .seg { margin-left: 0; } .props .attack .seg button { padding: 5px 12px; }
 .props .srow > input[data-k] { grid-column: 2; }
 .props .attackrow { display: flex; align-items: center; gap: 12px; padding: 12px 12px 4px; } .props .attackrow .albl { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); } .props .attackrow .seg { margin-left: 0; }
+
+/* docking guides (like Roblox Studio) */
+.dockui { position: fixed; inset: 0; z-index: 72; pointer-events: none; } .dockui[hidden] { display: none; }
+.dockui .dk { position: fixed; width: 48px; height: 48px; box-sizing: border-box; border: 2px solid rgba(190, 210, 255, .85); border-radius: 6px; background: rgba(14, 18, 28, .92); box-shadow: 0 4px 16px rgba(0, 0, 0, .55); transition: transform .08s, background .08s, border-color .08s; }
+.dockui .dk b { position: absolute; background: rgba(110, 150, 255, .55); border-radius: 2px; }
+.dockui .dk.left b { left: 5px; top: 5px; bottom: 5px; width: 18px; } .dockui .dk.right b { right: 5px; top: 5px; bottom: 5px; width: 18px; }
+.dockui .dk.mid b { left: 18px; top: 5px; bottom: 5px; width: 8px; } .dockui .dk.center b { inset: 7px; }
+.dockui .dk.on { transform: scale(1.12); border-color: #8fb0ff; background: #1e3fae; } .dockui .dk.on b { background: #dfe9ff; }
+.dockzone { background: rgba(70, 120, 255, .28); border: 2px solid rgba(140, 175, 255, .95); box-shadow: 0 0 0 1px rgba(10, 20, 60, .6), inset 0 0 40px rgba(90, 140, 255, .25); }
+
+/* controls in the page's style: sliders, check boxes, drop-downs */
+input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; height: 20px; margin: 0; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 4px; background: var(--line2); border-radius: 2px; }
+input[type=range]::-moz-range-track { height: 4px; background: var(--line2); border-radius: 2px; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; margin-top: -5px; background: var(--text); border: 2px solid var(--bg); border-radius: 50%; box-shadow: 0 0 0 1px var(--dim); }
+input[type=range]::-moz-range-thumb { width: 10px; height: 10px; background: var(--text); border: 2px solid var(--bg); border-radius: 50%; box-shadow: 0 0 0 1px var(--dim); }
+input[type=range]:hover::-webkit-slider-thumb { background: #fff; box-shadow: 0 0 0 1px var(--text); } input[type=range]:focus-visible { outline: 1px solid var(--dim); outline-offset: 2px; }
+input[type=checkbox] { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; margin: 0; flex: none; border: 1px solid var(--dim); background: var(--bg); border-radius: 3px; display: inline-grid; place-content: center; cursor: pointer; vertical-align: middle; }
+input[type=checkbox]::after { content: ''; width: 9px; height: 9px; transform: scale(0); transition: transform .08s; background: var(--bg); clip-path: polygon(14% 52%, 0 66%, 38% 100%, 100% 22%, 86% 8%, 38% 70%); }
+input[type=checkbox]:checked { background: var(--accent); border-color: var(--accent); } input[type=checkbox]:checked::after { transform: scale(1); }
+input[type=checkbox]:hover { border-color: var(--text); } input[type=checkbox]:focus-visible { outline: 1px solid var(--text); outline-offset: 2px; }
+select { -webkit-appearance: none; appearance: none; background-color: var(--bg); color: var(--text); border: 1px solid var(--line2); border-radius: 0; padding: 5px 26px 5px 9px; font: inherit; font-size: 12px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%239aa3b2' stroke-width='1.5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 9px center; }
+select:hover { border-color: var(--dim); } select:focus-visible { outline: 1px solid var(--dim); outline-offset: 1px; }
+select option { background: #12151a; color: var(--text); }
+.refpanel input[type=number], .props input[type=number] { background: var(--bg); color: var(--text); border: 1px solid var(--line2); padding: 4px 6px; font: inherit; font-size: 12px; }
+.refpanel input[type=number]:focus-visible { outline: 1px solid var(--dim); } .refpanel button { background: var(--panel); border: 1px solid var(--line2); color: var(--text); font: inherit; font-size: 12px; padding: 4px 10px; cursor: pointer; }
+.refpanel button:hover { border-color: var(--dim); } .refpanel button[aria-pressed=false] { color: var(--dim); }
+.refpanel .rt button { padding: 3px 8px; } .refpanel .dbtn { padding: 6px 14px; }
+.texpick .shiftopt { display: flex; align-items: center; gap: 10px; } .texpick .shiftopt input[type=range] { flex: 1 1 auto; }
