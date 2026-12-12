@@ -17,10 +17,14 @@ function parts(ship) {
   const out = [];
   for (const g of Object.keys(GROUPS)) for (const key of Object.keys((ship && ship[g]) || {})) {
     const p = ship[g][key] || {};
-    out.push({ id: g + '.' + key, group: g, key, kind: GROUPS[g], laser: !!p.laser, propeller: !!p.propeller, mirrored: !!(p.offset && Number(p.offset.x) !== 0) });
+    out.push({ id: g + '.' + key, group: g, key, kind: GROUPS[g], laser: !!p.laser, propeller: !!p.propeller, mirrored: isMirrored(g, p) });
   }
   return out;
 }
+// Starblast builds a body that sits off center (offset.x not 0), and every wing, twice: the part and its mirror image. `mirror: false` (this Studio's own
+// key) turns that off, so the part is a single, free object. (The game itself ignores the key and still mirrors: see the export note.)
+const isMirrored = (g, p) => p.mirror !== false && (g === 'wings' || (g === 'bodies' && !!(p.offset && Number(p.offset.x) !== 0)));
+const canMirror = (g, p) => g === 'wings' || g === 'bodies';
 const split = id => { const i = id.indexOf('.'); return [id.slice(0, i), id.slice(i + 1)]; };
 const partOf = (ship, id) => { const [g, k] = split(id); return ship && ship[g] && ship[g][k]; };
 
@@ -128,6 +132,50 @@ function duplicate(ship, id, shift) {
   if (shift) { c.offset = Object.assign({ x: 0, y: 0, z: 0 }, c.offset); c.offset.y = r2((Number(c.offset.y) || 0) + 10); }
   return g + '.' + key;
 }
+// the mirror image of a body as a body of its own (the game's left half: x flipped and turned the other way)
+function mirrorBody(b) {
+  const c = clone(b); c.mirror = false;
+  c.offset = Object.assign({ x: 0, y: 0, z: 0 }, c.offset); c.offset.x = r2(-(Number(c.offset.x) || 0));
+  if (c.angle) c.angle = r2(-c.angle);
+  if (c.position && c.position.x !== undefined) c.position.x = listOf(c.position.x).map(v => r2(-(Number(v) || 0)));
+  // the game's left half is the right half turned half a round about its own length (its sections are turned 180 degrees as well as flipped)
+  const f = c.section_segments;
+  if (Array.isArray(f)) c.section_segments = f.map(a => r2(a + 180));
+  else if (typeof f === 'number' && f % 2) c.section_segments = Array.from({ length: f }, (_, u) => r2(u / f * 360 + 180));
+  if (c.laser && c.laser.angle) c.laser.angle = r2(-c.laser.angle);
+  return c;
+}
+// Separate: one part with its mirror image becomes two independent parts, KEY_R and KEY_L. Returns [rightId, leftId] or null.
+function separate(ship, id) {
+  const p = partOf(ship, id); if (!p) return null;
+  const [g, k] = split(id); if (!isMirrored(g, p)) return null;
+  const left = g === 'bodies' ? mirrorBody(p) : Object.assign(clone(p), { mirror: false, flip: true });
+  if (g === 'wings') { left.offset = Object.assign({ x: 0, y: 0, z: 0 }, left.offset); left.offset.x = r2(-(Number(left.offset.x) || 0)); }
+  p.mirror = false; delete p.flip;
+  const out = {}; let lk = freeKey(ship, g, k + '_L');
+  for (const key of Object.keys(ship[g])) { out[key] = ship[g][key]; if (key === k) out[lk] = left; }
+  ship[g] = out; return [id, g + '.' + lk];
+}
+// mirror on / off for a part (off: a single free part)
+function setMirror(ship, id, on) {
+  const p = partOf(ship, id); if (!p) return false; const [g] = split(id); if (!canMirror(g, p)) return false;
+  if (on) { delete p.mirror; delete p.flip; } else p.mirror = false;
+  return true;
+}
+// Array: `count` copies in all (the original included), each one moved by `off` (data units) from the one before. Returns the ids of the new parts.
+function array(ship, ids, count, off) {
+  const made = [];
+  for (const id of ids) {
+    const p = partOf(ship, id); if (!p) continue; const [g, k] = split(id);
+    for (let i = 1; i < count; i++) {
+      const key = freeKey(ship, g, k.replace(/_a\d+$/, '') + '_a' + i), c = clone(p);
+      c.offset = Object.assign({ x: 0, y: 0, z: 0 }, c.offset);
+      for (const a of ['x', 'y', 'z']) c.offset[a] = r2((Number(c.offset[a]) || 0) + i * (Number(off[a]) || 0));
+      ship[g][key] = c; made.push(g + '.' + key);
+    }
+  }
+  return made;
+}
 function remove(ship, id) { const [g, k] = split(id); if (!ship[g] || ship[g][k] === undefined) return false; delete ship[g][k]; if (!Object.keys(ship[g]).length) delete ship[g]; return true; }
 function rename(ship, id, name) {
   const [g, k] = split(id); name = String(name).trim().replace(/[^\w$]/g, '_');
@@ -212,7 +260,9 @@ function fileName(ship, ext) { return (String(ship && ship.name || 'ship').repla
 // Modding code: the ship as the JSON string a mod lists in `ships` (as in the game's own modding examples).
 function modCode(ship) {
   const json = JSON.stringify(ship);
-  return `// Ship "${String(ship.name || 'Ship').replace(/[\r\n]/g, ' ')}", exported from Starblast Ship Studio.\n` +
+  const free = parts(ship).filter(p => (p.group === 'bodies' || p.group === 'wings') && ship[p.group][p.key].mirror === false).map(p => p.key);
+  const note = free.length ? `// NOTE: ${free.join(', ')} ${free.length > 1 ? 'have' : 'has'} "mirror": false (a Studio setting). The game ignores it and still mirrors wings and off-center bodies,\n// so these parts will appear on both sides in the game.\n` : '';
+  return `// Ship "${String(ship.name || 'Ship').replace(/[\r\n]/g, ' ')}", exported from Starblast Ship Studio.\n` + note +
     `// Paste this into a mod's code (starblast.io/modding.html), or add the string to the \`ships\` list of an existing mod.\n` +
     `var ship_code = ${JSON.stringify(json)};\n\n` +
     `this.options = {\n  root_mode: "survival",\n  ships: [ship_code],\n  reset_tree: true,\n  max_players: 10\n};\n\n` +
@@ -293,5 +343,5 @@ function toFBX(model, ship) {
   return cat(out);
 }
 
-return { BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
+return { isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
 });
