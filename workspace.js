@@ -7,7 +7,7 @@ const Workspace = (() => {
   const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   let api = null, viewer = null;
   let ship = null;                                   // the ship as last read from the code
-  let gridOn = true, axesOn = true, gHover = null, snapOn = false, snapStep = 5, kindsOff = new Set(), xrayOn = false, lastSub = null, altHeld = false, hoverSec = null, pendingSub = null, subSel = null, sel = [], hidden = new Set(), hover = null, pendingSel = null, tool = 'select', op = null, mouse = null, filter = '';
+  let cHover = null, gridOn = true, axesOn = true, gHover = null, snapOn = false, snapStep = 5, kindsOff = new Set(), xrayOn = false, lastSub = null, altHeld = false, hoverSec = null, pendingSub = null, subSel = null, sel = [], hidden = new Set(), hover = null, pendingSel = null, tool = 'select', op = null, mouse = null, filter = '';
   let toggleSnap = () => {};
   let hist = [], fut = [], busy = false, lastKey = '';
 
@@ -462,46 +462,80 @@ const Workspace = (() => {
     return t > 0 && isFinite(t) ? [px + ux * t, py + uy * t] : null;
   }
   // the floor: a grid on the plane of X and Y (as in Blender). With Snap on the cells are the snap step; otherwise the step follows the zoom.
-  function drawGrid(g, w, h) {
-    const P0 = viewer.toScreen([0, 0, 0]), PL = viewer.toScreen([1, 0, 0]), PF = viewer.toScreen([0, 1, 0]);
-    const aL = [PL.x - P0.x, PL.y - P0.y], aF = [PF.x - P0.x, PF.y - P0.y], det = aL[0] * aF[1] - aL[1] * aF[0];
+  function drawGrid(g, w, h, proj, m) {
+    const e = 0.3, P0 = proj([0, 0, 0]), PL = proj([e, 0, 0]), PF = proj([0, e, 0]);
+    const aL = [(PL.x - P0.x) / e, (PL.y - P0.y) / e], aF = [(PF.x - P0.x) / e, (PF.y - P0.y) / e], det = aL[0] * aF[1] - aL[1] * aF[0];
     if (Math.abs(det) < 0.06 * Math.hypot(...aL) * Math.hypot(...aF)) return;               // seen edge-on: no floor to draw
-    const unit = 0.01 * (Number(ship && ship.scale) || 1), pxPerData = Math.sqrt(Math.abs(det)) * unit;   // pixels per data unit
+    const unit = 0.01 * (Number(ship && ship.scale) || 1), pxPerData = Math.sqrt(Math.abs(det)) * unit;   // pixels per data unit (near the middle)
     let step = snapOn ? snapStep : [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find(v => v * pxPerData >= 26) || 1000;
     while (step * pxPerData < 8) step *= 5;
-    const toLF = (x, y) => { const dx = x - P0.x, dy = y - P0.y; return [(dx * aF[1] - dy * aF[0]) / det, (aL[0] * dy - aL[1] * dx) / det]; };   // screen -> (L, F) on the floor
-    const cs = [toLF(0, 0), toLF(w, 0), toLF(0, h), toLF(w, h)], Lr = [Math.min(...cs.map(c => c[0])), Math.max(...cs.map(c => c[0]))], Fr = [Math.min(...cs.map(c => c[1])), Math.max(...cs.map(c => c[1]))];
-    const sM = step * unit, major = 5;
-    g.save(); g.lineWidth = 1;
-    const line = (L1, F1, L2, F2, a) => { g.globalAlpha = a; g.beginPath(); g.moveTo(P0.x + aL[0] * L1 + aF[0] * F1, P0.y + aL[1] * L1 + aF[1] * F1); g.lineTo(P0.x + aL[0] * L2 + aF[0] * F2, P0.y + aL[1] * L2 + aF[1] * F2); g.stroke(); };
-    g.strokeStyle = '#c8d2e6';
+    const toLF = (x, y) => { const dx = x - P0.x, dy = y - P0.y; return [(dx * aF[1] - dy * aF[0]) / det, (aL[0] * dy - aL[1] * dx) / det]; };   // screen -> (L, F) on the floor (exact in a flat view)
+    const persp = !viewer.isOrtho(), grow = persp ? 2.2 : 1;
+    const b = m.bounds, size = b ? Math.max(.6, ...b.lo.map(Math.abs), ...b.hi.map(Math.abs)) : 1.5, cap = size * (persp ? 14 : 400);
+    const cs = [toLF(0, 0), toLF(w, 0), toLF(0, h), toLF(w, h)];
+    const rng = k => [Math.max(-cap, Math.min(...cs.map(c => c[k])) * grow), Math.min(cap, Math.max(...cs.map(c => c[k])) * grow)];
+    const Lr = rng(0), Fr = rng(1), sM = step * unit, major = 5;
+    g.save(); g.lineWidth = 1; g.strokeStyle = '#c8d2e6';
+    // a floor line, cut where it would get too close to (or behind) the camera
+    const seg = (L1, F1, L2, F2, a) => {
+      let A = [L1, F1], B2 = [L2, F2], wa = proj([A[0], A[1], 0]).w, wb = proj([B2[0], B2[1], 0]).w;
+      if (wa < .3 && wb < .3) return;
+      const cut = (good, bad) => { for (let i = 0; i < 12; i++) { const mid = [(good[0] + bad[0]) / 2, (good[1] + bad[1]) / 2]; if (proj([mid[0], mid[1], 0]).w >= .3) good = mid; else bad = mid; } return good; };
+      if (wa < .3) A = cut(B2, A); else if (wb < .3) B2 = cut(A, B2);
+      const p1 = proj([A[0], A[1], 0]), p2 = proj([B2[0], B2[1], 0]);
+      g.globalAlpha = a; g.beginPath(); g.moveTo(p1.x, p1.y); g.lineTo(p2.x, p2.y); g.stroke();
+    };
     let i0 = Math.ceil(Lr[0] / sM), i1 = Math.floor(Lr[1] / sM);
-    if (i1 - i0 < 500) for (let i = i0; i <= i1; i++) if (i) line(i * sM, Fr[0], i * sM, Fr[1], i % major ? .07 : .17);
+    if (i1 - i0 < 400) for (let i = i0; i <= i1; i++) if (i) seg(i * sM, Fr[0], i * sM, Fr[1], i % major ? .07 : .17);
     i0 = Math.ceil(Fr[0] / sM); i1 = Math.floor(Fr[1] / sM);
-    if (i1 - i0 < 500) for (let i = i0; i <= i1; i++) if (i) line(Lr[0], i * sM, Lr[1], i * sM, i % major ? .07 : .17);
+    if (i1 - i0 < 400) for (let i = i0; i <= i1; i++) if (i) seg(Lr[0], i * sM, Lr[1], i * sM, i % major ? .07 : .17);
     g.restore();
-    g.save(); g.font = '10px system-ui, sans-serif'; g.fillStyle = 'rgba(200,210,230,.55)'; g.fillText(`${step} unit${step === 1 ? '' : 's'} per cell${snapOn ? ' (snap)' : ''}`, 10, h - 8); g.restore();
+    g.save(); g.font = '10px system-ui, sans-serif'; g.fillStyle = 'rgba(200,210,230,.55)'; g.fillText(`${step} unit${step === 1 ? '' : 's'} per cell${snapOn ? ' (snap)' : ''}${viewer.isOrtho() ? ' · orthographic' : ''}`, 10, h - 8); g.restore();
   }
   function drawAxes(g, w, h, m) {
     const act = activeAxes(), o0 = viewer.toScreen([0, 0, 0]);
     g.save(); g.lineCap = 'round'; g.font = '11px system-ui, sans-serif';
     for (const k of ['x', 'y', 'z']) {
-      const p = viewer.toScreen(AX[k]), l = Math.hypot(p.x - o0.x, p.y - o0.y); if (l < 1e-6) continue;       // an axis pointing at the viewer is a dot
+      const p = viewer.toScreen(AX[k].map(x => x * .3)), l = Math.hypot(p.x - o0.x, p.y - o0.y); if (l < 1e-6) continue;       // an axis pointing at the viewer is a dot
       const ux = (p.x - o0.x) / l, uy = (p.y - o0.y) / l, on = act.includes(k);
       g.strokeStyle = COL[k]; g.globalAlpha = act.length ? (on ? .95 : .12) : .4; g.lineWidth = on ? 2.5 : 1; longLine(g, o0.x, o0.y, ux, uy);
       const e = edgePoint(o0.x, o0.y, ux, uy, w, h); if (e) { g.globalAlpha = on || !act.length ? .9 : .3; g.fillStyle = COL[k]; g.font = (on ? 'bold 13px' : '11px') + ' system-ui, sans-serif'; g.fillText(k.toUpperCase(), e[0] - 4, e[1] + 4); }
     }
     g.restore();
-    const cx = w - 46, cy = 46, o = o0;                       // the compass: turns with the view
-    const axes = ['x', 'y', 'z'].map(k => { const p = viewer.toScreen(AX[k].map(x => x * .05)), l = Math.hypot(p.x - o.x, p.y - o.y) || 1; return { k, dx: (p.x - o.x) / l * (Math.min(1, l / .05 / viewer.scale() * 1.0)), dy: (p.y - o.y) / l, d: p.d - o.d, len: l }; });
-    axes.sort((p, q) => q.d - p.d);                                                      // far ones first
-    g.save(); g.fillStyle = 'rgba(15,17,20,.55)'; g.beginPath(); g.arc(cx, cy, 38, 0, 7); g.fill();
-    for (const a of axes) {
-      const nx = a.dx * 26, ny = a.dy * 26;
-      g.strokeStyle = COL[a.k]; g.lineWidth = 2; g.globalAlpha = .9; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + nx, cy + ny); g.stroke();
-      g.globalAlpha = .35; g.beginPath(); g.arc(cx - nx, cy - ny, 5, 0, 7); g.fillStyle = COL[a.k]; g.fill();                 // the negative end
-      g.globalAlpha = 1; g.beginPath(); g.arc(cx + nx, cy + ny, 8, 0, 7); g.fillStyle = COL[a.k]; g.fill();
-      g.fillStyle = '#0f1114'; g.font = 'bold 10px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(a.k.toUpperCase(), cx + nx, cy + ny + .5);
+    drawCompass(g, w, h);
+  }
+  // the compass: six balls, one for each end of each axis; they turn with the view. Click one (or press Numpad 1 / 3 / 7, with Ctrl for the opposite side) to look along that axis.
+  const CNAME = { '+x': 'Right (+X)', '-x': 'Left (-X)', '+y': 'Rear (+Y)', '-y': 'Front (-Y)', '+z': 'Top (+Z)', '-z': 'Bottom (-Z)' };
+  function compassBalls(w) {
+    const cx = w - 46, cy = 46, R = 26, o = viewer.toScreen([0, 0, 0]), sc = viewer.scale(), out = [];
+    for (const k of ['x', 'y', 'z']) {
+      const p = viewer.toScreen(AX[k].map(x => x * .05)), l = Math.hypot(p.x - o.x, p.y - o.y), f = Math.min(1, l / (.05 * sc) || 0), ux = l > 1e-9 ? (p.x - o.x) / l : 0, uy = l > 1e-9 ? (p.y - o.y) / l : 0;
+      const dep = p.d - o.d;
+      out.push({ key: '+' + k, k, x: cx + ux * f * R, y: cy + uy * f * R, d: dep, r: 8 }, { key: '-' + k, k, x: cx - ux * f * R, y: cy - uy * f * R, d: -dep, r: 7 });
+    }
+    return { cx, cy, balls: out.sort((a, b) => b.d - a.d) };       // far ones first
+  }
+  function compassHit(p) {
+    const w = viewer.canvas.clientWidth, { balls, cx, cy } = compassBalls(w);
+    if (Math.hypot(p.x - cx, p.y - cy) > 46) return null;
+    let best = null; for (const b of balls) { if (Math.hypot(p.x - b.x, p.y - b.y) <= b.r + 2) best = b; }     // the nearest one is drawn last, so it wins
+    return best && best.key;
+  }
+  function drawCompass(g, w, h) {
+    const { cx, cy, balls } = compassBalls(w);
+    g.save(); g.fillStyle = 'rgba(15,17,20,.55)'; g.beginPath(); g.arc(cx, cy, 40, 0, 7); g.fill();
+    for (const b of balls) {
+      const pos = b.key[0] === '+', hot = cHover === b.key;
+      g.strokeStyle = COL[b.k]; g.lineWidth = 2; g.globalAlpha = pos ? .9 : .35; g.beginPath(); g.moveTo(cx, cy); g.lineTo(b.x, b.y); g.stroke();
+      g.globalAlpha = 1; g.beginPath(); g.arc(b.x, b.y, b.r + (hot ? 2 : 0), 0, 7);
+      if (pos) { g.fillStyle = COL[b.k]; g.fill(); } else { g.fillStyle = 'rgba(15,17,20,.8)'; g.fill(); g.strokeStyle = COL[b.k]; g.lineWidth = 1.6; g.stroke(); }
+      if (hot) { g.beginPath(); g.arc(b.x, b.y, b.r + 4, 0, 7); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
+      g.fillStyle = pos ? '#0f1114' : COL[b.k]; g.font = 'bold 10px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      if (pos || hot) g.fillText(b.k.toUpperCase(), b.x, b.y + .5);
+    }
+    if (cHover) {                                                                    // what the hovered ball does
+      const txt = 'Look along ' + CNAME[cHover], tw = g.measureText(txt).width + 12;
+      g.globalAlpha = 1; g.textAlign = 'right'; g.fillStyle = 'rgba(15,17,20,.92)'; g.fillRect(cx - 44 - tw, cy - 10, tw, 20); g.fillStyle = '#e8eaee'; g.font = '11px system-ui, sans-serif'; g.fillText(txt, cx - 50, cy + .5);
     }
     g.restore();
   }
@@ -510,8 +544,8 @@ const Workspace = (() => {
     if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
     const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
     const m = viewer.model(); if (!m) return;
-    const P = m.vertices.map(v => viewer.toScreen(v));
-    if (gridOn) drawGrid(g, w, h);
+    const proj = viewer.projector(), P = m.vertices.map(v => proj(v));
+    if (gridOn) drawGrid(g, w, h, proj, m);
     if (axesOn || activeAxes().length) drawAxes(g, w, h, m);
     const paint = (keys, fill, stroke, lw) => {
       g.lineJoin = 'round';
@@ -667,6 +701,7 @@ const Workspace = (() => {
         if (e.button !== 0) return false;
         const p = rel(e); mouse = p;
         if (op) { endOp(true); return true; }
+        { const ch = compassHit(p); if (ch) { viewer.viewAxis(ch); return true; } }
         const h = sel.length ? gizmoHit(p) : null;
         if (h) { startOp(h.type, h.axis, p); op.ctrl = e.ctrlKey; return true; }
         downAt = { x: e.clientX, y: e.clientY, t: performance.now(), shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey, p };
@@ -678,9 +713,9 @@ const Workspace = (() => {
         mouse = rel(e); altHeld = e.altKey;
         if (op) { if (!op.drag) { op.ctrl = e.ctrlKey; updateOp(mouse); } return; }                  // G / R / S: the mouse drives the operation
         if (hoverRaf) return;
-        hoverRaf = requestAnimationFrame(() => { hoverRaf = 0; updateGizmoHover(); const h = gHover ? null : pick(mouse.x, mouse.y); if (h !== hover) { hover = h; cv.classList.toggle('tool-pick', !!h); viewer.redraw(); } updateAltHover(); });
+        hoverRaf = requestAnimationFrame(() => { hoverRaf = 0; const ch = compassHit(mouse); if (ch !== cHover) { cHover = ch; cv.classList.toggle('tool-handle', !!ch); viewer.redraw(); } if (ch) return; updateGizmoHover(); const h = gHover ? null : pick(mouse.x, mouse.y); if (h !== hover) { hover = h; cv.classList.toggle('tool-pick', !!h); viewer.redraw(); } updateAltHover(); });
       },
-      leave() { if (hover || hoverSec || gHover) { hover = null; hoverSec = null; gHover = null; viewer.redraw(); } },
+      leave() { if (hover || hoverSec || gHover || cHover) { hover = null; hoverSec = null; gHover = null; cHover = null; viewer.redraw(); } },
       dbl: true,
     });
     cv.addEventListener('pointerup', e => {
@@ -721,6 +756,12 @@ const Workspace = (() => {
       if (k === 'Control') { op.ctrl = true; updateOp(op.last); }
       return;
     }
+    { const np = { Numpad1: ['-y', '+y'], Numpad3: ['+x', '-x'], Numpad7: ['+z', '-z'] }[e.code];                // Blender's number pad: 1 front, 3 right, 7 top; Ctrl for the opposite side
+      if (np) { e.preventDefault(); viewer.viewAxis(e.ctrlKey ? np[1] : np[0]); return; }
+      if (e.code === 'Numpad5') { e.preventDefault(); viewer.setOrtho(!viewer.isOrtho()); return; }
+      if (e.code === 'Numpad0') { e.preventDefault(); viewer.view('iso'); return; }
+      const st = { Numpad4: [-.26, 0], Numpad6: [.26, 0], Numpad8: [0, -.26], Numpad2: [0, .26] }[e.code];     // orbit in steps of 15 degrees
+      if (st) { e.preventDefault(); viewer.orbit(st[0], st[1]); return; } }
     if (mod && low === 'z') { e.preventDefault(); undo(e.shiftKey); return; }
     if (mod && low === 'y') { e.preventDefault(); undo(true); return; }
     if (mod && low === 'a') { e.preventDefault(); setSel(ids().filter(i => !hidden.has(i))); return; }
@@ -749,7 +790,7 @@ const Workspace = (() => {
     else if (low === 'q') setTool('select'); else if (low === 'w') setTool('move'); else if (low === 'e') setTool('rotate'); else if (low === 't') setTool('scale');
     else if (k === 'Escape') { if (subSel) { subSel = null; lastKey = ''; changed(); } else if (sel.length) setSel([]); }
     else if (e.code === 'NumpadDecimal' || k === '.') frameSel(); else if (k === 'Home') viewer.resetCamera();
-    else if (e.code === 'Numpad1') viewer.view(e.ctrlKey ? 'side' : 'front'); else if (e.code === 'Numpad3') viewer.view('side'); else if (e.code === 'Numpad7') viewer.view(e.ctrlKey ? 'bottom' : 'top'); else if (e.code === 'Numpad5' || e.code === 'Numpad0') viewer.view('iso');
+    ;
   }
 
   // View Selected (Numpad .): move the camera so the selection is in the middle
