@@ -645,7 +645,7 @@ const viewer = (() => {
   // pixels (down to half) and stretched; it sharpens again when things are fast. busyUntil: the camera is being turned, so the overlay may skip its costly parts.
   // pixels per CSS pixel: Auto never goes above 1.5 (a sharp 3x phone screen has 9 times the pixels of a normal one), Fast is 1, Sharp is the screen's own
   const dprNow = () => Math.min(window.devicePixelRatio || 1, quality === 'full' ? 8 : quality === 'fast' ? 1 : 1.5);
-  let rscale = 1, lastDraw = 0, slow = 0, fast = 0, quality = 'auto', busyUntil = 0, busyT = 0;
+  let rscale = 1, lastDraw = 0, slow = 0, fast = 0, quality = 'fast', busyUntil = 0, busyT = 0;
   const bump = () => { busyUntil = performance.now() + 170; clearTimeout(busyT); busyT = setTimeout(() => redraw(), 190); };
   const draw = anim => {
     const t0 = performance.now(), dt = t0 - lastDraw; lastDraw = t0;
