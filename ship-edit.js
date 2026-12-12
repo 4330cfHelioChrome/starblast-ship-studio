@@ -220,6 +220,14 @@ function dupSection(ship, id, i) {
   for (const k of L.seg) { const a = getIn(p, k); if (Array.isArray(a) && a.length > i) setIn(p, k, a.slice(0, i + 1).concat(a[i], a.slice(i + 1))); }
   return true;
 }
+// copies the run of sections lo..hi as one block, put after the run (before it: the copy takes the place of the run and the run moves up)
+function dupRun(ship, id, lo, hi, before) {
+  const p = partOf(ship, id), [g] = split(id), L = p && sectionLists(p, g); if (!L || lo < 0 || hi >= L.n || lo > hi) return false;
+  const at = before ? lo : hi + 1, ins = (a, ok) => ok(a) ? a.slice(0, at).concat(a.slice(lo, hi + 1), a.slice(at)) : a;
+  for (const k of L.per) { const a = getIn(p, k); if (Array.isArray(a) && a.length > hi) setIn(p, k, ins(a, () => true)); }
+  for (const k of L.seg) { const a = getIn(p, k); if (Array.isArray(a) && a.length > Math.min(hi, lo)) { const b = a.slice(); const part = b.slice(lo, hi + 1); setIn(p, k, b.slice(0, Math.min(at, b.length)).concat(part.length ? part : [b[b.length - 1]], b.slice(at))); } }
+  return true;
+}
 
 // ---------- adding, copying, removing ----------
 const DEFAULTS = {
@@ -663,5 +671,5 @@ function toFBX(model, ship, opts) {
   return cat(out);
 }
 
-return { cloneFor, DASH, DASH_DEFAULT, hasDash, capSection, mergeSections, bevelSection, validate, faceUV, joinBodies, addPrimitive, removeSection, dupSection, movePoint, evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
+return { cloneFor, DASH, DASH_DEFAULT, hasDash, capSection, mergeSections, bevelSection, validate, faceUV, joinBodies, addPrimitive, removeSection, dupSection, dupRun, movePoint, evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
 });
