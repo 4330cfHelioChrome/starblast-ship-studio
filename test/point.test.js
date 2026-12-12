@@ -34,3 +34,14 @@ test('joinBodies makes one body from two', () => {
   const t = ship(); t.bodies.c = { ...JSON.parse(JSON.stringify(t.bodies.main)), section_segments: 6 };
   assert.ok(E.joinBodies(t, ['bodies.main', 'bodies.c']).fail);
 });
+test('bevelSection cuts a corner and validate finds problems', () => {
+  const s = ship(); assert.ok(E.bevelSection(s, 'bodies.main', 1, 0.25));
+  assert.equal(s.bodies.main.width.length, 4); assert.deepEqual(s.bodies.main.position.y, [-20, -5, 5, 20]);
+  assert.equal(E.bevelSection(s, 'bodies.main', 0, .3), false);
+  const bad = ship(); bad.bodies.main.width = [10]; assert.ok(E.validate(bad).some(x => x.level === 'error'));
+  assert.ok(E.validate(ship()).some(x => /cannon/.test(x.msg)));
+});
+test('faceUV maps into the 8 x 8 sheet', () => {
+  const f = { tex: 9, uv: [[0, 0], [1, 0], [1, 1]] }, q = E.faceUV(f, n => ({ col: n % 8, row: Math.floor(n / 8), frac: 0 }));
+  assert.ok(Math.abs(q[0][0] - 1 / 8) < 1e-9 && Math.abs(q[1][0] - 2 / 8) < 1e-9); assert.ok(Math.abs(q[0][1] - (1 - 1 / 8)) < 1e-9);
+});
