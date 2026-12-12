@@ -162,25 +162,40 @@
     }
   }
 
+  const PART_CACHE = new Map();
   function build(ship) {
     const m = { vertices: [], faces: [], lasers: [], flames: [], sections: [] };
-    // every face remembers its part ("bodies.main"), so the Studio can select parts by clicking the model
-    const tag = (id, from, sfrom) => { for (let i = from; i < m.faces.length; i++) m.faces[i].key = id; for (let i = sfrom; i < m.sections.length; i++) m.sections[i].key = id; };
-    for (const key in (ship.bodies || {})) {
-      const n = m.faces.length, nf = m.flames.length, ns = m.sections.length;
-      addBody(m, ship.bodies[key]); if (ship.bodies[key].propeller) addFlames(m, ship.bodies[key]);
-      tag('bodies.' + key, n, ns); for (let i = nf; i < m.flames.length; i++) m.flames[i].key = 'bodies.' + key;
-    }
-    for (const key in (ship.tori || {})) { const n = m.faces.length, ns = m.sections.length; addTorus(m, ship.tori[key]); tag('tori.' + key, n, ns); }
-    for (const key in (ship.wings || {})) {
-      const n = m.faces.length, ns = m.sections.length, w = ship.wings[key];
-      if (w.mirror === false) addWing(m, w, w.flip ? -1 : 1, true);          // a single wing (mirror off); flip: it points to the left
-      else { addWing(m, w, 1); addWing(m, w, -1); }
-      tag('wings.' + key, n, ns);
-    }
     const sc = num(ship.scale, 1);
-    if (sc !== 1) for (const p of m.vertices) { p[0] *= sc; p[1] *= sc; p[2] *= sc; }
-    for (const q of m.flames) for (const p of q) { p[0] *= sc; p[1] *= sc; p[2] *= sc; }
+    // Every face remembers its part ("bodies.main"), so the Studio can select parts by clicking the model.
+    // The geometry of each part is remembered while its data (and the ship's scale) stays the same: when one part is edited, only that part is built again.
+    const addPart = (id, part, make) => {
+      const ck = id + '|' + sc + '|' + JSON.stringify(part);
+      let c = PART_CACHE.get(ck);
+      if (!c) {
+        const pm = { vertices: [], faces: [], lasers: [], flames: [], sections: [] };
+        make(pm);
+        if (sc !== 1) { for (const p of pm.vertices) { p[0] *= sc; p[1] *= sc; p[2] *= sc; } for (const q of pm.flames) for (const p of q) { p[0] *= sc; p[1] *= sc; p[2] *= sc; } }
+        c = pm; PART_CACHE.set(ck, c);
+        if (PART_CACHE.size > 800) PART_CACHE.delete(PART_CACHE.keys().next().value);
+      }
+      const off = m.vertices.length;
+      for (const v of c.vertices) m.vertices.push(v);                          // the points are shared, never changed
+      for (const f of c.faces) { const i = f.i; m.faces.push({ i: [i[0] + off, i[1] + off, i[2] + off], tex: f.tex, part: f.part, seg: f.seg, side: f.side, uv: f.uv, key: id }); }
+      for (const q of c.sections) m.sections.push({ sec: q.sec, side: q.side, v: q.v.map(x => x + off), key: id });
+      for (const q of c.flames) { const f2 = q.slice(); f2.key = id; m.flames.push(f2); }
+    };
+    for (const key in (ship.bodies || {})) {
+      const b = ship.bodies[key];
+      addPart('bodies.' + key, b, pm => { addBody(pm, b); if (b.propeller) addFlames(pm, b); });
+    }
+    for (const key in (ship.tori || {})) addPart('tori.' + key, ship.tori[key], pm => addTorus(pm, ship.tori[key]));
+    for (const key in (ship.wings || {})) {
+      const w = ship.wings[key];
+      addPart('wings.' + key, w, pm => {
+        if (w.mirror === false) addWing(pm, w, w.flip ? -1 : 1, true);          // a single wing (mirror off); flip: it points to the left
+        else { addWing(pm, w, 1); addWing(pm, w, -1); }
+      });
+    }
     m.guns = [];
     // cannons: the top-level `lasers` list (script mods) or, as in the editor's own ships, the `laser` of a body, placed at its first
     // section, mirrored when the body sits off center. Model axes are (editor y, editor x, editor z); the nose points to -x.
