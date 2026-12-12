@@ -36,6 +36,7 @@
         m.vertices.push(e.vertical ? [-A, F, L] : [L, F, A]);   // a "vertical" body is stood on end: the editor swaps A and L
       }
     }
+    for (let c = 0; c <= d; c++) m.sections.push({ sec: c, side: t, v: Array.from({ length: f }, (_, u) => D + c * f + u) });     // the vertices of each section (for picking one value)
     for (let c = 0; c < d; c++) {
       const tex = texAt(e.texture, c);
       // texture coordinates as the editor sets them: across = angle round the section in half turns (repeated 2 or 4 times on long thin
@@ -77,6 +78,7 @@
         m.vertices.push([F, S * D, -V * D + .01 * off.z]);
       }
     }
+    for (let r = 0; r <= a; r++) m.sections.push({ sec: r, side: 1, v: Array.from({ length: p }, (_, h) => base + r * p + h) });
     for (let r = 0; r < a; r++) {
       const tex = texAt(e.texture, r);
       for (let h = 0; h < p; h++) {
@@ -115,6 +117,7 @@
         v += r * t * side; T += r * s;
       }
     }
+    for (let o = 0; o <= p; o++) m.sections.push({ sec: o, side, v: o < p ? [R + 4 * o, R + 4 * o + 1, R + 4 * o + 2, R + 4 * o + 3] : [R + 4 * p, R + 4 * p + 1] });
     for (let o = 0; o < p; o++) {
       const tex = texAt(e.texture, o), b = R + 4 * o, last = o >= p - 1;
       // texture coordinates by role: across the segment from its start (0) to its end (1); along the wing the leading edge is at the
@@ -159,16 +162,16 @@
   }
 
   function build(ship) {
-    const m = { vertices: [], faces: [], lasers: [], flames: [] };
+    const m = { vertices: [], faces: [], lasers: [], flames: [], sections: [] };
     // every face remembers its part ("bodies.main"), so the Studio can select parts by clicking the model
-    const tag = (id, from) => { for (let i = from; i < m.faces.length; i++) m.faces[i].key = id; };
+    const tag = (id, from, sfrom) => { for (let i = from; i < m.faces.length; i++) m.faces[i].key = id; for (let i = sfrom; i < m.sections.length; i++) m.sections[i].key = id; };
     for (const key in (ship.bodies || {})) {
-      const n = m.faces.length, nf = m.flames.length;
+      const n = m.faces.length, nf = m.flames.length, ns = m.sections.length;
       addBody(m, ship.bodies[key]); if (ship.bodies[key].propeller) addFlames(m, ship.bodies[key]);
-      tag('bodies.' + key, n); for (let i = nf; i < m.flames.length; i++) m.flames[i].key = 'bodies.' + key;
+      tag('bodies.' + key, n, ns); for (let i = nf; i < m.flames.length; i++) m.flames[i].key = 'bodies.' + key;
     }
-    for (const key in (ship.tori || {})) { const n = m.faces.length; addTorus(m, ship.tori[key]); tag('tori.' + key, n); }
-    for (const key in (ship.wings || {})) { const n = m.faces.length; addWing(m, ship.wings[key], 1); addWing(m, ship.wings[key], -1); tag('wings.' + key, n); }
+    for (const key in (ship.tori || {})) { const n = m.faces.length, ns = m.sections.length; addTorus(m, ship.tori[key]); tag('tori.' + key, n, ns); }
+    for (const key in (ship.wings || {})) { const n = m.faces.length, ns = m.sections.length; addWing(m, ship.wings[key], 1); addWing(m, ship.wings[key], -1); tag('wings.' + key, n, ns); }
     const sc = num(ship.scale, 1);
     if (sc !== 1) for (const p of m.vertices) { p[0] *= sc; p[1] *= sc; p[2] *= sc; }
     for (const q of m.flames) for (const p of q) { p[0] *= sc; p[1] *= sc; p[2] *= sc; }
