@@ -1,0 +1,14 @@
+const test = require('node:test'), assert = require('node:assert');
+const E = require('../ship-edit.js'), M = require('../model.js');
+const ship = () => ({ name: 't', scale: 1, bodies: { main: { section_segments: 8, offset: { x: 0, y: 0, z: 0 }, position: { x: [0, 0, 0], y: [-20, 0, 20], z: [0, 0, 0] }, width: [10, 20, 10], height: [10, 20, 10], texture: [1] } } });
+const verts = (s, sec) => { const m = M.build(s); return m.sections.find(x => x.key === 'bodies.main' && x.sec === sec).v.map(i => m.vertices[i]); };
+test('movePoint pulls one side of a ring, the opposite side stays', () => {
+  const s = ship(), before = verts(s, 1);
+  const u = before.reduce((b, v, i) => (v[1] > before[b][1] ? i : b), 0);        // the point furthest sideways
+  const lo = Math.min(...before.map(v => v[1])), hi = before[u][1];
+  assert.ok(E.movePoint(s, 'bodies.main', 1, u, [0, 0.1, 0], 1));
+  const after = verts(s, 1);
+  assert.ok(Math.abs(after[u][1] - (hi + 0.1)) < 0.02, 'the point moved by 0.1');
+  assert.ok(Math.abs(Math.min(...after.map(v => v[1])) - lo) < 0.02, 'the other side did not move');
+  assert.deepEqual(verts(s, 0).map(v => v[1].toFixed(3)), verts(ship(), 0).map(v => v[1].toFixed(3)));
+});
