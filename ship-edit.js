@@ -231,6 +231,20 @@ function add(ship, kind) {
   const key = freeKey(ship, group, kind); ship[group][key] = DEFAULTS[kind]();
   return group + '.' + key;
 }
+// basic shapes as bodies: cube, sphere, cylinder, plane (half-size 20 around the middle, ready for G / S / Edit mode)
+function addPrimitive(ship, kind) {
+  const R = 20, sq = [45, 135, 225, 315], cap = (w, h, seg) => ({ section_segments: seg, offset: { x: 0, y: 0, z: 0 }, position: { x: [0, 0, 0, 0], y: [-R, -R, R, R], z: [0, 0, 0, 0] }, width: [0, w, w, 0], height: [0, h, h, 0], texture: [4] });
+  let b;
+  if (kind === 'cube') b = cap(r2(R / Math.SQRT1_2), r2(R / Math.SQRT1_2), sq);
+  else if (kind === 'plane') b = cap(r2(R / Math.SQRT1_2), .7, sq);
+  else if (kind === 'cylinder') b = cap(R, R, 12);
+  else if (kind === 'sphere') {
+    const n = 8, t = k => k * Math.PI / n;
+    b = { section_segments: 12, offset: { x: 0, y: 0, z: 0 }, position: { x: Array(n + 1).fill(0), y: Array.from({ length: n + 1 }, (_, k) => r2(-R * Math.cos(t(k)))), z: Array(n + 1).fill(0) },
+      width: Array.from({ length: n + 1 }, (_, k) => r2(R * Math.sin(t(k)))), height: Array.from({ length: n + 1 }, (_, k) => r2(R * Math.sin(t(k)))), texture: [4] };
+  } else return null;
+  ship.bodies = ship.bodies || {}; const key = freeKey(ship, 'bodies', kind); ship.bodies[key] = b; return 'bodies.' + key;
+}
 function duplicate(ship, id, shift) {
   const p = partOf(ship, id); if (!p) return null;
   const [g, k] = split(id), key = freeKey(ship, g, k.replace(/\d+$/, '') + '_copy');
@@ -534,5 +548,5 @@ function toFBX(model, ship) {
   return cat(out);
 }
 
-return { removeSection, dupSection, movePoint, evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
+return { addPrimitive, removeSection, dupSection, movePoint, evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
 });
