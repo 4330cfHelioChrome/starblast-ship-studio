@@ -589,3 +589,11 @@ body.has-fab { padding-bottom: 96px; }
 .arrgrid label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--dim); }
 .arrgrid input { background: var(--bg); color: var(--text); border: 1px solid var(--line2); font: inherit; font-size: 14px; padding: 6px 8px; }
 #modelCv.tool-handle { cursor: pointer; }
+
+.wsrow.gfold { color: var(--text); font-weight: 600; }
+.wsrow .fold { background: none; border: 0; color: var(--dim); cursor: pointer; padding: 0; width: 14px; font-size: 12px; flex: none; }
+.props .row.scalerow { flex-wrap: wrap; }
+.props .scalerow label { display: flex; flex-direction: column; font-size: 10px; color: var(--dim); gap: 1px; }
+.props .scalerow input { width: 58px; }
+.props .who .dim b { color: var(--text); }
+.props .who .linkbtn { background: none; border: 1px solid var(--line2); color: var(--text); font: inherit; font-size: 11px; padding: 1px 8px; cursor: pointer; }
