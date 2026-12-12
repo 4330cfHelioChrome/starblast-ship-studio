@@ -202,7 +202,7 @@ const viewer = (() => {
   const cv = $('modelCv');
   const gl = cv.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: false });
   const ctx = gl ? null : cv.getContext('2d');
-  let reach = 0, model = null, pan = [0, 0], zk = 1, flip = 1, xray = false, yaw = 0, pitch = 0.9, zoom = 1, drag = null, radius = 1, mid = [0, 0, 0], buf = null;
+  let reach = 0, model = null, pan = [0, 0], zk = 1, flip = 1, xray = false, ortho = false, yaw = 0, pitch = 0.9, zoom = 1, drag = null, radius = 1, mid = [0, 0, 0], buf = null;
   let hue = 190;                                           // the "ship color": what the color-based textures follow
   let ACCENT = [88, 178, 196];                             // the same color as plain RGB, for the 2D fallback
   const mix = (a, b, t) => a.map((x, i) => Math.round(x * (1 - t) + b[i] * t));
@@ -315,9 +315,9 @@ const viewer = (() => {
   }
   function initGL() {
     prog = compile(`attribute vec3 aPos; attribute vec3 aNor; attribute vec2 aUv; attribute vec3 aTile;
-      uniform mat3 uRot; uniform vec2 uScale; uniform vec2 uPan; uniform float uDepth; varying vec3 vNor; varying vec2 vUv; varying vec3 vTile;
+      uniform mat3 uRot; uniform vec2 uScale; uniform vec2 uPan; uniform float uDepth; uniform float uPers; varying vec3 vNor; varying vec2 vUv; varying vec3 vTile;
       void main() { vec3 p = uRot * aPos; vNor = uRot * aNor; vUv = aUv; vTile = aTile;
-        gl_Position = vec4(p.x * uScale.x + uPan.x, p.y * uScale.y + uPan.y, -p.z * uDepth, 1.0); }`,
+        float w = max(0.15, 1.0 - uPers * p.z); gl_Position = vec4(p.x * uScale.x + uPan.x * w, p.y * uScale.y + uPan.y * w, -p.z * uDepth * w, w); }`,
       `precision mediump float; varying vec3 vNor; varying vec2 vUv; varying vec3 vTile; uniform vec3 uLight; uniform sampler2D uTex; uniform vec3 uShip; uniform float uAlpha;
       void main() {
         vec2 local = vec2(fract(vUv.x), clamp(vUv.y, 0.0, 1.0));
@@ -326,8 +326,8 @@ const viewer = (() => {
         if (vTile.z > 0.5) { float base = min(col.g, col.b); col = vec3(base) + uShip * max(col.r - base, 0.0); }   // red parts take the ship color
         float lit = abs(dot(normalize(vNor), uLight));
         gl_FragColor = vec4(col * (0.35 + 0.65 * lit), uAlpha); }`);
-    fprog = compile(`attribute vec3 aPos; attribute vec2 aUv; uniform mat3 uRot; uniform vec2 uScale; uniform vec2 uPan; uniform float uDepth; varying vec2 vUv;
-      void main() { vec3 p = uRot * aPos; vUv = aUv; gl_Position = vec4(p.x * uScale.x + uPan.x, p.y * uScale.y + uPan.y, -p.z * uDepth, 1.0); }`,
+    fprog = compile(`attribute vec3 aPos; attribute vec2 aUv; uniform mat3 uRot; uniform vec2 uScale; uniform vec2 uPan; uniform float uDepth; uniform float uPers; varying vec2 vUv;
+      void main() { vec3 p = uRot * aPos; vUv = aUv; float w = max(0.15, 1.0 - uPers * p.z); gl_Position = vec4(p.x * uScale.x + uPan.x * w, p.y * uScale.y + uPan.y * w, -p.z * uDepth * w, w); }`,
       `precision mediump float; varying vec2 vUv; uniform vec3 uFlame; uniform vec2 uFlick;
       void main() { float along = min(vUv.y / uFlick.x, 1.0), across = abs(vUv.x * 2.0 - 1.0);
         float core = along < 0.25 ? smoothstep(0.0, 0.25, along) : pow(max(0.0, 1.0 - (along - 0.25) / 0.75), 2.2);
@@ -389,6 +389,8 @@ const viewer = (() => {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     }
   }
+  // perspective: how strongly things nearer the camera grow (1 / camera distance, in scene units); 0 in an orthographic view
+  const pers = () => (ortho ? 0 : 1 / (radius * 3.2));
   const rot = () => {
     const c = Math.cos(yaw), s = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
     return [c, cp * s, -sp * s, -s, cp * c, -sp * c, 0, sp, cp];          // column-major: tilt after turn
@@ -409,7 +411,7 @@ const viewer = (() => {
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS);
     gl.useProgram(prog);
     gl.uniformMatrix3fv(gl.getUniformLocation(prog, 'uRot'), false, R);
-    gl.uniform2fv(gl.getUniformLocation(prog, 'uScale'), uScale); gl.uniform2fv(gl.getUniformLocation(prog, 'uPan'), uPan);
+    gl.uniform2fv(gl.getUniformLocation(prog, 'uScale'), uScale); gl.uniform2fv(gl.getUniformLocation(prog, 'uPan'), uPan); gl.uniform1f(gl.getUniformLocation(prog, 'uPers'), pers());
     gl.uniform1f(gl.getUniformLocation(prog, 'uDepth'), 0.5 / radius);
     gl.uniform3f(gl.getUniformLocation(prog, 'uLight'), LIGHT[0] / LL, LIGHT[1] / LL, LIGHT[2] / LL);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, atlasTex); gl.uniform1i(gl.getUniformLocation(prog, 'uTex'), 0);
@@ -426,7 +428,7 @@ const viewer = (() => {
     if (buf.flame) {                                         // booster flames: added light, hidden behind the hull but not hiding anything
       gl.useProgram(fprog);
       gl.uniformMatrix3fv(gl.getUniformLocation(fprog, 'uRot'), false, R);
-      gl.uniform2fv(gl.getUniformLocation(fprog, 'uScale'), uScale); gl.uniform2fv(gl.getUniformLocation(fprog, 'uPan'), uPan);
+      gl.uniform2fv(gl.getUniformLocation(fprog, 'uScale'), uScale); gl.uniform2fv(gl.getUniformLocation(fprog, 'uPan'), uPan); gl.uniform1f(gl.getUniformLocation(fprog, 'uPers'), pers());
       gl.uniform1f(gl.getUniformLocation(fprog, 'uDepth'), 0.5 / radius);
       const fl = hsv(hue / 360, .45, 1).map(x => x / 255); gl.uniform3f(gl.getUniformLocation(fprog, 'uFlame'), fl[0], fl[1], fl[2]);
       gl.uniform2f(gl.getUniformLocation(fprog, 'uFlick'), flick(), 0.8 + 0.2 * flick());
@@ -441,7 +443,7 @@ const viewer = (() => {
     const sh = firing ? shots(now / 1000) : [];
     if (sh.length) {                                         // shots: bars built on the CPU in clip space, added light
       if (!shotBuf) shotBuf = gl.createBuffer();
-      const M = rot(), px = p => [(M[0] * p[0] + M[3] * p[1] + M[6] * p[2]) * uScale[0] + uPan[0], (M[1] * p[0] + M[4] * p[1] + M[7] * p[2]) * uScale[1] + uPan[1], Math.max(-.999, Math.min(.999, -(M[2] * p[0] + M[5] * p[1] + M[8] * p[2]) * 0.5 / radius - .3))];   // well toward the viewer, so the hull does not slice a shot as it leaves the gun (only a really tall part covers it)     // clamped: a far shot is never cut by the depth limits
+      const M = rot(), PR = pers(), px = p => { const k = 1 / Math.max(.15, 1 - PR * (M[2] * p[0] + M[5] * p[1] + M[8] * p[2])); return [(M[0] * p[0] + M[3] * p[1] + M[6] * p[2]) * uScale[0] * k + uPan[0], (M[1] * p[0] + M[4] * p[1] + M[7] * p[2]) * uScale[1] * k + uPan[1], Math.max(-.999, Math.min(.999, -(M[2] * p[0] + M[5] * p[1] + M[8] * p[2]) * 0.5 / radius - .3))]; };   // well toward the viewer, so the hull does not slice a shot as it leaves the gun (only a really tall part covers it)     // clamped: a far shot is never cut by the depth limits
       const V = [], sl = SLREF;
       const pxu = Math.min(w, h) * 0.5 / radius * zoom;                                  // pixels per model unit
       const fh = Math.max(.5 * d, .8 * WID * sl * pxu * 1.6);                                 // (no big floor: shots grow and shrink with the zoom)                           // half-height of a trailing fragment: the same for every shot, big or small
@@ -570,7 +572,7 @@ const viewer = (() => {
     if (ptrs.size >= 2) { const g = gap(), m2 = mid2(); zoom = Math.max(.2, Math.min(30, zoom * g / pinch)); pinch = g; pan = [pan[0] + m2.x - before.x, pan[1] + m2.y - before.y]; redraw(); return; }
     if (!drag) return;
     if (panning) { pan = [pan[0] + e.clientX - drag.x, pan[1] + e.clientY - drag.y]; drag = { x: e.clientX, y: e.clientY }; redraw(); return; }
-    yaw += (e.clientX - drag.x) * 0.01; pitch = Math.max(0, Math.min(Math.PI, pitch + (e.clientY - drag.y) * 0.01 * flip));
+    yaw += (e.clientX - drag.x) * 0.01; pitch = Math.max(0, Math.min(Math.PI, pitch + (e.clientY - drag.y) * 0.01 * flip)); ortho = false;       // turning the camera by hand: perspective again
     drag = { x: e.clientX, y: e.clientY }; redraw();
   });
   const end = e => {
@@ -616,10 +618,16 @@ const viewer = (() => {
     if (used) { e.preventDefault(); redraw(); }
   });
   cv.addEventListener('dblclick', () => { if (hook && hook.dbl) return; zoom = 1; pan = [0, 0]; view('iso'); });
+  // The six axis views: the axis points at the viewer. A view along an axis is orthographic (flat); turning the camera by hand brings perspective back.
+  const AXVIEW = { '+z': [0, 0], '-z': [0, Math.PI], '+x': [-Math.PI / 2, Math.PI / 2], '-x': [Math.PI / 2, Math.PI / 2], '+y': [0, Math.PI / 2], '-y': [Math.PI, Math.PI / 2] };
+  const VIEWNAME = { '+z': 'Top (+Z)', '-z': 'Bottom (-Z)', '+x': 'Right (+X)', '-x': 'Left (-X)', '+y': 'Rear (+Y)', '-y': 'Front (-Y)' };
+  function viewAxis(k) { const v = AXVIEW[k]; yaw = v[0]; pitch = v[1]; ortho = true; redraw(); toast(`${VIEWNAME[k]} · orthographic (turn the camera for perspective, Numpad 5 switches)`); }
   function view(name) {
-    ({ top: () => { yaw = 0; pitch = 0; }, side: () => { yaw = Math.PI / 2; pitch = Math.PI / 2; }, front: () => { yaw = Math.PI; pitch = Math.PI / 2; }, bottom: () => { yaw = 0; pitch = Math.PI; }, iso: () => { yaw = -0.5; pitch = 0.9; } })[name]();
-    redraw();
+    const m = { top: '+z', bottom: '-z', side: '-x', front: '-y' }[name];
+    if (m) { viewAxis(m); return; }
+    yaw = -0.5; pitch = 0.9; ortho = false; redraw();
   }
+  const setOrtho = on => { ortho = on; redraw(); toast(on ? 'Orthographic' : 'Perspective'); };
   window.addEventListener('resize', () => { if (dlg.open) redraw(); });
   // the color control: slider, quick swatches and a readout, kept in step; the last color is remembered
   const setHue = (h, save = true) => {
@@ -635,10 +643,15 @@ const viewer = (() => {
   try { const h = parseInt(localStorage.getItem('ship-studio:hue'), 10); if (Number.isFinite(h)) setHue(h, false); else setHue(hue, false); } catch (e) { setHue(hue, false); }
   const fire = on => { firing = on; redraw(); };
   // screen position (CSS pixels in the canvas, y down) and depth (smaller = nearer) of a model vertex [L, F, A]
-  const toScreen = v => {
-    const r = cv.getBoundingClientRect(), W = r.width, H = r.height, sc = Math.min(W, H) * .5 / radius * zoom, M = rot(), q = scene(v);
-    return { x: W / 2 + pan[0] + sc * (M[0] * q[0] + M[3] * q[1] + M[6] * q[2]), y: H / 2 + pan[1] - sc * (M[1] * q[0] + M[4] * q[1] + M[7] * q[2]), d: -(M[2] * q[0] + M[5] * q[1] + M[8] * q[2]) };
+  // a function that projects model points to the canvas (computes the camera once: use it when projecting many points)
+  const projector = () => {
+    const r = cv.getBoundingClientRect(), W = r.width, H = r.height, sc = Math.min(W, H) * .5 / radius * zoom, M = rot(), pe = pers();
+    return v => {
+      const q = scene(v), zr = M[2] * q[0] + M[5] * q[1] + M[8] * q[2], k = 1 / Math.max(.15, 1 - pe * zr);
+      return { x: W / 2 + pan[0] + sc * k * (M[0] * q[0] + M[3] * q[1] + M[6] * q[2]), y: H / 2 + pan[1] - sc * k * (M[1] * q[0] + M[4] * q[1] + M[7] * q[2]), d: -zr, w: 1 / k };
+    };
   };
+  const toScreen = v => projector()(v);
   // a picture of the 3D view as a PNG (optionally with a see-through background)
   const snapshot = (transparent, done) => {
     if (!gl || !model) return done(null);
@@ -646,7 +659,7 @@ const viewer = (() => {
     cv.toBlob(b => { bgA = 1; redraw(); done(b); }, 'image/png');
   };
   return { show(m, keep = false) { load(m, keep); if (keep) redraw(); else { zoom = 1; pan = [0, 0]; view('iso'); } }, view, redraw, fire, isFiring: () => firing, webgl: !!gl,
-    toScreen, snapshot, canvas: cv, setXray: on => { xray = on; redraw(); }, isXray: () => xray, toast, panTo: (x, y) => { pan = [x, y]; redraw(); }, getPan: () => pan.slice(), resetCamera: () => { pan = [0, 0]; zoom = 1; if (model) { const keepM = model; load(keepM, false); } redraw(); }, atlas: () => atlasCv, model: () => model, setHook: h => { hook = h; }, setAfterDraw: f => { afterDraw = f; }, scale: () => Math.min(cv.clientWidth, cv.clientHeight) * .5 / radius * zoom };   // keep: an edit of the code keeps the angle, the zoom and Fire
+    toScreen, projector, viewAxis, setOrtho, isOrtho: () => ortho, orbit: (dy, dp) => { yaw += dy; pitch = Math.max(0, Math.min(Math.PI, pitch + dp)); ortho = false; redraw(); }, snapshot, canvas: cv, setXray: on => { xray = on; redraw(); }, isXray: () => xray, toast, panTo: (x, y) => { pan = [x, y]; redraw(); }, getPan: () => pan.slice(), resetCamera: () => { pan = [0, 0]; zoom = 1; if (model) { const keepM = model; load(keepM, false); } redraw(); }, atlas: () => atlasCv, model: () => model, setHook: h => { hook = h; }, setAfterDraw: f => { afterDraw = f; }, scale: () => Math.min(cv.clientWidth, cv.clientHeight) * .5 / radius * zoom };   // keep: an edit of the code keeps the angle, the zoom and Fire
 })();
 
 document.querySelectorAll('.vbtns button[data-view]').forEach(b => b.onclick = () => viewer.view(b.dataset.view));
