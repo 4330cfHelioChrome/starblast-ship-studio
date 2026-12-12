@@ -625,3 +625,23 @@ body.resizing * { cursor: col-resize !important; }
 .wsrow.dropt { outline: 1px dashed var(--text); outline-offset: -2px; background: #1a2536; }
 .wsrow[draggable=true] { cursor: grab; }
 #modelCv.tool-cut { cursor: crosshair; }
+
+/* the top description, the Help buttons, the quick-help cards */
+.tagline { margin: 10px 0 0; color: var(--dim); font-size: 13px; line-height: 1.5; max-width: 110ch; }
+.tagline a { color: var(--text); }
+.helpbtn { display: inline-flex; align-items: center; gap: 6px; background: var(--panel); color: var(--text); border: 1px solid var(--dim); font: inherit; font-size: 13px; padding: 6px 14px; cursor: pointer; text-decoration: none; letter-spacing: .04em; }
+.helpbtn:hover, .helpbtn[aria-expanded=true] { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+.studiobar .helpbtn + .helpbtn { margin-left: 0; }
+.aboutgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px 22px; }
+.aboutgrid h4 { margin: 0 0 4px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--text); }
+.aboutgrid p, .aboutfoot { margin: 0; font-size: 12px; line-height: 1.6; }
+.aboutfoot { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line2); }
+kbd { font: 11px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--bg); border: 1px solid var(--line2); border-bottom-width: 2px; padding: 1px 5px; color: var(--text); white-space: nowrap; }
+/* the Workspace button row */
+.wsbar { gap: 6px; }
+.wsbar .menuwrap { display: inline-block; position: relative; }
+.wsmenu { min-width: 210px; z-index: 30; }
+.wsmenu button { display: flex; justify-content: space-between; gap: 18px; align-items: center; width: 100%; }
+.wsmenu kbd { margin-left: auto; color: var(--dim); }
+.wsbar .mbtn[aria-expanded=true] { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+@media (min-width: 1000px) and (min-height: 620px) { .tagline { margin-top: 6px; font-size: 12px; } .wrap > .aboutbox { max-height: 38vh; } }
