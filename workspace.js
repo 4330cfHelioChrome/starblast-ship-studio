@@ -113,11 +113,12 @@ const Workspace = (() => {
   /* ---------- reference images: a drawing behind or over the ship, in the front, side or top view (they stay in this browser, nothing is uploaded) ---------- */
   const refs = []; let refPanel = null;
   const PLANE_VIEWS = { front: ['+y', '-y'], side: ['+x', '-x'], top: ['+z', '-z'] };
+  const REF_VIEW = { front: '-y', side: '+x', top: '+z' };                                 // the camera view a picture is seen from
   const PLANE_AX = { front: [[0, 1, 0], [0, 0, 1]], side: [[1, 0, 0], [0, 0, 1]], top: [[0, 1, 0], [1, 0, 0]] };      // horizontal and vertical direction of the picture, in model axes
   function addRef(file) {
     if (!file || !/^image\//.test(file.type)) return;
     const url = URL.createObjectURL(file), img = new Image(), av = viewer.axisView(), pl = av ? Object.keys(PLANE_VIEWS).find(k => PLANE_VIEWS[k].includes(av)) : 'front';
-    img.onload = () => { const r = { id: Date.now() + Math.random(), blob: file, name: file.name, img, plane: pl || 'front', w: 100, x: 0, y: 0, op: .5, flip: false, only: true, behind: false, show: true }; refs.push(r); refSave(r); refSync(); renderRefs(); };
+    img.onload = () => { const r = { id: Date.now() + Math.random(), blob: file, name: file.name, img, plane: pl || 'front', w: 100, x: 0, y: 0, op: .5, flip: false, only: true, behind: false, show: true }; refs.push(r); refSave(r); refSync(); renderRefs(); viewer.viewAxis(REF_VIEW[r.plane]); viewer.toast(`Reference added: the camera turned to the ${r.plane} view, where it shows (the Reference panel can change that)`); };
     img.onerror = () => { URL.revokeObjectURL(url); viewer.toast('That file is not a picture the browser can read'); };
     img.src = url;
   }
@@ -147,8 +148,8 @@ const Workspace = (() => {
   }
   function renderRefs() {
     if (!refPanel) return;
-    refPanel.innerHTML = '<h4>Reference images</h4><p class="note">Pick a picture (or drop one on the 3D view). It sits in the front, side or top view like in Blender. Size is in ship units, X / Y move it. The pictures are kept in this browser only (nothing is uploaded).</p><button type="button" class="dbtn" id="refAdd">Add image…</button>' +
-      refs.map((r, i) => `<div class="refrow" data-i="${i}"><div class="rt"><b title="${esc(r.name)}">${esc(r.name)}</b><button type="button" data-a="show" aria-pressed="${r.show}">${r.show ? 'Shown' : 'Hidden'}</button><button type="button" data-a="del" title="Remove">✕</button></div>
+    refPanel.innerHTML = '<h4>Reference images</h4><p class="note">Add a picture (or drop a file on the 3D view). It shows in the view you choose (front, side or top) like in Blender: the camera turns there by itself; <b>Go to view</b> brings you back to it. <b>Only in its view</b> off shows it in every view. Size is in ship units, X / Y move it. The pictures stay in this browser only (nothing is uploaded).</p><button type="button" class="dbtn" id="refAdd">Add image…</button>' +
+      refs.map((r, i) => `<div class="refrow" data-i="${i}"><div class="rt"><b title="${esc(r.name)}">${esc(r.name)}</b><button type="button" data-a="go" title="Turn the camera to the view this picture is seen from">Go to view</button><button type="button" data-a="show" aria-pressed="${r.show}">${r.show ? 'Shown' : 'Hidden'}</button><button type="button" data-a="del" title="Remove">✕</button></div>
         <div class="rg"><label>View <select data-k="plane">${['front', 'side', 'top'].map(p => `<option value="${p}"${p === r.plane ? ' selected' : ''}>${p[0].toUpperCase() + p.slice(1)}</option>`).join('')}</select></label>
         <label>Opacity <input type="range" data-k="op" min="0.05" max="1" step="0.05" value="${r.op}"></label></div>
         <div class="rg"><label>Size <input type="number" data-k="w" value="${r.w}" step="5" min="1"></label><label>X <input type="number" data-k="x" value="${r.x}" step="5"></label><label>Y <input type="number" data-k="y" value="${r.y}" step="5"></label></div>
@@ -160,11 +161,13 @@ const Workspace = (() => {
       refPanel.addEventListener('click', e => {
         if (e.target.id === 'refAdd') { $('refFile').click(); return; }
         const row = e.target.closest('.refrow'), a = e.target.closest('[data-a]'); if (!row || !a) return; const r = refs[+row.dataset.i];
+        if (a.dataset.a === 'go') { viewer.viewAxis(REF_VIEW[r.plane]); return; }
         if (a.dataset.a === 'del') { refs.splice(+row.dataset.i, 1); refDB.del(r.id); } else { r.show = !r.show; refSave(r); }
         refSync(); renderRefs();
       });
       refPanel.addEventListener('input', e => {
         const row = e.target.closest('.refrow'), k = e.target.dataset.k; if (!row || !k) return; const r = refs[+row.dataset.i];
+        if (k === 'plane' && e.target.value) setTimeout(() => viewer.viewAxis(REF_VIEW[e.target.value]), 0);
         r[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.tagName === 'SELECT' ? e.target.value : (parseFloat(e.target.value) || (k === 'w' ? r.w : 0));
         if (k === 'w' && r.w < 1) r.w = 1; refSave(r); refSync();
       });
@@ -181,9 +184,13 @@ const Workspace = (() => {
   /* ---------- options: pivot, snap target, proportional and mirror editing ---------- */
   let pivot = 'median', snapMode = 'grid', propOn = false, propR = 2, mirOn = false;
   const OPTKEY = 'ship-studio:opts';
-  function saveOpts() { try { localStorage.setItem(OPTKEY, JSON.stringify({ pivot, snapMode, propOn, propR, mirOn })); } catch (e) {} }
+  let qualNow = 'auto';
+  function saveOpts(q) { if (q) qualNow = q; try { localStorage.setItem(OPTKEY, JSON.stringify({ pivot, snapMode, propR, mirOn, qual: qualNow })); } catch (e) {} }
   function initOpts() {
-    try { const o = JSON.parse(localStorage.getItem(OPTKEY) || '{}'); if (o.pivot) pivot = o.pivot; if (o.snapMode) snapMode = o.snapMode; propOn = !!o.propOn; if (o.propR) propR = o.propR; mirOn = !!o.mirOn; } catch (e) {}
+    let qual = 'auto';
+    try { const o = JSON.parse(localStorage.getItem(OPTKEY) || '{}'); if (o.pivot) pivot = o.pivot; if (o.snapMode) snapMode = o.snapMode; if (o.propR) propR = o.propR; mirOn = !!o.mirOn; if (o.qual) qual = o.qual; } catch (e) {}
+    propOn = false; qualNow = qual;                                           // proportional editing always starts off
+    $('qualSel').value = qual; viewer.setQuality(qual); $('qualSel').onchange = e => { qual = e.target.value; viewer.setQuality(qual); saveOpts(qual); };
     const set = () => { $('pivotSel').value = pivot; $('snapTo').value = snapMode; $('propOn').checked = propOn; $('propR').value = String(propR); $('mirOn').checked = mirOn; };
     set();
     $('pivotSel').onchange = e => { pivot = e.target.value; saveOpts(); viewer.redraw(); }; $('snapTo').onchange = e => { snapMode = e.target.value; saveOpts(); };
@@ -570,7 +577,7 @@ const Workspace = (() => {
       ['Separate mirror', 'P', separateSel, false], ['Mirror copy', 'Ctrl+M', mirrorCopy, !bodies], ['Align…', 'Shift+Alt+X', () => axisMenu(false), n < 2], ['Distribute…', 'Shift+Alt+1', () => axisMenu(true), n < 3], '-',
       ['Hide', 'H', () => toggleHide(sel.slice()), false], ['Isolate', 'Shift+H', isolate, false], ['Show all', 'Alt+H', showAll, false], '-',
       ['Select same kind', 'Shift+G', selectSimilar, false], ['Add children', '}', () => selectRelated(true), false], ['Add parent', '{', () => selectRelated(false), false], '-',
-      ['Rename', 'F2', () => { $('wsTree').focus(); rename(active()); }, !one], ['Frame selection', 'Numpad .', frameSel, false], ['Edit mode', 'Tab', editOn, !one]];
+      ['Rename', 'F2', () => { $('wsTree').focus(); rename(active()); }, !one], ['Frame selection', 'F', frameSel, false], ['Edit mode', 'Tab', editOn, !one]];
   }
   function axisMenu(dist) {                                                      // a small menu: which axis
     const r = $('wsTree').getBoundingClientRect(), f = dist ? distributeSel : alignSel;
@@ -706,7 +713,7 @@ const Workspace = (() => {
   function paintTex() {
     const row = $('props').querySelector('[data-tex]'); if (!row) return;
     const id = active(), v = E.getIn(id ? E.partOf(ship, id) : ship, 'texture'), list = texList(v);
-    row.innerHTML = list.map((n, i) => `<span class="tex" data-i="${i}" role="button" tabindex="0" title="Texture ${n}: click to change"><i class="sw" style="${swStyle(n, 64, 16)}"></i><b>${n}</b><i data-del="${i}" title="Remove" aria-label="Remove texture ${n}">×</i></span>`).join('') + '<button type="button" class="tex add" data-add title="Add a texture for the next section">+</button>';
+    row.innerHTML = list.map((n, i) => `<span class="tex" data-i="${i}" role="button" tabindex="0" title="Texture ${n}: click to change"><span class="sw" style="${swStyle(n, 64, 16)}"></span><b>${n}</b><i data-del="${i}" title="Remove" aria-label="Remove texture ${n}">×</i></span>`).join('') + '<button type="button" class="tex add" data-add title="Add a texture for the next section">+</button>';
   }
   let pop = null;
   const peek = on => { if (texPeek !== on) { texPeek = on; viewer.redraw(); } };
@@ -718,7 +725,7 @@ const Workspace = (() => {
     const N = ShipTextures.COLS * ShipTextures.ROWS;
     const f0 = Math.round((cur - Math.floor(cur)) * 100) / 100;
     let html = `<div class="texhead"><b>Textures</b><span class="dim">click one · Esc closes</span></div><label class="shiftopt" title="The decimal part of a texture number (3.9, 10.24 ...) slides the sampling window sideways over the sheet: 3.9 shows texture 4">Decimal part <input type="range" id="texShift" min="0" max="0.99" step="0.01" value="${f0}"><output id="texShiftOut">.${String(Math.round(f0 * 100)).padStart(2, '0')}</output></label><div class="texgrid">`;
-    for (let n = 0; n < N; n++) html += `<button type="button" class="tcell ${n === Math.floor(cur) ? 'on' : ''}" data-n="${n}" title="Texture ${n}"><i class="sw" style="${swStyle(n + f0, 70, 18)}"></i><b>${n}</b></button>`;
+    for (let n = 0; n < N; n++) html += `<button type="button" class="tcell ${n === Math.floor(cur) ? 'on' : ''}" data-n="${n}" title="Texture ${n}"><span class="sw" style="${swStyle(n + f0, 70, 18)}"></span><b>${n}</b></button>`;
     pop.innerHTML = html + '</div>'; document.body.appendChild(pop);
     const r = anchor.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
     pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px';
@@ -953,15 +960,17 @@ const Workspace = (() => {
     const UA = others ? AX[others[0]] : [1, 0, 0], UB = others ? AX[others[1]] : [0, 1, 0], pt = (a, b) => [UA[0] * a + UB[0] * b, UA[1] * a + UB[1] * b, UA[2] * a + UB[2] * b];
     const e = 0.3, P0 = proj([0, 0, 0]), PL = proj(pt(e, 0)), PF = proj(pt(0, e));
     const aL = [(PL.x - P0.x) / e, (PL.y - P0.y) / e], aF = [(PF.x - P0.x) / e, (PF.y - P0.y) / e], det = aL[0] * aF[1] - aL[1] * aF[0];
-    if (Math.abs(det) < 0.06 * Math.hypot(...aL) * Math.hypot(...aF)) return;               // seen edge-on: no floor to draw
-    const unit = 0.01 * (Number(ship && ship.scale) || 1), pxPerData = Math.sqrt(Math.abs(det)) * unit;   // pixels per data unit (near the middle)
+    const flat = Math.abs(det) < 0.004 * Math.hypot(...aL) * Math.hypot(...aF);              // seen exactly edge-on: no floor to draw
+    if (flat) return;
+    const nearFlat = Math.abs(det) < 0.06 * Math.hypot(...aL) * Math.hypot(...aF);          // nearly edge-on: still drawn, over a limited stretch
+    const unit = 0.01 * (Number(ship && ship.scale) || 1), pxPerData = Math.max(Math.sqrt(Math.abs(det)), nearFlat ? Math.hypot(...aL) * .25 : 0) * unit;   // pixels per data unit (near the middle)
     let step = snapOn ? snapStep : [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find(v => v * pxPerData >= 26) || 1000;
     while (step * pxPerData < 8) step *= 5;
     const toLF = (x, y) => { const dx = x - P0.x, dy = y - P0.y; return [(dx * aF[1] - dy * aF[0]) / det, (aL[0] * dy - aL[1] * dx) / det]; };   // screen -> (L, F) on the floor (exact in a flat view)
     const persp = !viewer.isOrtho(), grow = persp ? 2.2 : 1;
     const b = m.bounds, size = b ? Math.max(.6, ...b.lo.map(Math.abs), ...b.hi.map(Math.abs)) : 1.5, cap = size * (persp ? 14 : 400);
     const cs = [toLF(0, 0), toLF(w, 0), toLF(0, h), toLF(w, h)];
-    const rng = k => [Math.max(-cap, Math.min(...cs.map(c => c[k])) * grow), Math.min(cap, Math.max(...cs.map(c => c[k])) * grow)];
+    const rng = k => (nearFlat ? [-cap, cap] : [Math.max(-cap, Math.min(...cs.map(c => c[k])) * grow), Math.min(cap, Math.max(...cs.map(c => c[k])) * grow)]);
     const Lr = rng(0), Fr = rng(1), sM = step * unit, major = 5;
     g.save(); g.lineWidth = 1; g.strokeStyle = '#c8d2e6';
     // a floor line, cut where it would get too close to (or behind) the camera
@@ -1056,7 +1065,7 @@ const Workspace = (() => {
       g.save(); g.fillStyle = 'rgba(8,10,14,.6)'; for (const p of P) if (p.w > 0) g.fillRect(p.x - 2.5, p.y - 2.5, 5, 5);
       g.fillStyle = '#e6eeff'; for (const p of P) if (p.w > 0) g.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); g.restore();
     }
-    if (gridOn && !busy) drawGrid(g, w, h, proj, m);
+    if (gridOn) drawGrid(g, w, h, proj, m);
     if (cut) drawCut(g, proj);
     if (axesOn || activeAxes().length) drawAxes(g, w, h, m);
     const paint = (keys, fill, stroke, lw) => {
@@ -1366,6 +1375,7 @@ const Workspace = (() => {
     if (mod && low === 'p') { e.preventDefault(); parentSel(); return; }
     if (mod && low === 'g') { e.preventDefault(); e.shiftKey ? ungroupSel() : groupSel(); return; }
     if (mod && low === 'd') { e.preventDefault(); duplicate(); return; }
+    if (mod && low === 'f' && !e.shiftKey) { e.preventDefault(); const fb = $('fireBtn'); if (!fb.disabled) fb.click(); else viewer.toast('This ship has no cannon to fire'); return; }
     if (mod || (e.target.closest && e.target.closest('dialog'))) return;
     if (e.altKey && low === 'a') { e.preventDefault(); setSel([]); return; }
     if (e.altKey && low === 'p') { e.preventDefault(); unparentSel(); return; }
@@ -1410,7 +1420,7 @@ const Workspace = (() => {
     if (low === 'x' || k === 'Delete') { if (sel.length) { e.preventDefault(); del(); } return; }
     if (low === 'h' && !e.shiftKey) { if (sel.length) { e.preventDefault(); toggleHide(sel.slice()); } return; }
     if (k === 'F2' && active()) { e.preventDefault(); $('wsTree').focus(); rename(active()); return; }
-    if (low === 'f' && !e.shiftKey) { const fb = $('fireBtn'); if (!fb.disabled) fb.click(); e.preventDefault(); return; }
+    if (low === 'f' && !e.shiftKey) { e.preventDefault(); frameSel(); return; }
     if (/^Digit[1-4]$/.test(e.code) && !e.shiftKey) setTool(['select', 'move', 'rotate', 'scale'][+e.code.slice(5) - 1]);
     else if (low === 'q') setTool('select'); else if (low === 'w') setTool('move'); else if (low === 'e') setTool('rotate'); else if (low === 't') setTool('scale');
     else if (k === 'Escape' && (boxArm || boxSel)) { boxArm = false; boxSel = null; viewer.canvas.classList.remove('tool-box'); viewer.redraw(); }
@@ -1420,11 +1430,27 @@ const Workspace = (() => {
     ;
   }
 
-  // View Selected (Numpad .): move the camera so the selection is in the middle
+  // Frame selected (F, Numpad .): fly the camera so the selection fills the view (like Roblox Studio's F). Nothing selected: the whole ship.
+  let frameRaf = 0;
+  function framePoints(m) {
+    const pts = [];
+    if (edit && edit.pt) { const sc = m.sections.find(x => x.key === edit.id && sameSec(x, edit.pt)); if (sc) pts.push(m.vertices[sc.v[edit.pt.u]]); }
+    else if (edit && edit.secs.length) { for (const sc of m.sections) if (sc.key === edit.id && edit.secs.some(s => sameSec(s, sc))) for (const i of sc.v) pts.push(m.vertices[i]); }
+    if (pts.length) return pts;
+    if (!sel.length) return pts;
+    for (const fi of outlineOf(m).faces) for (const i of m.faces[fi].i) pts.push(m.vertices[i]);
+    return pts;
+  }
   function frameSel() {
-    const c = selBox(); if (!c) { viewer.resetCamera(); return; }
-    const O = viewer.toScreen(c), r = viewer.canvas.getBoundingClientRect(), p = viewer.getPan();
-    viewer.panTo(p[0] - (O.x - r.width / 2), p[1] - (O.y - r.height / 2));
+    const m = viewer.model(); if (!m) return; const pts = framePoints(m);
+    if (!pts.length) { viewer.resetCamera(); return; }
+    const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const v of pts) for (let k = 0; k < 3; k++) { if (v[k] < lo[k]) lo[k] = v[k]; if (v[k] > hi[k]) hi[k] = v[k]; }
+    const c = lo.map((x, k) => (x + hi[k]) / 2), r = Math.max(0.03, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2 * 1.1);
+    const z0 = viewer.getZoom(), p0 = viewer.getPan(), zt = Math.max(.2, Math.min(30, .42 * viewer.sceneRadius() / r));
+    viewer.setCam(zt, p0[0], p0[1]); const O = viewer.toScreen(c), rc = viewer.rect(), pt = [p0[0] - (O.x - rc.width / 2), p0[1] - (O.y - rc.height / 2)]; viewer.setCam(z0, p0[0], p0[1]);
+    cancelAnimationFrame(frameRaf); const t0 = performance.now(), D = 240;
+    const step = t => { const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3); viewer.setCam(z0 + (zt - z0) * e, p0[0] + (pt[0] - p0[0]) * e, p0[1] + (pt[1] - p0[1]) * e); if (k < 1) frameRaf = requestAnimationFrame(step); };
+    frameRaf = requestAnimationFrame(step);
   }
 
   /* ---------- the selected parts, outlined in the code box ---------- */
@@ -1523,24 +1549,33 @@ const Workspace = (() => {
       if (at !== undefined) { const D = dockedList().map(x => x.k).filter(k => k !== u.k); D.splice(Math.max(0, Math.min(D.length, at)), 0, u.k); st._o = [...D, ...orderOf().filter(k => !D.includes(k))]; }
       st[u.k] = null; delete st[u.k]; all(); save();
     }
-    // where a window dropped here would dock: near the left or right edge of the page area, or near the gap between two docked windows (or anywhere over an empty page area)
-    function dockSpot(px, py, self) {
-      const mr = main.getBoundingClientRect(); if (py < mr.top - 30 || py > mr.bottom + 30 || px < mr.left - 40 || px > mr.right + 40) return null;
-      const D = dockedList().filter(u => u !== self); if (!D.length) return { at: 0, x: mr.left, w: mr.width };
-      const rs = D.map(u => u.el.getBoundingClientRect()), xs = [mr.left, ...rs.slice(0, -1).map((r, i) => (r.right + rs[i + 1].left) / 2), mr.right];
-      let best = -1, bd = 70; xs.forEach((x, i) => { const d = Math.abs(px - x); if (d < bd) { bd = d; best = i; } });
-      if (best < 0) return null; return { at: best, x: xs[best] - 6, w: 12 };
+    // Docking guides, like Roblox Studio's: while a floating window is dragged, a small target shows at the left and right edge of the page area and in every gap
+    // between docked windows (a lone window area gets one in the middle). Moving over a target previews, in blue, the place the window would take; letting go docks it there.
+    const dockUi = document.createElement('div'); dockUi.className = 'dockui'; dockUi.hidden = true; document.body.appendChild(dockUi);
+    function showDockUi(self) {
+      const mr = main.getBoundingClientRect(), D = dockedList().filter(u => u !== self), rs = D.map(u => u.el.getBoundingClientRect()), cy = mr.top + Math.min(mr.height / 2, 260), pts = [];
+      if (!D.length) pts.push({ at: 0, x: mr.left + mr.width / 2, y: cy, kind: 'center' });
+      else { pts.push({ at: 0, x: mr.left + 34, y: cy, kind: 'left' }); rs.slice(0, -1).forEach((r, i) => pts.push({ at: i + 1, x: (r.right + rs[i + 1].left) / 2, y: cy, kind: 'mid' })); pts.push({ at: D.length, x: mr.right - 34, y: cy, kind: 'right' }); }
+      dockUi.innerHTML = pts.map((p, i) => `<i class="dk ${p.kind}" data-i="${i}" style="left:${p.x - 24}px;top:${p.y - 24}px"><b></b></i>`).join(''); dockUi._pts = pts; dockUi.hidden = false;
+    }
+    function dockHit(px, py, wpx) {
+      if (dockUi.hidden) return null; const mr = main.getBoundingClientRect(); let hit = null;
+      dockUi._pts.forEach((p, i) => { if (Math.abs(px - p.x) < 40 && Math.abs(py - p.y) < 40) hit = { ...p, i }; });
+      dockUi.querySelectorAll('.dk').forEach((el, i) => el.classList.toggle('on', !!hit && hit.i === i));
+      if (!hit) return null; const pw = Math.min(wpx, mr.width * .36);
+      const x = hit.kind === 'left' ? mr.left : hit.kind === 'right' ? mr.right - pw : hit.kind === 'center' ? mr.left : hit.x - pw / 2, w = hit.kind === 'center' ? mr.width : pw;
+      return { at: hit.at, x, w };
     }
     const zone = document.createElement('div'); zone.className = 'dockzone'; zone.hidden = true; document.body.appendChild(zone);
     function drag(u, e, grab) {                                               // move a floating window by its title bar
       e.preventDefault(); document.body.classList.add('resizing'); const el = u.el;
-      let spot = null;
+      let spot = null; showDockUi(u);
       const mv = ev => {
         const r = clamp(u, { ...st[u.k], x: ev.clientX - grab.x, y: ev.clientY - grab.y }); st[u.k] = r; el.style.left = r.x + 'px'; el.style.top = r.y + 'px';
-        spot = ev.shiftKey ? null : dockSpot(ev.clientX, ev.clientY, u);                     // (Shift while moving: no snapping)
+        spot = ev.shiftKey ? null : dockHit(ev.clientX, ev.clientY, r.w);                     // (Shift while moving: no snapping)
         if (spot) { const mr = main.getBoundingClientRect(); Object.assign(zone.style, { left: spot.x + 'px', top: mr.top + 'px', width: spot.w + 'px', height: mr.height + 'px' }); zone.hidden = false; } else zone.hidden = true;
       };
-      const up = () => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.body.classList.remove('resizing'); zone.hidden = true; if (spot) dock(u, spot.at); else save(); viewer.redraw(); };
+      const up = () => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.body.classList.remove('resizing'); zone.hidden = true; dockUi.hidden = true; if (spot) dock(u, spot.at); else save(); viewer.redraw(); };
       document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up);
     }
     for (const u of UNITS) {
