@@ -45,3 +45,10 @@ test('faceUV maps into the 8 x 8 sheet', () => {
   const f = { tex: 9, uv: [[0, 0], [1, 0], [1, 1]] }, q = E.faceUV(f, n => ({ col: n % 8, row: Math.floor(n / 8), frac: 0 }));
   assert.ok(Math.abs(q[0][0] - 1 / 8) < 1e-9 && Math.abs(q[1][0] - 2 / 8) < 1e-9); assert.ok(Math.abs(q[0][1] - (1 - 1 / 8)) < 1e-9);
 });
+test('capSection closes an end, mergeSections pinches rings to a point', () => {
+  const s = ship(); assert.equal(E.capSection(s, 'bodies.main', 2), 'end'); assert.deepEqual(s.bodies.main.width, [10, 20, 10, 0]); assert.deepEqual(s.bodies.main.position.y, [-20, 0, 20, 20]);
+  assert.equal(E.capSection(s, 'bodies.main', 0), 'start'); assert.deepEqual(s.bodies.main.height, [0, 10, 20, 10, 0]); assert.equal(s.bodies.main.texture.length, 3);
+  assert.equal(E.capSection(s, 'bodies.main', 2), false);
+  const t = ship(); assert.ok(E.mergeSections(t, 'bodies.main', [0, 1])); assert.deepEqual(t.bodies.main.width, [0, 0, 10]); assert.deepEqual(t.bodies.main.position.y, [-10, -10, 20]);
+  assert.ok(M.build(s).faces.length > 0);
+});
