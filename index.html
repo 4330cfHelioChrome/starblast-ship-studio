@@ -8,6 +8,7 @@
   <div class="studiobar">
     <button type="button" class="dbtn" id="findShipBtn" title="Search the ships already in the game and load their code (Ctrl+K)">Find ship</button>
     <button type="button" class="dbtn ghost" id="openBtn" title="Open ship editor code or a modding script">Open code</button>
+    <button type="button" class="dbtn" id="saveBtn" title="Save the ship as ship editor code (.txt), ready for the ship editor's Load ship (Ctrl+S)">Save</button>
     <button type="button" class="dbtn ghost" id="newBtn" title="Start again from the example ship">New ship</button>
     <span class="menuwrap"><button type="button" class="dbtn ghost" id="exportBtn" aria-haspopup="menu" aria-expanded="false" title="Save the ship as modding code, a picture or a 3D file">Export ▾</button>
       <div id="exportMenu" class="menu" role="menu" hidden>
@@ -39,6 +40,7 @@
       <div class="wsbar">
         <button type="button" data-add="body" title="Add a body">+ Body</button><button type="button" data-add="wing" title="Add a wing">+ Wing</button><button type="button" data-add="torus" title="Add a ring">+ Ring</button>
         <button type="button" id="isoBtn" title="Hide everything but the selection (Shift+H)">Isolate</button><button type="button" id="showAllWs" title="Show every part again (Alt+H)">Show all</button>
+        <button type="button" id="parWs" title="Make the selected parts children of the one picked last: they follow it when it moves (Ctrl+P)">Parent</button><button type="button" id="unparWs" title="Make the selected parts free again (Alt+P)">Unparent</button>
         <button type="button" id="grpWs" title="Group the selected parts so they are picked and moved together (Ctrl+G)">Group</button><button type="button" id="ungrpWs" title="Take the selected parts out of their group (Ctrl+Shift+G)">Ungroup</button>
         <button type="button" id="sepWs" title="Make a mirrored part and its mirror image two separate parts (P)">Separate</button><button type="button" id="arrWs" title="Repeat the selected parts (Alt+D)">Array</button>
         <button type="button" id="wsDup" title="Duplicate (Shift+D)">Copy</button><button type="button" id="wsDel" title="Delete (X)">Delete</button>
@@ -211,7 +213,8 @@ const viewer = (() => {
   // 42-50 are white with ship-color lights, 39 a rainbow, 62 always red. The editor shows texture 15 as 13 (15.1 shows the real 15).
   const MISC = { 6: [200, 173, 132], 7: [53, 70, 90], 8: [118, 118, 122], 9: [40, 58, 76], 12: [136, 136, 140], 13: [70, 70, 74], 14: [38, 75, 134], 15: [40, 40, 46], 62: [168, 32, 32] };
   const GREY = [200, 166, 133, 96, 44, 6];
-  function base(raw, rainbow = 0) {
+  function base(raw, rainbow = 0) { const c = base0(raw, rainbow); return ShipTextures.isDark(raw) ? c.map(x => Math.round(x * ShipTextures.DARK)) : c; }
+  function base0(raw, rainbow = 0) {
     const t = raw === 15 ? 13 : Math.floor(raw);
     if (t === 63 || t === 31) return ACCENT;
     if (t >= 0 && t <= 5) return [GREY[t], GREY[t], GREY[t]];
@@ -230,7 +233,7 @@ const viewer = (() => {
   // and the view does not zoom or slide to follow the new bounds. Without keep (a new ship), the view is fitted to the model.
   let framed = false;
   function load(m, keep) {
-    model = m; buf = null;
+    model = m; freeBuf();
     if (!m || !m.bounds) return;
     const { lo, hi } = m.bounds, hold = keep && framed;
     if (!hold) {
@@ -325,7 +328,8 @@ const viewer = (() => {
         vec2 local = vec2(fract(vUv.x), clamp(vUv.y, 0.0, 1.0));
         local = clamp(local, vec2(0.004, 0.008), vec2(0.996, 0.992));
         vec3 col = texture2D(uTex, (vTile.xy + local) / 8.0).rgb;
-        if (vTile.z > 0.5) { float base = min(col.g, col.b); col = vec3(base) + uShip * max(col.r - base, 0.0); }   // red parts take the ship color
+        if (mod(vTile.z, 2.0) > 0.5) { float base = min(col.g, col.b); col = vec3(base) + uShip * max(col.r - base, 0.0); }
+        if (vTile.z > 1.5) col *= 0.28;                                                    // n.9: the darker variant   // red parts take the ship color
         float lit = abs(dot(normalize(vNor), uLight));
         gl_FragColor = vec4(col * (0.35 + 0.65 * lit), uAlpha); }`);
     fprog = compile(`attribute vec3 aPos; attribute vec2 aUv; uniform mat3 uRot; uniform vec2 uScale; uniform vec2 uPan; uniform float uDepth; uniform float uPers; varying vec2 vUv;
@@ -364,6 +368,11 @@ const viewer = (() => {
         float a = clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0) * vA; gl_FragColor = vec4(c * vA, a); }`);
   }
   let atlasTex = null;
+  // every upload makes new GPU buffers: the old ones must be deleted or they pile up (the page slows down more and more until it is reloaded)
+  function freeBuf() {
+    if (buf && gl) for (const k in buf) if (buf[k] instanceof WebGLBuffer) gl.deleteBuffer(buf[k]);
+    buf = null;
+  }
   function upload() {
     const pos = [], nor = [], uv = [], tile = [];
     for (const f of model.faces) {
@@ -371,7 +380,7 @@ const viewer = (() => {
       const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
       let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
       const t = ShipTextures.tile(f.tex);
-      [a, b, c].forEach((p, k) => { pos.push(p[0], p[1], p[2]); nor.push(nx, ny, nz); const q = f.uv ? f.uv[k] : [0, .5]; uv.push(q[0], q[1]); tile.push(t.col, t.row, t.tint); });
+      [a, b, c].forEach((p, k) => { pos.push(p[0], p[1], p[2]); nor.push(nx, ny, nz); const q = f.uv ? f.uv[k] : [0, .5]; uv.push(q[0], q[1]); tile.push(t.col, t.row, t.tint + (t.dark ? 2 : 0)); });
     }
     const mkb = arr => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW); return b; };
     const lp = []; for (const l of model.lasers) lp.push(...scene(l));
@@ -547,12 +556,15 @@ const viewer = (() => {
   let animOn = false;
   const loop = t => {
     if (!dlg.open || !model || !(firing || (model.flames || []).length)) { animOn = false; return; }
-    now = t; tick(t); draw(); requestAnimationFrame(loop);
+    now = t; tick(t); draw(true); requestAnimationFrame(loop);
   };
   let afterDraw = null;
-  const draw = () => { gl ? drawGL() : draw2D(); if (afterDraw) afterDraw(); };
+  // The selection overlay (grid, axes, outlines) is only redrawn when something asked for a redraw, not on every frame of the flame / shot animation.
+  let overlayDirty = true;
+  const draw = anim => { gl ? drawGL() : draw2D(); if (afterDraw && (!anim || overlayDirty)) { overlayDirty = false; afterDraw(); } };
   let framePending = false;                                    // many redraw() calls in one frame draw once
   const redraw = () => {
+    overlayDirty = true;
     if (!framePending) { framePending = true; requestAnimationFrame(t => { framePending = false; now = t; draw(); }); }
     if (!animOn && dlg.open && model && (firing || (model.flames || []).length)) { animOn = true; requestAnimationFrame(loop); }
   };
@@ -894,6 +906,8 @@ $('codeDownload').onclick = () => {
   const name = ($('codeTitle').textContent || 'ship').replace(/[^\w.-]+/g, '_') || 'ship', a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([$('codeText').value], { type: 'text/plain' })); a.download = name + '.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); markSaved();
 };
+$('saveBtn').onclick = () => $('codeDownload').click();
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); $('codeDownload').click(); } });
 $('newBtn').onclick = async () => { if (!confirmReplace('Start again from the Fly? Your current code will be lost.')) return; const c = await startCode(); setCode(c, false); clean = c; };
 
 /* Open code: ship editor code, a ship object or a modding script (several ships: pick one) */
