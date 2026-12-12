@@ -578,3 +578,14 @@ body.has-fab { padding-bottom: 96px; }
 .vbtns button[aria-pressed=true] { background: var(--accent); color: var(--bg); border-color: var(--accent); }
 .showmenu { top: auto; bottom: calc(100% + 4px); }
 .showmenu { left: 0; right: auto; }
+
+.snapstep { background: var(--panel); color: var(--text); border: 1px solid var(--line2); font: inherit; font-size: 12px; padding: 3px 4px; margin-left: -1px; }
+.mirrorrow { display: flex; gap: 10px; align-items: center; padding: 8px 12px 0; flex-wrap: wrap; }
+.mirrorrow button { background: var(--panel); border: 1px solid var(--line2); color: var(--text); font: inherit; font-size: 12px; padding: 4px 10px; cursor: pointer; }
+.mirrorrow button:disabled { opacity: .4; cursor: not-allowed; }
+.mirrorrow .fld.chk { flex: 1 1 auto; }
+.arraydlg { width: min(420px, calc(100vw - 24px)); }
+.arrgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; padding: 4px 16px 8px; }
+.arrgrid label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--dim); }
+.arrgrid input { background: var(--bg); color: var(--text); border: 1px solid var(--line2); font: inherit; font-size: 14px; padding: 6px 8px; }
+#modelCv.tool-handle { cursor: pointer; }
