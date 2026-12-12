@@ -7,7 +7,7 @@ const Workspace = (() => {
   const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   let api = null, viewer = null;
   let ship = null;                                   // the ship as last read from the code
-  let gHover = null, snapOn = false, snapStep = 5, kindsOff = new Set(), xrayOn = false, lastSub = null, altHeld = false, hoverSec = null, pendingSub = null, subSel = null, sel = [], hidden = new Set(), hover = null, pendingSel = null, tool = 'select', op = null, mouse = null, filter = '';
+  let axesOn = true, gHover = null, snapOn = false, snapStep = 5, kindsOff = new Set(), xrayOn = false, lastSub = null, altHeld = false, hoverSec = null, pendingSub = null, subSel = null, sel = [], hidden = new Set(), hover = null, pendingSel = null, tool = 'select', op = null, mouse = null, filter = '';
   let toggleSnap = () => {};
   let hist = [], fut = [], busy = false, lastKey = '';
 
@@ -449,12 +449,37 @@ const Workspace = (() => {
     return { c, O, axes };
   }
   const GLEN = 64;
+  // the three axes in the view: faint lines through the middle of the ship (X red, Y green, Z blue, as in Blender) and a small compass in the corner
+  function drawAxes(g, w, h, m) {
+    const b = m.bounds; let ext = 1.2;
+    if (b) ext = Math.max(.6, ...b.lo.map(Math.abs), ...b.hi.map(Math.abs)) * 1.5;
+    g.save(); g.lineCap = 'round'; g.font = '11px system-ui, sans-serif';
+    for (const k of ['x', 'y', 'z']) {
+      const a = viewer.toScreen(add3([0, 0, 0], AX[k], -ext)), c = viewer.toScreen(add3([0, 0, 0], AX[k], ext));
+      g.strokeStyle = COL[k]; g.globalAlpha = .35; g.lineWidth = 1; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(c.x, c.y); g.stroke();
+      g.globalAlpha = .8; g.fillStyle = COL[k]; g.fillText(k.toUpperCase(), c.x + 4, c.y - 4);
+    }
+    g.restore();
+    const cx = w - 46, cy = 46, o = viewer.toScreen([0, 0, 0]);                       // the compass: turns with the view
+    const axes = ['x', 'y', 'z'].map(k => { const p = viewer.toScreen(AX[k].map(x => x * .05)), l = Math.hypot(p.x - o.x, p.y - o.y) || 1; return { k, dx: (p.x - o.x) / l * (Math.min(1, l / .05 / viewer.scale() * 1.0)), dy: (p.y - o.y) / l, d: p.d - o.d, len: l }; });
+    axes.sort((p, q) => q.d - p.d);                                                      // far ones first
+    g.save(); g.fillStyle = 'rgba(15,17,20,.55)'; g.beginPath(); g.arc(cx, cy, 38, 0, 7); g.fill();
+    for (const a of axes) {
+      const nx = a.dx * 26, ny = a.dy * 26;
+      g.strokeStyle = COL[a.k]; g.lineWidth = 2; g.globalAlpha = .9; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + nx, cy + ny); g.stroke();
+      g.globalAlpha = .35; g.beginPath(); g.arc(cx - nx, cy - ny, 5, 0, 7); g.fillStyle = COL[a.k]; g.fill();                 // the negative end
+      g.globalAlpha = 1; g.beginPath(); g.arc(cx + nx, cy + ny, 8, 0, 7); g.fillStyle = COL[a.k]; g.fill();
+      g.fillStyle = '#0f1114'; g.font = 'bold 10px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(a.k.toUpperCase(), cx + nx, cy + ny + .5);
+    }
+    g.restore();
+  }
   function drawOverlay() {
     const cv = $('selCv'), host = viewer.canvas, d = window.devicePixelRatio || 1, w = host.clientWidth, h = host.clientHeight;
     if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
     const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
     const m = viewer.model(); if (!m) return;
     const P = m.vertices.map(v => viewer.toScreen(v));
+    if (axesOn) drawAxes(g, w, h, m);
     const paint = (keys, fill, stroke, lw) => {
       g.lineJoin = 'round';
       for (const f of m.faces) {
@@ -487,6 +512,7 @@ const Workspace = (() => {
     const gz = gizmo(); if (!gz) return;
     const { O } = gz; g.lineCap = 'round';
     const hot = k => !!(gHover && gHover.k === k);
+    if (op && op.plane) for (const q of ['x', 'y', 'z'].filter(q2 => q2 !== op.plane)) { const a = gz.axes[q]; g.save(); g.setLineDash([3, 7]); g.strokeStyle = COL[q]; g.lineWidth = 1.5; g.beginPath(); g.moveTo(O.x - a.dx * 4000, O.y - a.dy * 4000); g.lineTo(O.x + a.dx * 4000, O.y + a.dy * 4000); g.stroke(); g.restore(); }
     if (op && op.axis) {                                                            // the locked axis of a G / R / S operation: a guide line across the view
       const a = gz.axes[op.axis]; g.save(); g.setLineDash([8, 6]); g.strokeStyle = COL[op.axis]; g.lineWidth = 1.5; g.beginPath(); g.moveTo(O.x - a.dx * 4000, O.y - a.dy * 4000); g.lineTo(O.x + a.dx * 4000, O.y + a.dy * 4000); g.stroke(); g.restore();
     }
@@ -536,17 +562,24 @@ const Workspace = (() => {
     if (op.type === 'move') {
       let vec = [0, 0, 0], data;                                                        // vec in model units
       const dx = m.x - op.m0.x, dy = m.y - op.m0.y;
-      const sv = a => { const S = viewer.toScreen(add3(op.c, AX[a], .1)); return [(S.x - O.x) * 10, (S.y - O.y) * 10]; };
-      if (op.num !== '' && Number.isFinite(parseFloat(op.num))) { const a = op.axis || 'y'; vec = AX[a].map(x => x * parseFloat(op.num) / k); data = `${a.toUpperCase()}: ${parseFloat(op.num)}`; }
+      const sv3 = a => { const S = viewer.toScreen(add3(op.c, AX[a], .1)), O3 = viewer.toScreen(op.c); return [(S.x - O3.x) * 10, (S.y - O3.y) * 10, (S.d - O3.d) * 10]; };   // screen x, y and depth of one unit along an axis
+      const sv = a => sv3(a).slice(0, 2);
+      const grid = t => (snapNow() ? Math.round(t * k / snapStep) * snapStep / k : t);
+      if (op.num !== '' && Number.isFinite(parseFloat(op.num))) { const a = op.axis || (op.plane ? ['x', 'y', 'z'].find(q => q !== op.plane) : 'y'); vec = AX[a].map(x => x * parseFloat(op.num) / k); data = `${a.toUpperCase()}: ${parseFloat(op.num)}`; }
       else if (op.axis) {
-        const s = sv(op.axis), l2 = s[0] * s[0] + s[1] * s[1] || 1; let t = (dx * s[0] + dy * s[1]) / l2; if (snapNow()) t = Math.round(t * k / snapStep) * snapStep / k;
+        const sc2 = sv(op.axis), l2 = sc2[0] * sc2[0] + sc2[1] * sc2[1] || 1; const t = grid((dx * sc2[0] + dy * sc2[1]) / l2);
         vec = AX[op.axis].map(x => x * t); data = `${op.axis.toUpperCase()}: ${+(t * k).toFixed(2)}`;
-      } else {
-        const lens = { x: Math.hypot(...sv('x')), y: Math.hypot(...sv('y')), z: Math.hypot(...sv('z')) }, drop = Object.keys(lens).sort((a, b) => lens[a] - lens[b])[0];
-        const [a1, a2] = ['x', 'y', 'z'].filter(a => a !== drop), s1 = sv(a1), s2 = sv(a2), det = s1[0] * s2[1] - s1[1] * s2[0] || 1e-9;
-        let t1 = (dx * s2[1] - dy * s2[0]) / det, t2 = (s1[0] * dy - s1[1] * dx) / det;
-        if (snapNow()) { t1 = Math.round(t1 * k / snapStep) * snapStep / k; t2 = Math.round(t2 * k / snapStep) * snapStep / k; }
-        vec = add3(add3([0, 0, 0], AX[a1], t1), AX[a2], t2); data = `${a1.toUpperCase()}: ${+(t1 * k).toFixed(2)}  ${a2.toUpperCase()}: ${+(t2 * k).toFixed(2)}`;
+      } else if (op.plane) {                                                             // Shift + X / Y / Z: any direction except that axis
+        const [a1, a2] = ['x', 'y', 'z'].filter(a => a !== op.plane), s1 = sv(a1), s2 = sv(a2), det = s1[0] * s2[1] - s1[1] * s2[0] || 1e-9;
+        const t1 = grid((dx * s2[1] - dy * s2[0]) / det), t2 = grid((s1[0] * dy - s1[1] * dx) / det);
+        vec = add3(add3([0, 0, 0], AX[a1], t1), AX[a2], t2); data = `${a1.toUpperCase()}${a2.toUpperCase()} plane  ${a1.toUpperCase()}: ${+(t1 * k).toFixed(2)}  ${a2.toUpperCase()}: ${+(t2 * k).toFixed(2)}`;
+      } else {                                                                           // free: anywhere in the plane of the screen, so all three axes can change
+        const cx3 = sv3('x'), cy3 = sv3('y'), cz3 = sv3('z');
+        const M = [[cx3[0], cy3[0], cz3[0]], [cx3[1], cy3[1], cz3[1]], [cx3[2], cy3[2], cz3[2]]], rhs = [dx, dy, 0];
+        const det3 = m3 => m3[0][0] * (m3[1][1] * m3[2][2] - m3[1][2] * m3[2][1]) - m3[0][1] * (m3[1][0] * m3[2][2] - m3[1][2] * m3[2][0]) + m3[0][2] * (m3[1][0] * m3[2][1] - m3[1][1] * m3[2][0]);
+        const D = det3(M) || 1e-9, T = [0, 1, 2].map(c => det3(M.map((row, r) => row.map((v, cc) => (cc === c ? rhs[r] : v)))) / D);
+        const [tx, ty, tz] = T.map(grid); vec = [ty, tx, tz];                             // AX: x -> [0,1,0], y -> [1,0,0], z -> [0,0,1]
+        data = `X: ${+(tx * k).toFixed(2)}  Y: ${+(ty * k).toFixed(2)}  Z: ${+(tz * k).toFixed(2)}`;
       }
       // a mirrored part moved sideways would pull its two halves apart: it stays put sideways (Separate it, or turn Mirror off, to move it freely)
       const stuck = !op.sub && op.ids.some(id => E.isMirrored(E.split(id)[0], E.partOf(next, id)));
@@ -566,16 +599,16 @@ const Workspace = (() => {
       if (op.num !== '' && Number.isFinite(parseFloat(op.num))) f = parseFloat(op.num);
       else { const r0 = Math.hypot(op.m0.x - O.x, op.m0.y - O.y) || 1; f = Math.max(.05, Math.hypot(m.x - O.x, m.y - O.y) / r0); if (snapNow()) f = Math.round(f * 10) / 10; }
       f = Math.max(.01, Math.round(f * 1000) / 1000);
-      const F = op.axis ? { x: 1, y: 1, z: 1, [op.axis]: f } : f;                      // one axis locked (X / Y / Z, or its handle): only that direction grows
+      const F = op.axis ? { x: 1, y: 1, z: 1, [op.axis]: f } : op.plane ? { x: f, y: f, z: f, [op.plane]: 1 } : f;   // X / Y / Z: only that direction grows; Shift+X / Y / Z: all but that one
       if (op.sub) E.scaleSection(next, op.sub.id, op.sub.sec, F);
       else {
         for (const id of op.ids) E.scaleBy(next, id, F);
         if (op.ids.length > 1) { const sc2 = 0.01 * (Number(ship.scale) || 1); E.scaleOffsets(next, op.ids, { x: op.c[1] / sc2, y: op.c[0] / sc2, z: op.c[2] / sc2 }, F); }   // several parts: the gaps between them scale too
       }
-      txt = `×${f}${op.axis ? '  ' + op.axis.toUpperCase() + ' only' : '  all axes'}`; op.value = f;
+      txt = `×${f}${op.axis ? '  ' + op.axis.toUpperCase() + ' only' : op.plane ? '  all but ' + op.plane.toUpperCase() : '  all axes'}`; op.value = f;
     }
     op.next = next; viewer.show(modelOf(withoutHidden(next)), true);
-    const line = $('opLine'); line.hidden = false; line.dataset.op = '1'; line.textContent = `${label()}  ${txt}${op.type === 'move' && !op.axis && op.num === '' ? '' : ''}   (X Y Z: axis · type a number · Enter / click: apply · Esc: cancel)`;
+    const line = $('opLine'); line.hidden = false; line.dataset.op = '1'; line.textContent = `${label()}  ${txt}${op.type === 'move' && !op.axis && op.num === '' ? '' : ''}   (X / Y / Z: one axis · Shift+X / Y / Z: all but that axis · type a number · Enter / click: apply · Esc: cancel)`;
   }
   function endOp(apply) {
     if (!op) return; const o = op; op = null; viewer.canvas.classList.remove('tool-grab'); $('opLine').hidden = true; delete $('opLine').dataset.op;
@@ -603,7 +636,9 @@ const Workspace = (() => {
       move(e) { const p = rel(e); mouse = p; if (op) { op.ctrl = e.ctrlKey; updateOp(p); } },
       up() { if (op && op.drag) endOp(true); },
       hover(e) {
-        mouse = rel(e); altHeld = e.altKey; if (op || hoverRaf) return;
+        mouse = rel(e); altHeld = e.altKey;
+        if (op) { if (!op.drag) { op.ctrl = e.ctrlKey; updateOp(mouse); } return; }                  // G / R / S: the mouse drives the operation
+        if (hoverRaf) return;
         hoverRaf = requestAnimationFrame(() => { hoverRaf = 0; updateGizmoHover(); const h = gHover ? null : pick(mouse.x, mouse.y); if (h !== hover) { hover = h; cv.classList.toggle('tool-pick', !!h); viewer.redraw(); } updateAltHover(); });
       },
       leave() { if (hover || hoverSec || gHover) { hover = null; hoverSec = null; gHover = null; viewer.redraw(); } },
@@ -641,7 +676,7 @@ const Workspace = (() => {
     if (op) {                                                                    // the modal operation owns the keys
       if (k === 'Escape') { endOp(false); e.preventDefault(); return; }
       if (k === 'Enter') { endOp(true); e.preventDefault(); return; }
-      if ((low === 'x' || low === 'y' || low === 'z') && !mod) { op.axis = op.type === 'rotate' ? op.axis : (op.axis === low ? null : low); updateOp(op.last); e.preventDefault(); return; }
+      if ((low === 'x' || low === 'y' || low === 'z') && !mod) { if (op.type !== 'rotate') { if (e.shiftKey) { op.plane = op.plane === low ? null : low; op.axis = null; } else { op.axis = op.axis === low ? null : low; op.plane = null; } } updateOp(op.last); e.preventDefault(); return; }
       if (/^[0-9.]$/.test(k) || (k === '-' && !op.num)) { op.num += k; updateOp(op.last); e.preventDefault(); return; }
       if (k === 'Backspace') { op.num = op.num.slice(0, -1); updateOp(op.last); e.preventDefault(); return; }
       if (k === 'Control') { op.ctrl = true; updateOp(op.last); }
@@ -719,6 +754,9 @@ const Workspace = (() => {
       upg = b.dataset.u; document.querySelectorAll('#upgSeg [data-u]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); rebuild();
     });
     $('xrayBtn').onclick = () => setXray(!xrayOn);
+    try { axesOn = localStorage.getItem('ship-studio:axes') !== '0'; } catch (e) {}
+    $('axesBtn').setAttribute('aria-pressed', String(axesOn));
+    $('axesBtn').onclick = () => { axesOn = !axesOn; $('axesBtn').setAttribute('aria-pressed', String(axesOn)); try { localStorage.setItem('ship-studio:axes', axesOn ? '1' : '0'); } catch (e) {} viewer.redraw(); };
     const setSnap = on => { snapOn = on; $('snapBtn').setAttribute('aria-pressed', String(on)); try { localStorage.setItem('ship-studio:snap', on ? '1' : '0'); } catch (e) {} viewer.toast(on ? `Snap on: move ${snapStep} units, turn 5°, scale 0.1 (hold Ctrl to switch)` : 'Snap off (hold Ctrl to snap)'); };
     $('snapBtn').onclick = () => setSnap(!snapOn); toggleSnap = () => setSnap(!snapOn);
     $('snapStep').onchange = e => { snapStep = Number(e.target.value) || 5; try { localStorage.setItem('ship-studio:snapstep', String(snapStep)); } catch (er) {} };
