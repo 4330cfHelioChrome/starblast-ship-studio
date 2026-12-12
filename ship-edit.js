@@ -10,6 +10,13 @@
 const GROUPS = { bodies: 'body', wings: 'wing', tori: 'torus' };
 const r2 = x => Math.round(x * 100) / 100;
 const clone = o => JSON.parse(JSON.stringify(o));
+// A copy for a working step that only touches the parts in `ids`: the rest of the ship is shared with the original, not copied (a big ship has a hundred parts).
+function cloneFor(ship, ids) {
+  const out = { ...ship };
+  for (const g of ['bodies', 'wings', 'tori']) if (ship[g]) out[g] = { ...ship[g] };
+  for (const id of ids) { if (!id) continue; const [g, k] = id.split('.'); if (out[g] && out[g][k] !== undefined) out[g][k] = clone(out[g][k]); }
+  return out;
+}
 
 // ---------- the parts ----------
 // A part id is "group.key", e.g. "bodies.main". The ship itself is the root of the workspace.
@@ -426,7 +433,7 @@ function validate(ship) {
   const P = parts(ship); if (!P.length) add('', 'error', 'The ship has no parts.');
   if (P.length > 150) add('', 'warn', `The ship has ${P.length} parts: very many parts make it heavy to draw.`);
   const hasGun = P.some(q => { const p = partOf(ship, q.id); return p && p.laser; }) || (Array.isArray(ship.lasers) && ship.lasers.length > 0);
-  if (!hasGun && !ship.ram) add('', 'warn', 'No part has a cannon (laser): the ship cannot shoot. (A ship that fights by ramming: set Attack to Ramming in Basics.)');
+  if (!hasGun && !hasDash(ship)) add('', 'warn', 'No part has a cannon (laser): the ship cannot shoot. (A ramming ship has a dash: set Attack to Ramming in Basics.)');
   if (!(Number(ship.size) > 0)) add('', 'warn', 'The ship has no size.');
   if (!(Number(ship.mass) > 0) && !(ship.specs && ship.specs.ship && ship.specs.ship.mass)) add('', 'warn', 'The ship has no mass.');
   for (const q of P) {
@@ -494,6 +501,10 @@ const FIELDS = {
 };
 // Upgrades: most numbers are a pair [no upgrade, full upgrade]. These are the ship's stats, in the order the Index shows them.
 const BASICS = [{ k: 'name', l: 'Name', t: 'text', wide: 1 }, { k: 'level', l: 'Tier', t: 'int' }, { k: 'model', l: 'Model', t: 'int' }, { k: 'size', l: 'Size', t: 'num' }, { k: 'scale', l: 'Scale', t: 'num' }, { k: 'specs.ship.mass', l: 'Mass', t: 'num' }];
+// The dash of a ramming ship, as the Barracuda's code has it: specs.ship.dash { rate, burst_speed, speed, acceleration, initial_energy, energy } (the lists are [no upgrade, full upgrade])
+const DASH_DEFAULT = () => ({ rate: 2, burst_speed: [160, 200], speed: [120, 150], acceleration: [70, 70], initial_energy: [50, 75], energy: [20, 30] });
+const DASH = [['specs.ship.dash.burst_speed', 'Burst speed'], ['specs.ship.dash.speed', 'Dash speed'], ['specs.ship.dash.acceleration', 'Dash acceleration'], ['specs.ship.dash.initial_energy', 'Initial energy'], ['specs.ship.dash.energy', 'Energy per dash']];
+const hasDash = ship => !!(ship && ship.specs && ship.specs.ship && ship.specs.ship.dash && typeof ship.specs.ship.dash === 'object');
 const STATS = [['specs.shield.capacity', 'Shield'], ['specs.shield.reload', 'Shield regen'], ['specs.generator.capacity', 'Energy'], ['specs.generator.reload', 'Energy regen'],
   ['specs.ship.speed', 'Speed'], ['specs.ship.rotation', 'Turning'], ['specs.ship.acceleration', 'Accel']];
 // [no upgrade, full upgrade] of a value that may be a number or a list (first and last entry)
@@ -652,5 +663,5 @@ function toFBX(model, ship, opts) {
   return cat(out);
 }
 
-return { capSection, mergeSections, bevelSection, validate, faceUV, joinBodies, addPrimitive, removeSection, dupSection, movePoint, evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
+return { cloneFor, DASH, DASH_DEFAULT, hasDash, capSection, mergeSections, bevelSection, validate, faceUV, joinBodies, addPrimitive, removeSection, dupSection, movePoint, evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
 });
