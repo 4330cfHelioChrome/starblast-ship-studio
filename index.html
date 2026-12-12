@@ -780,7 +780,7 @@ const viewer = (() => {
     toScreen, projector, setFov, getFov: () => fov, viewAxis, setOrtho, isOrtho: () => ortho, orbit: (dy, dp) => { yaw += dy; pitch = Math.max(0, Math.min(Math.PI, pitch + dp)); ortho = false; axisView = null; redraw(); }, axisView: () => (ortho ? axisView : null), snapshot, canvas: cv, setXray: on => { xray = on; redraw(); }, isXray: () => xray, toast, panTo: (x, y) => { pan = [x, y]; redraw(); }, getPan: () => pan.slice(), resetCamera: () => { pan = [0, 0]; zoom = 1; if (model) { const keepM = model; load(keepM, false); } redraw(); }, atlas: () => atlasCv, atlasUrl: () => atlasObj, onAtlas: f => atlasListeners.push(f), camSig: () => [yaw, pitch, zoom, pan[0], pan[1], fov, ortho, radius, mid[0], mid[1], mid[2], cv.clientWidth, cv.clientHeight].join(','), model: () => model, setHook: h => { hook = h; }, setAfterDraw: f => { afterDraw = f; }, scale: () => Math.min(cv.clientWidth, cv.clientHeight) * .5 / radius * zoom };   // keep: an edit of the code keeps the angle, the zoom and Fire
 })();
 
-document.querySelectorAll('.vbtns button[data-view]').forEach(b => b.onclick = () => viewer.view(b.dataset.view));
+document.querySelectorAll('.vtool button[data-view]').forEach(b => b.onclick = () => viewer.view(b.dataset.view));
 // the Fire button: only for ships whose cannons are known; the cannon figures are shown beside it
 function setGuns(m, keep = false) {
   const g = (m && m.guns) || [], b = $('fireBtn'), info = $('gunInfo'), on = keep && g.length > 0 && viewer.isFiring();   // keep: Fire stays on if it was on and the ship still has guns
