@@ -160,7 +160,7 @@
 <dialog id="pasteDlg" class="codedlg pastedlg" aria-labelledby="pasteTitle">
   <div class="dhead"><h2 id="pasteTitle">Open code</h2><button type="button" class="dclose" id="pasteClose" aria-label="Close">×</button></div>
   <p class="dnote">Paste ship editor code or a modding script (a mod with ship codes). The page works out which it is. The code is only read in your browser: nothing is uploaded.</p>
-  <textarea id="pasteText" spellcheck="false" wrap="off" placeholder="return model = ..."></textarea>
+  <textarea id="pasteText" aria-label="Ship editor code or modding script" spellcheck="false" wrap="off" placeholder="return model = ..."></textarea>
   <div class="dfoot"><span id="pasteStatus" class="dim" role="status"></span><select id="pasteShip" hidden aria-label="Ship in the script"></select><button type="button" id="pasteGo" class="dbtn">Show ship</button></div>
 </dialog>
 <script>
