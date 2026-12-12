@@ -173,3 +173,17 @@ test('a body on one side only is a single body with its sections to that side (w
   assert.equal(w.bodies.b.offset.x, 0); assert.equal(build(w).faces.length, build(single).faces.length);
   const code = E.modCode(single); assert.ok(!/"mirror":false/.test(code));
 });
+
+test('loop cut: new sections inside one segment of a body or wing', () => {
+  const s = ship(); s.bodies.main.texture = [4, 6];
+  const before = build(s).faces.length;
+  assert.ok(E.cutSegment(s, 'bodies.main', 0, 2));
+  assert.deepEqual(s.bodies.main.position.y, [-10, -6.67, -3.33, 0, 10]); assert.deepEqual(s.bodies.main.width, [0, 1.67, 3.33, 5, 0]);
+  assert.deepEqual(s.bodies.main.texture, [4, 4, 4, 6]);
+  assert.ok(build(s).faces.length > before);
+  assert.equal(E.cutSegment(s, 'bodies.main', 9, 1), false);
+  assert.ok(E.cutSegment(s, 'wings.w', 0, 1));
+  assert.deepEqual(s.wings.w.width, [20, 15, 10]); assert.deepEqual(s.wings.w.position, [0, 2.5, 5]); assert.deepEqual(s.wings.w.length, [5, 5]);
+  assert.ok(build(s).faces.length > 0);
+  const t = ship(); t.tori = { r: {} }; assert.equal(E.cutSegment(t, 'tori.r', 0, 1), false);
+});
