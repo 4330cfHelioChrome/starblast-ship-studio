@@ -24,6 +24,7 @@ function main() {
   }
   fs.writeFileSync('dist/index.html', html);
   for (const g of fs.readdirSync('.').filter(f => /^guide(-[a-z]{2})?\.html$/.test(f))) fs.copyFileSync(g, path.join('dist', g));       // the guide (and its translations): pages of their own
+  fs.copyFileSync('download.html', 'dist/download.html');                              // the page where the program can be downloaded
   copyDir('vendor', 'dist/vendor');
   copyDir('images', 'dist/images');
   if (fs.existsSync('guide-img')) copyDir('guide-img', 'dist/guide-img');                // the pictures of the guide
