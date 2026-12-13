@@ -263,3 +263,18 @@ test('Mirror on for a body on the middle line mirrors it in place (a tiny offset
   const ys = build(s).vertices.map(v => v[1]); assert.ok(ys.some(y => y < 0) && ys.some(y => y > 0), 'both halves exist'); assert.ok(Math.abs(Math.min(...ys) + Math.max(...ys)) < 1e-3, 'symmetric about the middle line, not moved');
   assert.equal(E.setMirror(s, 'bodies.m', true), false, 'already mirrored: nothing to do');
 });
+
+test('the Location boxes of a vertical body show the axes of the 3D view', () => {
+  const p = { vertical: true, offset: { x: 3, y: 20, z: 7 } };
+  assert.equal(E.fieldValue(p, 'body', 'offset.z'), 20, 'Z (up) is the data y');
+  assert.equal(E.fieldValue(p, 'body', 'offset.y'), -7, 'Y (along the ship) is the data z turned round');
+  E.setField(p, 'body', 'offset.z', 25); E.setField(p, 'body', 'offset.y', -10);
+  assert.deepEqual(p.offset, { x: 3, y: 25, z: 10 });
+  const q = { offset: { x: 0, y: 4, z: 5 } }; assert.equal(E.fieldValue(q, 'body', 'offset.y'), 4, 'an ordinary body keeps its numbers');
+});
+
+test('a wing with fewer than two rings says why it cannot become a body', () => {
+  const s = { name: 'T', scale: 1, bodies: {}, wings: { w: { length: [], width: [10], angle: [], position: [0] } } };
+  assert.ok(E.bodyBlock(s, 'wings.w') && /fewer than two rings/.test(E.bodyBlock(s, 'wings.w')));
+  assert.equal(E.bodyBlock(ship(), 'wings.w'), '');
+});
