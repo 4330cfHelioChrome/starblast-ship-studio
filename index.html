@@ -285,7 +285,7 @@ const viewer = (() => {
     draw(3, () => {                                              // lightning: a jagged bolt with a thin spike on each side
       const P = [[19, 14.5], [26, 14], [27, 12], [30, 8], [31, 7], [34, 13], [39, 7], [43, 13], [48, 8], [53, 13], [58, 14.5], [53, 15.5], [50, 22], [47, 17], [44, 21], [41, 16], [37, 22], [34, 16], [30, 21], [28, 19], [27, 16], [24, 15.5]];
       const gr = g.createRadialGradient(128, 66, 6, 128, 66, 100); gr.addColorStop(0, 'rgb(255,255,0)'); gr.addColorStop(.6, 'rgb(255,170,0)'); gr.addColorStop(1, 'rgb(255,110,0)');
-      g.fillStyle = gr; g.beginPath(); P.forEach(([c, r], k) => { const x = (c - 38.5) * 5.4 + 128, y = (r - 14.5) * 5 + 64; k ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.fill();
+      g.fillStyle = gr; g.beginPath(); P.forEach(([c, r], k) => { const x = (c - 38.5) * 6.1 + 128, y = (r - 14.5) * 6.6 + 64; k ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.fill();
     });
     const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
