@@ -53,3 +53,8 @@ test('the ship material preview: a Look box with the five Elite Commander Pass m
   for (const m of ['zinc', 'alloy', 'carbon', 'titanium', 'gold']) { assert.ok(h.includes(`<option value="${m}"`), m + ' option'); assert.ok(new RegExp(`\\b${m}:`).test(h), m + ' in the table'); }
   assert.ok(h.includes('uMatOn') && h.includes('setMaterial'));
 });
+
+test('there is a Report a bug button that opens a GitHub issue with the version', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  assert.ok(html.includes('id="bugBtn"') && html.includes("issues/new?") && html.includes('dataset.app'));
+});
