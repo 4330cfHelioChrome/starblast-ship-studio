@@ -123,3 +123,9 @@ Unofficial; not affiliated with Neuronality. Starblast is a game by Neuronality;
 their authors. This project is MIT licensed (see `LICENSE`). Bundled in `vendor/`: [JSON5](https://github.com/json5/json5),
 [js2coffee](https://github.com/js2coffee/js2coffee) and [CoffeeScript](https://coffeescript.org) (all MIT), and IBM Plex Sans (SIL Open Font
 License). Pages use no cookies and no analytics.
+
+## Releasing (website and desktop program together)
+
+Work goes to the `dev` branch (preview at `/preview/`). To release both at once: **Actions → Release both → Run workflow**, enter the version (for example `0.1.4`), and run it first as a **dry run** (the default). Notes come from `release-notes/<version>.md` on `dev` (or the short text field). Untick *Dry run* to publish: the website's `main` gets `dev`, the Pages site is rebuilt, and the desktop repository gets the new Studio, the version and the tag, which starts its installer build and release.
+
+One-time setup: create a fine-grained personal access token with **Contents: read and write** for the `starblast-ship-studio-desktop` repository only, and save it in this repository as the Actions secret `DESKTOP_TOKEN`. The workflow file must be on `main` to appear in Actions (it arrives with the first release).
