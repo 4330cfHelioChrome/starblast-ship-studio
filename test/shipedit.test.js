@@ -236,3 +236,21 @@ test('a vertical body moves and scales along the axes it really runs on', () => 
   const w = mk(); E.scaleBy(w, 'bodies.v', { x: 1, y: 2, z: 1 });         // Y = along the ship: the height of a vertical body
   const b4 = box(w); assert.ok(Math.abs((b4[0][1] - b4[0][0]) - 2 * (b0[0][1] - b0[0][0])) < 1e-6 && Math.abs((b4[2][1] - b4[2][0]) - (b0[2][1] - b0[2][0])) < 1e-6);
 });
+
+test('a body that lies sideways turns back into the wing it came from', () => {
+  const sorted = m => m.vertices.map(v => v.map(x => Math.round(x * 1e4) / 1e4).join(',')).sort();
+  for (const wing of [
+    { length: [10], width: [20, 10], angle: [0], position: [0, 5], offset: { x: 5, y: 0, z: 0 }, bump: { position: 0, size: 5 }, texture: [4] },
+    { length: [30, 20], width: [60, 40, 20], angle: [0, 0], position: [0, -10, 5], offset: { x: 12, y: 7, z: 3 }, bump: { position: 30, size: 20 }, texture: [11, 63] },
+    { length: [30, 20], width: [60, 40, 20], angle: [20, 40], position: [0, -10, 5], offset: { x: 0, y: 7, z: 3 }, bump: { position: 30, size: 20 }, texture: [11, 63] }]) {
+    const s = { name: 'T', scale: 1, bodies: {}, wings: { w: wing } }, before = sorted(build(s));
+    const [right] = E.wingToBody(s, 'wings.w'); assert.ok(s.bodies.w_L);
+    const r = E.bodyToWing(s, right); assert.ok(r.id, r.fail); assert.deepEqual(Object.keys(s.bodies), [], 'both halves are gone');
+    if (wing.angle.some(x => x)) {                                                       // a tilted wing: the bump points of a section land a little aside (a body cannot slide them), the rest is the same
+      const after = build(s).vertices; assert.ok(build({ name: 'T', scale: 1, bodies: {}, wings: { w: wing } }).vertices.every(v => after.some(u => Math.hypot(u[0] - v[0], u[1] - v[1], u[2] - v[2]) < .13)));
+    } else assert.deepEqual(sorted(build(s)).filter(v => !before.includes(v)), [], 'the same shape');
+    const w2 = s.wings[r.id.split('.')[1]], near = (x, y) => x.length === y.length && x.every((v, i) => Math.abs(v - y[i]) < .1); assert.ok(near(w2.length, wing.length) && near(w2.width, wing.width) && near(w2.position, wing.position), JSON.stringify(w2));
+  }
+  const t = { name: 'T', scale: 1, bodies: { a: { section_segments: 8, position: { x: [0, 0], y: [0, 10], z: [0, 0] }, width: [5, 5], height: [5, 5], angle: 0 } }, wings: {} };
+  assert.ok(E.bodyToWing(t, 'bodies.a').fail, 'a body along the ship is refused');
+});
