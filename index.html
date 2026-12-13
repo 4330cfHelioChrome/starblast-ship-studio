@@ -8,7 +8,7 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css"><script src="model.js"></script><script src="parse.js"></script><script src="textures.js"></script><script src="editor.js"></script><script src="ship-edit.js"></script><script src="templates.js"></script><script src="workspace.js"></script></head><body>
+<link rel="stylesheet" href="style.css"><script src="model.js"></script><script src="parse.js"></script><script src="textures.js"></script><script src="editor.js"></script><script src="ship-edit.js"></script><script src="templates.js"></script><script src="gif.js"></script><script src="workspace.js"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -26,6 +26,8 @@
         <button type="button" role="menuitem" data-export="texmap">Texture map (PNG)</button>
         <button type="button" role="menuitem" data-export="obj">3D model (OBJ)</button>
         <button type="button" role="menuitem" data-export="fbx">3D model (FBX)</button>
+        <button type="button" role="menuitem" data-export="gif">Turning picture (GIF)</button>
+        <button type="button" role="menuitem" data-export="webm">Turning video (WebM)</button>
         <button type="button" role="menuitem" data-export="code">Ship editor code (.txt)</button>
       </div></span>
     <span class="grow"></span>
@@ -851,12 +853,27 @@ const viewer = (() => {
   };
   const toScreen = v => projector()(v);
   // a picture of the 3D view as a PNG (optionally with a see-through background)
+  // The turning picture: the ship turns once about the vertical axis, a frame at every step, on the dark background of the page. `onFrame(canvas, i, n)` gets each frame
+  // (drawn right after the 3D view so the picture can be read); the camera (angle, zoom, view) is put back afterwards. Returns the number of frames made, 0 without WebGL.
+  const turntable = async (n, width, onFrame) => {
+    if (!gl || !model) return 0;
+    const keep = { yaw, pitch, ortho, axisView, bgA }; ortho = false; axisView = null; if (pitch < 0.3 || pitch > 2.8) pitch = 0.9; bgA = baseA;
+    const H = Math.max(2, Math.round(width * cv.height / cv.width)), c2 = document.createElement('canvas'); c2.width = width; c2.height = H; const g2 = c2.getContext('2d');
+    try {
+      for (let i = 0; i < n; i++) {
+        yaw = keep.yaw + 2 * Math.PI * i / n; now = performance.now(); drawGL();
+        g2.fillStyle = '#0b0d11'; g2.fillRect(0, 0, width, H); g2.drawImage(cv, 0, 0, cv.width, cv.height, 0, 0, width, H);
+        await onFrame(c2, i, n);
+      }
+    } finally { yaw = keep.yaw; pitch = keep.pitch; ortho = keep.ortho; axisView = keep.axisView; bgA = keep.bgA; redraw(); }
+    return n;
+  };
   const snapshot = (transparent, done) => {
     if (!gl || !model) return done(null);
     bgA = transparent ? 0 : baseA; drawGL();
     cv.toBlob(b => { bgA = baseA; redraw(); done(b); }, 'image/png');
   };
-  return { dpr: dprNow, setMaterial(m) { if (m in MATERIALS) { material = m; redraw(); } }, getMaterial: () => material, setLaser(m) { if (LASERS.includes(m)) { laser = m; redraw(); } }, getLaser: () => laser, setFlameAnim(on) { flameAnim = on; if (on) redraw(); }, setQuality(q) { quality = q; if (q !== 'auto') rscale = 1; redraw(); }, getZoom: () => zoom, sceneRadius: () => radius, setCam(z, px, py) { zoom = Math.max(.2, Math.min(30, z)); pan = [px, py]; redraw(); }, rect: crect, dirtyRect, busy: () => performance.now() < busyUntil, shipColor: () => hsv(hue / 360, .7, 1).map(x => x / 255), setBgAlpha(a) { baseA = bgA = a; redraw(); }, setGhost(k) { ghostKey = k; if (buf) { buf = null; } redraw(); }, show(m, keep = false) {
+  return { turntable, dpr: dprNow, setMaterial(m) { if (m in MATERIALS) { material = m; redraw(); } }, getMaterial: () => material, setLaser(m) { if (LASERS.includes(m)) { laser = m; redraw(); } }, getLaser: () => laser, setFlameAnim(on) { flameAnim = on; if (on) redraw(); }, setQuality(q) { quality = q; if (q !== 'auto') rscale = 1; redraw(); }, getZoom: () => zoom, sceneRadius: () => radius, setCam(z, px, py) { zoom = Math.max(.2, Math.min(30, z)); pan = [px, py]; redraw(); }, rect: crect, dirtyRect, busy: () => performance.now() < busyUntil, shipColor: () => hsv(hue / 360, .7, 1).map(x => x / 255), setBgAlpha(a) { baseA = bgA = a; redraw(); }, setGhost(k) { ghostKey = k; if (buf) { buf = null; } redraw(); }, show(m, keep = false) {
       load(m, keep);                                                   // a new ship is fitted in the view, but the camera (angle, zoom, position, perspective) stays as you had it
       if (keep || shown) redraw(); else { shown = true; zoom = 1; pan = [0, 0]; view('iso'); }
     }, view, redraw, fire, isFiring: () => firing, webgl: !!gl,
