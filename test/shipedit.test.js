@@ -222,3 +222,17 @@ test('a tilted wing keeps its edges and the bump points land close by', () => {
   const wm = build(s); E.wingToBody(s, 'wings.w'); const bm = build(s);
   for (const v of wm.vertices) assert.ok(bm.vertices.some(u => Math.hypot(u[0] - v[0], u[1] - v[1], u[2] - v[2]) < .13), 'vertex ' + v);
 });
+
+test('a vertical body moves and scales along the axes it really runs on', () => {
+  const mk = () => ({ name: 'T', scale: 1, bodies: { v: { section_segments: 8, vertical: true, offset: { x: 0, y: 0, z: 0 }, position: { x: [0, 0, 0], y: [-10, 0, 10], z: [0, 0, 0] }, width: [0, 5, 0], height: [0, 6, 0] } } });
+  const box = s => { const m = build(s), v = m.vertices; return [0, 1, 2].map(a => [Math.min(...v.map(p => p[a])), Math.max(...v.map(p => p[a]))]); };
+  const s = mk(), b0 = box(s);
+  E.move(s, 'bodies.v', [0.1, 0, 0]);                                 // 0.1 model units along the ship (forward = larger first axis)
+  const b1 = box(s); assert.ok(Math.abs((b1[0][0] - b0[0][0]) - 0.1) < 1e-6 && Math.abs(b1[2][0] - b0[2][0]) < 1e-6, 'along only');
+  const t = mk(); E.move(t, 'bodies.v', [0, 0, 0.1]);
+  const b2 = box(t); assert.ok(Math.abs((b2[2][0] - b0[2][0]) - 0.1) < 1e-6 && Math.abs(b2[0][0] - b0[0][0]) < 1e-6, 'up only');
+  const u = mk(); E.scaleBy(u, 'bodies.v', { x: 1, y: 1, z: 2 });         // Z = up: the length of a vertical body
+  const b3 = box(u); assert.ok(Math.abs((b3[2][1] - b3[2][0]) - 2 * (b0[2][1] - b0[2][0])) < 1e-6 && Math.abs((b3[0][1] - b3[0][0]) - (b0[0][1] - b0[0][0])) < 1e-6);
+  const w = mk(); E.scaleBy(w, 'bodies.v', { x: 1, y: 2, z: 1 });         // Y = along the ship: the height of a vertical body
+  const b4 = box(w); assert.ok(Math.abs((b4[0][1] - b4[0][0]) - 2 * (b0[0][1] - b0[0][0])) < 1e-6 && Math.abs((b4[2][1] - b4[2][0]) - (b0[2][1] - b0[2][0])) < 1e-6);
+});
