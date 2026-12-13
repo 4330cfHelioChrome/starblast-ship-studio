@@ -4,7 +4,7 @@ const fs = require('node:fs');
 
 test('index.html links the files the build copies, and every vendored script it loads exists', () => {
   const html = fs.readFileSync('index.html', 'utf8');
-  for (const f of ['style.css', 'model.js', 'parse.js', 'textures.js', 'editor.js', 'ship-edit.js', 'templates.js', 'workspace.js']) assert.ok(new RegExp(`(href|src)="${f.replace('.', '\\.')}"`).test(html), f);
+  for (const f of ['style.css', 'model.js', 'parse.js', 'textures.js', 'editor.js', 'ship-edit.js', 'templates.js', 'gif.js', 'workspace.js']) assert.ok(new RegExp(`(href|src)="${f.replace('.', '\\.')}"`).test(html), f);
   for (const m of html.matchAll(/loadScript\('([^']+)'\)/g)) assert.ok(fs.existsSync(m[1]), m[1]);
   assert.ok(fs.existsSync('images/favicon.svg') && fs.existsSync('images/readme.png'));
 });
