@@ -195,3 +195,31 @@ test('number boxes calculate: 20 + 60 * 2 is 140', () => {
   assert.equal(E.parseField('na', '20 + 60 * 2'), 140); assert.deepEqual(E.parseField('na', '1 + 1, 2 * 2'), [2, 4]); assert.equal(E.parseField('na', '12'), 12);
   assert.throws(() => E.parseField('num', 'abc')); assert.throws(() => E.parseField('num', '2 +'));
 });
+
+test('a wing turns into a body that has the same shape', () => {
+  const sorted = m => m.vertices.map(v => v.map(x => Math.round(x * 1e4) / 1e4)).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]).map(v => v.join(','));
+  for (const wing of [
+    { length: [10], width: [20, 10], angle: [0], position: [0, 5], offset: { x: 5, y: 0, z: 0 }, bump: { position: 0, size: 5 }, texture: [4] },
+    { length: [30, 20], width: [60, 40, 20], angle: [0, 0], position: [0, -10, 5], offset: { x: 12, y: 7, z: 3 }, bump: { position: 30, size: 20 }, texture: [11, 63] }]) {
+    const s = { name: 'T', scale: 1, bodies: {}, wings: { w: wing } };
+    const wm = build(s), id = E.wingToBody(s, 'wings.w');
+    assert.equal(id, 'bodies.w'); assert.equal(Object.keys(s.wings).length, 0);
+    const bm = build(s);
+    // the body's vertices include every wing vertex (the wing's last ring has no bump points: they fall on its chord)
+    const have = new Set(sorted(bm));
+    const missing = sorted(wm).filter(v => !have.has(v));
+    assert.deepEqual(missing, []);
+    assert.equal(bm.faces.length > 0, true);
+  }
+});
+test('a wing on the middle line becomes a body the game still mirrors', () => {
+  const s = ship(); s.wings.w.offset.x = 0; const id = E.wingToBody(s, 'wings.w');
+  assert.ok(s.bodies.w.offset.x !== 0 && E.isMirrored('bodies', s.bodies.w));
+  assert.equal(id, 'bodies.w');
+});
+
+test('a tilted wing keeps its edges and the bump points land close by', () => {
+  const s = { name: 'T', scale: 1, bodies: {}, wings: { w: { length: [30, 20], width: [60, 40, 20], angle: [20, 40], position: [0, -10, 5], offset: { x: 12, y: 7, z: 3 }, bump: { position: 30, size: 20 } } } };
+  const wm = build(s); E.wingToBody(s, 'wings.w'); const bm = build(s);
+  for (const v of wm.vertices) assert.ok(bm.vertices.some(u => Math.hypot(u[0] - v[0], u[1] - v[1], u[2] - v[2]) < .13), 'vertex ' + v);
+});
