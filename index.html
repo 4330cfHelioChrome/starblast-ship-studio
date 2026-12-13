@@ -617,7 +617,7 @@ const viewer = (() => {
         const n = solo ? 0 : (laser === 'single' ? 4 : 2) + Math.floor(seed * 2), g = 1 - Math.exp(-life / .05) + .6 * life;
         let used = l / 2 + hh * .3, gaps = 0;                                                  // where the pieces start: the rear end of the head
         for (let k = 0; k < n; k++) {
-          const sz = fh * (1 - .17 * k) * (.9 + .2 * hashf(seed * 31 + k * 5)), asp = (laser === 'digital' ? 2 : 1.1 + .3 * hashf(seed * 17 + k)) * (1 + 3 * Math.min(1, life * 1.4));       // the pieces grow longer as they fly out (Digital starts with the proportions of its picture)
+          const sz = fh * .8 * (1 - .17 * k) * (.9 + .2 * hashf(seed * 31 + k * 5)), asp = (laser === 'digital' ? 2 : 1.1 + .3 * hashf(seed * 17 + k)) * (1 + 3 * Math.min(1, life * 1.4));       // the pieces grow longer as they fly out (Digital starts with the proportions of its picture)
           gaps += fh * (.35 + .2 * k + .25 * hashf(seed * 53 + k * 3));
           quad(-(used + sz * asp + g * gaps), sz, -Math.max(asp, 2.1) * 1.1, Math.max(asp, 2.1) * 1.1, -1.1, 1.1, al * Math.pow(.82, k), -asp, 1);
           used += 2 * sz * asp;
