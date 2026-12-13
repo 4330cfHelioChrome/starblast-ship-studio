@@ -47,3 +47,9 @@ test('the download page for the program exists, is linked from the Studio and on
   const hosts = new Set((d.match(/https?:\/\/[^/"'\s)]+/g) || []).map(u => new URL(u).host));
   for (const h of hosts) assert.ok(['github.com', 'api.github.com'].includes(h), 'unexpected address in the page: ' + h);
 });
+test('the ship material preview: a Look box with the five Elite Commander Pass materials, and a shader that uses them', () => {
+  const h = fs.readFileSync('index.html', 'utf8');
+  assert.ok(/id="matSel"/.test(h));
+  for (const m of ['zinc', 'alloy', 'carbon', 'titanium', 'gold']) { assert.ok(h.includes(`<option value="${m}"`), m + ' option'); assert.ok(new RegExp(`\\b${m}:`).test(h), m + ' in the table'); }
+  assert.ok(h.includes('uMatOn') && h.includes('setMaterial'));
+});
