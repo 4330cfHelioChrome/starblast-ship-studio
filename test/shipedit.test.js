@@ -252,5 +252,7 @@ test('a body that lies sideways turns back into the wing it came from', () => {
     const w2 = s.wings[r.id.split('.')[1]], near = (x, y) => x.length === y.length && x.every((v, i) => Math.abs(v - y[i]) < .1); assert.ok(near(w2.length, wing.length) && near(w2.width, wing.width) && near(w2.position, wing.position), JSON.stringify(w2));
   }
   const t = { name: 'T', scale: 1, bodies: { a: { section_segments: 8, position: { x: [0, 0], y: [0, 10], z: [0, 0] }, width: [5, 5], height: [5, 5], angle: 0 } }, wings: {} };
-  assert.ok(E.bodyToWing(t, 'bodies.a').fail, 'a body along the ship is refused');
+  const r2 = E.bodyToWing(t, 'bodies.a'); assert.ok(r2.id && r2.turned, 'a body along the ship is turned sideways'); assert.equal(t.wings[r2.id.split('.')[1]].length[0], 10);
+  const u = { name: 'T', scale: 1, bodies: { c: { section_segments: 8, position: { x: [0, 0], y: [0, 10], z: [0, 0] }, width: [5, 5], height: [5, 5], laser: { damage: [1, 1], rate: 1, speed: [1, 1] } } }, wings: {} };
+  assert.ok(E.bodyToWing(u, 'bodies.c').fail, 'a body with a cannon is refused');
 });
