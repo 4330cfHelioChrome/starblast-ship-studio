@@ -1343,4 +1343,14 @@ Workspace.init({ markSaved, viewer, getCode: () => $('codeText').value, setCode,
 pane('model');
 loadScript('vendor/json5.min.js'); loadScript('vendor/js2coffee.js');                  // ready for writing code after a mouse edit
 (async () => { if (!first) first = await startCode(); clean = first; $('codeText').value = first; applyCode(false); })();
+
+/* Only one pop-up at a time: opening a menu (New, Export, Add, Link, More, Options, Show ...) or the right-click menu closes the others */
+(function () {
+  const closeMenu = m => { m.hidden = true; const b = m.parentElement && m.parentElement.querySelector('[aria-expanded]'); if (b) b.setAttribute('aria-expanded', 'false'); };
+  const menus = [...document.querySelectorAll('.menu')];
+  const others = keep => { menus.forEach(m => { if (m !== keep && !m.hidden) closeMenu(m); }); document.querySelectorAll('.ctxmenu').forEach(c => c.remove()); };
+  const mo = new MutationObserver(list => { for (const r of list) if (r.target.hidden === false) others(r.target); });
+  menus.forEach(m => mo.observe(m, { attributes: true, attributeFilter: ['hidden'] }));
+  new MutationObserver(list => { for (const r of list) for (const n of r.addedNodes) if (n.classList && n.classList.contains('ctxmenu')) menus.forEach(m => { if (!m.hidden) closeMenu(m); }); }).observe(document.body, { childList: true });
+})();
 </script></body></html>
