@@ -396,7 +396,9 @@ const viewer = (() => {
         } else if (uMatOn > 0.5 && vTile.y < 0.5 && floor(mod(vTile.x + fr + local.x, 8.0)) == 6.0) {
           col = ramp(clamp(lum * 1.15, 0.0, 1.0));                                              // texture 6 is a plain hull plate: it follows the material
         } else if (col.b > col.r * 1.18 && col.b > col.g * 1.04 && lum < 0.5) {
-          col = uGlass * clamp(lum / 0.28, 0.55, 1.6);                                          // cockpit glass: its colour is part of the material
+          col = uGlass * clamp(lum / 0.28, 0.55, 1.6);
+          float dy = abs(local.y - 0.5);                                                          // the cockpit frame: a dark cross bar between the upright struts, with a pale edge on both sides
+          col = mix(col, vec3(0.025), (1.0 - smoothstep(0.022, 0.04, dy)) * 0.9) + (1.0 - smoothstep(0.0, 0.012, abs(dy - 0.055))) * 0.1;                                          // cockpit glass: its colour is part of the material
         } else if (uMatOn > 0.5 && max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b)) < 0.1 * (max(col.r, max(col.g, col.b)) + 0.001)) {
           col = ramp(lum);
         }
