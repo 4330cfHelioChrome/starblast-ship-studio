@@ -8,14 +8,15 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css"><script src="model.js"></script><script src="parse.js"></script><script src="textures.js"></script><script src="editor.js"></script><script src="ship-edit.js"></script><script src="workspace.js"></script></head><body>
+<link rel="stylesheet" href="style.css"><script src="model.js"></script><script src="parse.js"></script><script src="textures.js"></script><script src="editor.js"></script><script src="ship-edit.js"></script><script src="templates.js"></script><script src="workspace.js"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
     <button type="button" class="dbtn" id="findShipBtn" title="Search the ships already in the game and load their code (Ctrl+K)">Find ship</button>
     <button type="button" class="dbtn ghost" id="openBtn" title="Open ship editor code or a modding script">Open code</button>
     <button type="button" class="dbtn" id="saveBtn" title="Save the ship as ship editor code (.txt), ready for the ship editor's Load ship (Ctrl+S)">Save</button>
-    <button type="button" class="dbtn ghost" id="newBtn" title="Start again from the example ship">New ship</button>
+    <span class="menuwrap"><button type="button" class="dbtn ghost" id="newBtn" aria-haspopup="menu" aria-expanded="false" title="Start a new ship from the example ship (Fly) or from a small starting ship">New ship ▾</button>
+      <div id="newMenu" class="menu newmenu" role="menu" hidden></div></span>
     <span class="menuwrap"><button type="button" class="dbtn ghost" id="exportBtn" aria-haspopup="menu" aria-expanded="false" title="Save the ship as modding code, a picture or a 3D file">Export ▾</button>
       <div id="exportMenu" class="menu" role="menu" hidden>
         <button type="button" role="menuitem" data-export="mod">Modding code (.js)</button>
@@ -1173,7 +1174,18 @@ $('codeDownload').onclick = async () => {
 };
 $('saveBtn').onclick = () => $('codeDownload').click();
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); $('codeDownload').click(); } });
-$('newBtn').onclick = async () => { if (!confirmReplace('Start again from the Fly? Your current code will be lost.')) return; const c = await startCode(); setCode(c, false); clean = c; };
+// New ship: a menu with the example ship of the game (Fly) and the small starting ships of templates.js
+{
+  const btn = $('newBtn'), menu = $('newMenu'), close = () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+  const item = (label, desc, run) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.title = desc; b.innerHTML = `<b>${esc(label)}</b><span class="dim">${esc(desc)}</span>`; b.onclick = () => { close(); run(); }; menu.append(b); };
+  const start = async (what, get) => { if (!confirmReplace(`Start a new ship (${what})? Your current code will be lost.`)) return; const c = await get(); setCode(c, false); clean = c; };
+  item('Example ship (Fly)', 'The ship of the game, read live from its source', () => start('the Fly', startCode));
+  menu.append(document.createElement('hr'));
+  for (const t of ShipTemplates.TEMPLATES) item(t.name, t.desc, () => start(t.name, async () => t.code));
+  btn.onclick = e => { e.stopPropagation(); menu.hidden = !menu.hidden; btn.setAttribute('aria-expanded', String(!menu.hidden)); if (!menu.hidden) menu.querySelector('button').focus(); };
+  document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest('.menuwrap')) close(); });
+  menu.addEventListener('keydown', e => { if (e.key === 'Escape') { close(); btn.focus(); } });
+}
 
 /* Open code: ship editor code, a ship object or a modding script (several ships: pick one) */
 let pasted = [], pasteKind = '';
