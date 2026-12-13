@@ -39,3 +39,11 @@ test('every guide translation has the same sections, keys, pictures and links as
     assert.ok(en.includes('href="' + f + '"') && t.includes('href="guide.html"'), f + ': language links');
   }
 });
+test('the download page for the program exists, is linked from the Studio and only links this project\'s releases', () => {
+  const d = fs.readFileSync('download.html', 'utf8');
+  assert.ok(d.includes('href="style.css"') && d.includes('href="index.html"') && d.includes('starblast-ship-studio-desktop'));
+  assert.ok(fs.readFileSync('index.html', 'utf8').includes('href="download.html"'));
+  assert.ok(fs.readFileSync('build.js', 'utf8').includes("download.html"));
+  const hosts = new Set((d.match(/https?:\/\/[^/"'\s)]+/g) || []).map(u => new URL(u).host));
+  for (const h of hosts) assert.ok(['github.com', 'api.github.com'].includes(h), 'unexpected address in the page: ' + h);
+});
