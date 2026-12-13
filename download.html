@@ -6,76 +6,144 @@
 <link rel="stylesheet" href="style.css">
 <style>
   body { overflow: auto; height: auto; }
-  .dwrap { max-width: 860px; margin: 0 auto; padding: 28px 24px 80px; }
-  .dwrap h1 { font-size: 22px; letter-spacing: .12em; text-transform: uppercase; margin: 0 0 6px; }
-  .dwrap h2 { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; margin: 38px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line2); }
-  .dwrap p, .dwrap li { font-size: 14px; line-height: 1.65; color: #cfd3da; }
-  .dwrap p.lead { color: var(--dim); }
+  .dwrap { max-width: 1040px; margin: 0 auto; padding: 24px 24px 80px; }
   .dwrap a { color: var(--text); }
-  .dwrap ul { padding-left: 22px; }
-  .back { display: inline-block; margin-bottom: 16px; font-size: 13px; }
-  .ver { font-size: 13px; color: var(--dim); margin: 0 0 14px; min-height: 20px; }
-  .dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 6px 0 0; }
-  .card { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line2); }
+  .dwrap p, .dwrap li { font-size: 14px; line-height: 1.65; color: #cfd3da; }
+  .back { display: inline-block; margin-bottom: 22px; font-size: 13px; }
+  .eyebrow { font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--dim); margin: 0 0 12px; }
+  .dwrap h1 { font-size: 34px; line-height: 1.15; letter-spacing: .06em; text-transform: uppercase; margin: 0 0 14px; }
+  .dwrap h2 { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; margin: 56px 0 16px; padding-bottom: 8px; border-bottom: 1px solid var(--line2); }
+  svg.ic { width: 1em; height: 1em; fill: currentColor; flex: none; }
+
+  /* hero */
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 36px; align-items: center; padding: 18px 0 6px; }
+  .hero .lead { font-size: 16px; line-height: 1.6; color: var(--dim); margin: 0 0 22px; max-width: 46ch; }
+  .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; }
+  .big { display: inline-flex; align-items: center; gap: 12px; padding: 14px 22px; font: 600 15px "IBM Plex Sans", system-ui, sans-serif; letter-spacing: .04em; background: #e8eaee; color: var(--bg) !important; text-decoration: none; border: 1px solid #e8eaee; transition: background .15s, transform .15s; }
+  .big svg.ic { font-size: 22px; }
+  .big:hover { background: #fff; }
+  .big[aria-disabled=true] { opacity: .5; pointer-events: none; }
+  .big.alt { background: none; color: var(--text) !important; border-color: var(--line2); }
+  .big.alt:hover { border-color: #8a93a0; background: var(--panel); }
+  .ver { font-size: 13px; color: var(--dim); margin: 14px 0 0; min-height: 20px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; padding: 0; list-style: none; }
+  .badges li { font-size: 12px; letter-spacing: .04em; color: var(--dim); border: 1px solid var(--line2); padding: 3px 9px; }
+  .shot { position: relative; border: 1px solid var(--line2); background: var(--panel); box-shadow: 0 24px 60px rgba(0,0,0,.55); }
+  .shot .bar { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--line2); font-size: 11px; color: var(--dim); letter-spacing: .06em; }
+  .shot .bar i { width: 9px; height: 9px; border-radius: 50%; background: #3a414c; display: block; }
+  .shot .bar span { margin-left: 8px; }
+  .shot img { display: block; width: 100%; height: auto; }
+
+  /* downloads */
+  .dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .card { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 20px 20px 18px; background: var(--panel); border: 1px solid var(--line2); transition: border-color .15s, transform .15s; }
+  .card:hover { border-color: #6c7686; }
   .card.rec { border-color: #e8eaee; }
-  .card h3 { margin: 0; font-size: 15px; }
-  .card .os { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
-  .card .tag { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #0e1014; background: #e8eaee; padding: 1px 6px; align-self: flex-start; }
+  .card .logo { display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; border: 1px solid var(--line2); background: var(--bg); font-size: 30px; color: var(--text); }
+  .card h3 { margin: 4px 0 0; font-size: 16px; }
+  .card .os { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
   .card p { margin: 0; font-size: 13px; color: var(--dim); line-height: 1.55; }
+  .card .meta { font-size: 12px; color: var(--dim); min-height: 18px; word-break: break-word; }
+  .card .tag { position: absolute; top: 14px; right: 14px; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--bg); background: #e8eaee; padding: 2px 7px; }
   .card a.dbtn { margin-top: auto; text-align: center; text-decoration: none; display: block; color: var(--bg); }
-  .card .dbtn[aria-disabled=true] { opacity: .45; pointer-events: none; }
-  .card .meta { font-size: 12px; color: var(--dim); }
-  .note { background: var(--panel); border-left: 3px solid var(--dim); padding: 8px 12px; margin: 12px 0; font-size: 13px; color: #cfd3da; }
+  .card a.dbtn[aria-disabled=true] { opacity: .45; pointer-events: none; }
+  .note { background: var(--panel); border-left: 3px solid var(--dim); padding: 10px 14px; margin: 14px 0; font-size: 13px; color: #cfd3da; }
   .note.warn { border-left-color: #e3c34a; }
-  code { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12.5px; background: var(--panel); padding: 1px 5px; border: 1px solid var(--line); }
-  .steps { counter-reset: s; list-style: none; padding-left: 0; }
-  .steps li { counter-increment: s; position: relative; padding-left: 34px; margin: 8px 0; }
-  .steps li::before { content: counter(s); position: absolute; left: 0; top: 1px; width: 22px; height: 22px; text-align: center; line-height: 22px; border: 1px solid var(--line2); font-size: 12px; color: var(--dim); }
+
+  /* what it adds */
+  .feat { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 1px; background: var(--line2); border: 1px solid var(--line2); }
+  .feat > div { background: var(--bg); padding: 18px 18px 16px; }
+  .feat .ficon { font-size: 22px; color: var(--text); margin-bottom: 8px; display: block; }
+  .feat h3 { font-size: 14px; margin: 0 0 4px; }
+  .feat p { margin: 0; font-size: 13px; color: var(--dim); line-height: 1.55; }
+
+  /* install */
+  .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--line2); margin-bottom: 14px; }
+  .tabs button { display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--dim); font: inherit; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; padding: 10px 16px; cursor: pointer; margin-bottom: -1px; }
+  .tabs button[aria-selected=true] { color: var(--text); border-bottom-color: var(--text); }
+  .tabs button:hover { color: var(--text); }
+  .tabs svg.ic { font-size: 16px; }
+  .steps { counter-reset: s; list-style: none; padding-left: 0; margin: 0; }
+  .steps li { counter-increment: s; position: relative; padding-left: 38px; margin: 10px 0; }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: 1px; width: 24px; height: 24px; text-align: center; line-height: 24px; border: 1px solid var(--line2); font-size: 12px; color: var(--dim); }
+  code { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12.5px; background: var(--panel); padding: 1px 6px; border: 1px solid var(--line); }
+  [hidden] { display: none !important; }
+  .pagefoot { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--line2); font-size: 13px; color: var(--dim); display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; }
+  @media (max-width: 820px) { .hero { grid-template-columns: 1fr; gap: 26px; } .dwrap h1 { font-size: 26px; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style></head>
 <body><div class="dwrap">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-win" viewBox="0 0 24 24"><path d="M2.5 4.9 10.6 3.8v7.2H2.5zM11.7 3.6 21.5 2.2v8.8h-9.8zM2.5 12.1h8.1v7.1l-8.1-1.1zM11.7 12.1h9.8v9.7l-9.8-1.4z"/></symbol>
+  <symbol id="i-linux" viewBox="0 0 24 24"><path d="M12 2c-2.5 0-4 2.1-4 4.8 0 1.5-.5 2.6-1.5 4.1C5.5 12.4 4.8 14 4.8 15.7c0 1.2.4 2.2 1 2.9-.7.5-1.7.9-1.7 1.8 0 1 1.5 1.1 3 1.1 1.2 0 2.1-.4 2.7-.9.7.3 1.4.4 2.2.4s1.5-.1 2.2-.4c.6.5 1.5.9 2.7.9 1.5 0 3-.1 3-1.1 0-.9-1-1.3-1.7-1.8.6-.7 1-1.7 1-2.9 0-1.7-.7-3.3-1.7-4.8-1-1.5-1.5-2.6-1.5-4.1C16 4.1 14.5 2 12 2z"/><ellipse cx="12" cy="15.1" rx="3.3" ry="4.6" fill="var(--bg)"/><circle cx="10.3" cy="6.6" r="1" fill="var(--bg)"/><circle cx="13.7" cy="6.6" r="1" fill="var(--bg)"/><path d="M10.4 8.4h3.2L12 10z" fill="var(--bg)"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12M7 10.5l5 5 5-5M4 19.5h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="i-lib" viewBox="0 0 24 24"><path d="M3.5 6.5A1.5 1.5 0 0 1 5 5h4.2l2 2.3H19A1.5 1.5 0 0 1 20.5 8.8V18A1.5 1.5 0 0 1 19 19.5H5A1.5 1.5 0 0 1 3.5 18z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-win2" viewBox="0 0 24 24"><path d="M3 6h12v9H3zM9 9h12v9H9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-off" viewBox="0 0 24 24"><path d="M3 9a14 14 0 0 1 18 0M6 12.5a9.5 9.5 0 0 1 12 0M9 16a5 5 0 0 1 6 0M4 4l16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="19" r="1.2"/></symbol>
+  <symbol id="i-gpu" viewBox="0 0 24 24"><path d="M4 7h14v10H4zM18 10h2.5v4H18M8 11h6M8 14h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
 <a class="back" href="index.html">← Back to the Studio</a>
-<h1>Starblast Ship Studio · Program</h1>
-<p class="lead">The same Studio as on the website, as a program for Windows and Linux. It opens and saves real files, keeps a library of your ships with pictures, can have several windows open, and works without the internet.</p>
+
+<section class="hero" aria-labelledby="h">
+  <div>
+    <p class="eyebrow">For Windows and Linux</p>
+    <h1 id="h">Starblast Ship Studio, as a program</h1>
+    <p class="lead">The same 3D ship editor as on the website, with real files, a library of your ships with pictures, several windows, and use without the internet.</p>
+    <div class="cta">
+      <a class="big" id="hero-btn" href="#get" aria-disabled="true"><svg class="ic" id="hero-ic" aria-hidden="true"><use href="#i-down"/></svg><span id="hero-txt">Looking for the newest version…</span></a>
+      <a class="big alt" href="#get">All downloads</a>
+    </div>
+    <p class="ver" id="ver" aria-live="polite"></p>
+    <ul class="badges"><li>Free</li><li>Windows 10 or newer</li><li>Linux 64 bit</li><li>Updates itself</li></ul>
+  </div>
+  <figure class="shot" style="margin:0"><div class="bar"><i></i><i></i><i></i><span>Starblast Ship Studio</span></div><img src="guide-img/overview.jpg" alt="The Studio: the part list on the left, the 3D view in the middle, the numbers and code on the right." width="1440" height="900"></figure>
+</section>
 
 <h2 id="get">Download</h2>
-<p class="ver" id="ver" aria-live="polite">Looking for the newest version…</p>
 <div class="dl" id="dl">
-  <div class="card" id="c-win"><span class="os">Windows 10 or newer</span><h3>Installer</h3><p>Installs the program, adds a start-menu entry and keeps itself up to date.</p><span class="meta" id="m-win"></span><a class="dbtn" id="b-win" href="#" aria-disabled="true">Download for Windows</a></div>
-  <div class="card" id="c-portable"><span class="os">Windows 10 or newer</span><h3>Portable</h3><p>One file, no installation (for a USB stick or a computer you may not install on). It does not update itself.</p><span class="meta" id="m-portable"></span><a class="dbtn" id="b-portable" href="#" aria-disabled="true">Download portable</a></div>
-  <div class="card" id="c-linux"><span class="os">Linux, 64 bit</span><h3>AppImage</h3><p>One file that runs on most Linux systems. Make it executable, then start it.</p><span class="meta" id="m-linux"></span><a class="dbtn" id="b-linux" href="#" aria-disabled="true">Download for Linux</a></div>
+  <div class="card" id="c-win"><div class="logo"><svg class="ic" aria-hidden="true"><use href="#i-win"/></svg></div><span class="os">Windows 10 or newer</span><h3>Installer</h3><p>Installs the program, adds a start-menu entry and keeps itself up to date.</p><span class="meta" id="m-win"></span><a class="dbtn" id="b-win" href="#" aria-disabled="true">Download for Windows</a></div>
+  <div class="card" id="c-portable"><div class="logo"><svg class="ic" aria-hidden="true"><use href="#i-win"/></svg></div><span class="os">Windows 10 or newer</span><h3>Portable</h3><p>One file, no installation: for a USB stick or a computer you may not install on. It does not update itself.</p><span class="meta" id="m-portable"></span><a class="dbtn" id="b-portable" href="#" aria-disabled="true">Download portable</a></div>
+  <div class="card" id="c-linux"><div class="logo"><svg class="ic" aria-hidden="true"><use href="#i-linux"/></svg></div><span class="os">Linux, 64 bit</span><h3>AppImage</h3><p>One file that runs on most Linux systems. Make it executable, then start it.</p><span class="meta" id="m-linux"></span><a class="dbtn" id="b-linux" href="#" aria-disabled="true">Download for Linux</a></div>
 </div>
 <p class="note" id="other" hidden></p>
 <noscript><p class="note">Without JavaScript this page cannot find the newest version. Open the <a href="https://github.com/4330cfHelioChrome/starblast-ship-studio-desktop/releases/latest">releases page</a> and pick the file for your system.</p></noscript>
 
-<h2 id="install">How to install</h2>
-<p><b>Windows</b></p>
-<ol class="steps">
-  <li>Download the installer and open it.</li>
-  <li>The program is not code-signed yet, so Windows SmartScreen may show “Windows protected your PC”. Choose <b>More info</b>, then <b>Run anyway</b>.</li>
-  <li>Pick a folder if you want another one, and finish. Start it from the start menu.</li>
-</ol>
-<p><b>Linux</b></p>
-<ol class="steps">
-  <li>Download the AppImage.</li>
-  <li>Make it executable: <code>chmod +x Starblast-Ship-Studio-*.AppImage</code> (or right-click, Properties, allow running as a program).</li>
-  <li>Start it with a double click, or <code>./Starblast-Ship-Studio-*.AppImage</code>. If it does not start, install FUSE 2 (<code>libfuse2</code>) or run it with <code>--appimage-extract-and-run</code>.</li>
-</ol>
-<p class="note warn">Both files come from the GitHub releases of this project. Only download from this page or from the releases page. macOS has no program yet: use the <a href="index.html">website</a>, which works in every browser.</p>
-
 <h2 id="more">What the program adds</h2>
-<ul>
-  <li><b>Real files</b>: Open file, Save to the same file, Save as, recent files, drag a ship file onto the window.</li>
-  <li><b>Ship library</b>: choose the folder where you keep your ships and see them with a picture, name and date. Folders work like projects, with their own colour and icon. Rename, copy, move, delete, search, export a whole folder.</li>
-  <li><b>Several windows</b> (<kbd>Ctrl+N</kbd>), copy and paste of ship code, keys you can change in Settings.</li>
-  <li><b>Offline</b>: everything is inside the program. Find ship keeps a copy of what it read and uses it when there is no internet.</li>
-  <li><b>Graphics card</b>: the 3D view is drawn by the graphics card, and on laptops with two graphics chips the program asks for the stronger one.</li>
-  <li><b>Updates</b>: the installed program offers new versions by itself.</li>
-</ul>
-<p>The ships you make are the same in the program and on the website: both read and write ship editor code. Your work in the program is saved separately from the website's autosave, so use Save to keep a file.</p>
+<div class="feat">
+  <div><svg class="ic ficon" aria-hidden="true"><use href="#i-file"/></svg><h3>Real files</h3><p>Open file, Save to the same file, Save as, recent files. Drop a ship file on the window to open it.</p></div>
+  <div><svg class="ic ficon" aria-hidden="true"><use href="#i-lib"/></svg><h3>Ship library</h3><p>Your ship folder with a picture, name and date for every ship. Folders work like projects with their own colour and icon. Rename, copy, move, search, export a whole folder.</p></div>
+  <div><svg class="ic ficon" aria-hidden="true"><use href="#i-win2"/></svg><h3>Several windows</h3><p>Two ships side by side, copy and paste of ship code, and keys you can change in Settings.</p></div>
+  <div><svg class="ic ficon" aria-hidden="true"><use href="#i-off"/></svg><h3>Works offline</h3><p>Everything is inside the program. Find ship keeps a copy of what it read and uses it when there is no internet.</p></div>
+  <div><svg class="ic ficon" aria-hidden="true"><use href="#i-gpu"/></svg><h3>Graphics card</h3><p>The 3D view is drawn by the graphics card, and on laptops with two graphics chips the program asks for the stronger one.</p></div>
+  <div><svg class="ic ficon" aria-hidden="true"><use href="#i-up"/></svg><h3>Updates itself</h3><p>The installed program offers new versions when they come out.</p></div>
+</div>
+<p style="margin-top:14px">Ships are the same in the program and on the website: both read and write ship editor code. Your work in the program is saved apart from the website's autosave, so use Save to keep a file.</p>
 
-<h2 id="src">Other</h2>
-<p>All versions are on the <a id="allv" href="https://github.com/4330cfHelioChrome/starblast-ship-studio-desktop/releases" target="_blank" rel="noopener">releases page</a>. Unofficial Starblast.io tool.</p>
-<a class="back" href="index.html" style="margin-top:28px">← Back to the Studio</a>
+<h2 id="install">How to install</h2>
+<div class="tabs" role="tablist" aria-label="Your system">
+  <button type="button" role="tab" id="t-win" aria-selected="true" aria-controls="p-win"><svg class="ic" aria-hidden="true"><use href="#i-win"/></svg>Windows</button>
+  <button type="button" role="tab" id="t-linux" aria-selected="false" aria-controls="p-linux" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-linux"/></svg>Linux</button>
+</div>
+<div id="p-win" role="tabpanel" aria-labelledby="t-win">
+  <ol class="steps">
+    <li>Download the installer and open it.</li>
+    <li>The program is not code-signed yet, so Windows SmartScreen may show “Windows protected your PC”. Choose <b>More info</b>, then <b>Run anyway</b>.</li>
+    <li>Pick another folder if you like, and finish. Start it from the start menu.</li>
+  </ol>
+</div>
+<div id="p-linux" role="tabpanel" aria-labelledby="t-linux" hidden>
+  <ol class="steps">
+    <li>Download the AppImage.</li>
+    <li>Make it executable: <code>chmod +x Starblast-Ship-Studio-*.AppImage</code> (or right-click, Properties, allow running as a program).</li>
+    <li>Start it with a double click, or <code>./Starblast-Ship-Studio-*.AppImage</code>. If it does not start, install FUSE 2 (<code>libfuse2</code>) or run it with <code>--appimage-extract-and-run</code>.</li>
+  </ol>
+</div>
+<p class="note warn">Both files come from the GitHub releases of this project. Download only from this page or from the releases page. There is no program for macOS yet: use the <a href="index.html">website</a>, which works in every browser.</p>
+
+<div class="pagefoot"><span>Unofficial Starblast.io tool.</span><span>All versions: <a id="allv" href="https://github.com/4330cfHelioChrome/starblast-ship-studio-desktop/releases" target="_blank" rel="noopener">releases page</a></span></div>
 </div>
 <script>
 (function () {
@@ -87,23 +155,33 @@
   const mb = b => (b / 1048576).toFixed(0) + ' MB';
   const ua = (navigator.userAgentData && navigator.userAgentData.platform || '') + ' ' + navigator.userAgent;
   const mine = /Android|iPhone|iPad|iPod/i.test(ua) ? 'mobile' : /Windows|Win32|Win64/i.test(ua) ? 'win' : /Mac/i.test(ua) ? 'mac' : /Linux|X11|CrOS/i.test(ua) ? 'linux' : '';
-  function setNote(t) { const o = $('other'); o.hidden = !t; o.textContent = t || ''; }
-  if (mine === 'mac') setNote('There is no program for macOS yet. The website works in every browser: use it from the link at the top.');
+  const setNote = t => { const o = $('other'); o.hidden = !t; o.textContent = t || ''; };
+  if (mine === 'mac') setNote('There is no program for macOS yet. The website works in every browser: use the link at the top.');
   else if (mine === 'mobile') setNote('The program is for computers (Windows and Linux). On a phone or tablet, use the website.');
-  const mark = k => { const c = $('c-' + k); if (!c || c.classList.contains('rec')) return; c.classList.add('rec'); const t = document.createElement('span'); t.className = 'tag'; t.textContent = 'For your computer'; c.insertBefore(t, c.firstChild); };
+
+  // the install steps for the system you use
+  const tab = k => { for (const t of ['win', 'linux']) { const on = t === k; $('t-' + t).setAttribute('aria-selected', String(on)); $('t-' + t).tabIndex = on ? 0 : -1; $('p-' + t).hidden = !on; } };
+  for (const t of ['win', 'linux']) { $('t-' + t).onclick = () => tab(t); $('t-' + t).onkeydown = e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const n = t === 'win' ? 'linux' : 'win'; tab(n); $('t-' + n).focus(); } }; }
+  if (mine === 'linux') tab('linux');
+
+  const hero = (k, href, text) => { const b = $('hero-btn'); $('hero-txt').textContent = text; $('hero-ic').firstElementChild.setAttribute('href', k === 'win' ? '#i-win' : k === 'linux' ? '#i-linux' : '#i-down'); if (href) { b.href = href; b.removeAttribute('aria-disabled'); } };
+  if (mine === 'mac' || mine === 'mobile') hero('', 'index.html', 'Open the website');
+  const mark = k => { const c = $('c-' + k); if (!c || c.classList.contains('rec')) return; c.classList.add('rec'); const t = document.createElement('span'); t.className = 'tag'; t.textContent = 'For your computer'; c.appendChild(t); };
+
   fetch(API, { headers: { Accept: 'application/vnd.github+json' } }).then(r => { if (r.status === 404) return { none: true }; if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(rel => {
-    if (rel.none || !rel.assets) { $('ver').textContent = 'The first version is not published yet. Please come back soon.'; return; }
-    const date = rel.published_at ? new Date(rel.published_at).toISOString().slice(0, 10) : '';
-    $('ver').textContent = 'Newest version: ' + String(rel.tag_name || '').replace(/^v/, '') + (date ? ' (' + date + ')' : '');
-    let any = false;
+    if (rel.none || !rel.assets) { $('ver').textContent = 'The first version is not published yet. Please come back soon.'; if (!mine || mine === 'win' || mine === 'linux') $('hero-txt').textContent = 'Coming soon'; return; }
+    const date = rel.published_at ? new Date(rel.published_at).toISOString().slice(0, 10) : '', ver = String(rel.tag_name || '').replace(/^v/, '');
+    $('ver').textContent = 'Newest version ' + ver + (date ? ' · ' + date : '');
+    const files = {};
     for (const a of rel.assets) {
       const k = kindOf(a.name || ''); if (!k || !okUrl(a.browser_download_url)) continue;
       const b = $('b-' + k); if (b.getAttribute('aria-disabled') !== 'true') continue;
-      b.href = a.browser_download_url; b.removeAttribute('aria-disabled'); b.setAttribute('download', ''); $('m-' + k).textContent = a.name + ' · ' + mb(a.size || 0); any = true;
+      b.href = a.browser_download_url; b.removeAttribute('aria-disabled'); b.setAttribute('download', ''); $('m-' + k).textContent = a.name + ' · ' + mb(a.size || 0); files[k] = a;
     }
-    if (!any) $('ver').textContent += '. The files for this version are not ready yet: see the releases page.';
-    if (mine === 'win') mark('win'); else if (mine === 'linux') mark('linux');
-  }).catch(() => { $('ver').innerHTML = 'The newest version could not be looked up. Open the <a href="' + RELEASES + '/latest" target="_blank" rel="noopener">releases page</a> and pick the file for your system.'; });
+    if (!Object.keys(files).length) { $('ver').textContent += ' · The files for this version are not ready yet: see the releases page.'; if (mine === 'win' || mine === 'linux') $('hero-txt').textContent = 'Not ready yet'; return; }
+    if (mine === 'win' || mine === 'linux') { const k = files[mine] ? mine : null; if (k) { mark(k); hero(k, files[k].browser_download_url, 'Download for ' + (k === 'win' ? 'Windows' : 'Linux') + ' · ' + mb(files[k].size || 0)); } else $('hero-txt').textContent = 'See all downloads'; }
+    else if (!mine) { $('hero-txt').textContent = 'Choose your system below'; }
+  }).catch(() => { $('ver').innerHTML = 'The newest version could not be looked up. Open the <a href="' + RELEASES + '/latest" target="_blank" rel="noopener">releases page</a> and pick the file for your system.'; if (mine === 'win' || mine === 'linux') { $('hero-txt').textContent = 'Open the releases page'; $('hero-btn').href = RELEASES + '/latest'; $('hero-btn').removeAttribute('aria-disabled'); } });
 })();
 </script>
 </body></html>
