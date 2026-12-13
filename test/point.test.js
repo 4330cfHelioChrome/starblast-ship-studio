@@ -68,3 +68,12 @@ test('dupRun copies a block of sections after (or before) the run', () => {
   assert.deepEqual(t.bodies.main.width, [10, 20, 10, 20, 10]);
   const u = ship(); assert.ok(E.dupRun(u, 'bodies.main', 2, 2, false)); assert.deepEqual(u.bodies.main.width, [10, 20, 10, 10]);
 });
+test('Location X of a one-sided body follows its sections (and setting it moves them)', () => {
+  const s = ship(); s.bodies.main.position.x = [0, 10, 0];
+  assert.equal(E.fieldValue(s.bodies.main, 'body', 'offset.x'), 3.33);
+  E.setField(s.bodies.main, 'body', 'offset.x', 13.33); assert.deepEqual(s.bodies.main.position.x, [10, 20, 10]);
+  s.bodies.main.offset.x = 5;                                                       // a mirrored body keeps using offset.x
+  assert.equal(E.fieldValue(s.bodies.main, 'body', 'offset.x'), 5); E.setField(s.bodies.main, 'body', 'offset.x', 8); assert.equal(s.bodies.main.offset.x, 8);
+  const m = ship(); E.move(m, 'bodies.main', [0, 0.1, 0]);                         // moving sideways shows in Location X
+  assert.ok(E.fieldValue(m.bodies.main, 'body', 'offset.x') > 0);
+});
