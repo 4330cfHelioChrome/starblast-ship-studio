@@ -257,9 +257,9 @@ test('a body that lies sideways turns back into the wing it came from', () => {
   assert.ok(E.bodyToWing(u, 'bodies.c').fail, 'a body with a cannon is refused');
 });
 
-test('Mirror on for a body on the middle line moves it a little aside first', () => {
+test('Mirror on for a body on the middle line mirrors it in place (a tiny offset, both halves on top of each other)', () => {
   const s = { name: 'T', scale: 1, bodies: { m: { section_segments: 8, offset: { x: 0, y: 0, z: 0 }, position: { x: [0, 0, 0], y: [-10, 0, 10], z: [0, 0, 0] }, width: [0, 5, 0], height: [0, 5, 0] } }, wings: {} };
   assert.equal(E.setMirror(s, 'bodies.m', true), 'moved'); assert.equal(s.bodies.m.offset.x, E.MIRROR_STEP); assert.ok(E.isMirrored('bodies', s.bodies.m));
-  assert.equal(build(s).vertices.some(v => v[1] < 0) && build(s).vertices.some(v => v[1] > 0), true, 'both halves exist');
+  const ys = build(s).vertices.map(v => v[1]); assert.ok(ys.some(y => y < 0) && ys.some(y => y > 0), 'both halves exist'); assert.ok(Math.abs(Math.min(...ys) + Math.max(...ys)) < 1e-3, 'symmetric about the middle line, not moved');
   assert.equal(E.setMirror(s, 'bodies.m', true), false, 'already mirrored: nothing to do');
 });
