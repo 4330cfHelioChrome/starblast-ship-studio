@@ -1,0 +1,86 @@
+name: Release both
+# One button for a release: Actions -> "Release both" -> Run workflow.
+#  1. runs the tests and builds the Studio from the dev branch;
+#  2. merges dev into main (the website goes live with it);
+#  3. in the desktop repository: merges its dev into main, copies the new Studio into app/, sets the version, adds the release notes,
+#     commits and pushes the tag vX.Y.Z (the desktop Release workflow then builds the installers and publishes the release).
+# "Dry run" (on by default) only does the checks and shows what would happen; nothing is pushed.
+# Needs one secret, DESKTOP_TOKEN (see README, "Releasing"). The release notes are read from release-notes/<version>.md of this repository (branch dev) when the file exists.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version without the v, for example 0.1.4'
+        required: true
+      notes:
+        description: 'Short release notes (used only when release-notes/<version>.md does not exist)'
+        required: false
+        default: ''
+      dry_run:
+        description: 'Dry run: check only, push nothing'
+        type: boolean
+        default: true
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: release-both
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
+      DRY: ${{ inputs.dry_run }}
+      NOTES: ${{ inputs.notes }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check the version
+        run: |
+          echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "The version must look like 1.2.3"; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tests and build of dev
+        run: |
+          node --test
+          node build.js
+      - name: Release notes
+        run: |
+          mkdir -p "$RUNNER_TEMP/notes"
+          if [ -f "release-notes/$VERSION.md" ]; then cp "release-notes/$VERSION.md" "$RUNNER_TEMP/notes/notes.md"; else printf '%s\n' "$NOTES" > "$RUNNER_TEMP/notes/notes.md"; fi
+          echo '--- release notes ---'; cat "$RUNNER_TEMP/notes/notes.md"
+      - name: Merge dev into main (website)
+        run: |
+          git config user.name 4330cfHelioChrome
+          git config user.email 222761303+4330cfHelioChrome@users.noreply.github.com
+          git checkout main
+          git merge --no-edit dev -m "Release $VERSION"
+          git log --oneline -3
+          if [ "$DRY" = "true" ]; then echo "Dry run: main is not pushed."; else git push origin main; gh workflow run pages.yml --ref main; fi
+      - name: Desktop repository
+        env:
+          DESKTOP_TOKEN: ${{ secrets.DESKTOP_TOKEN }}
+        run: |
+          [ -n "$DESKTOP_TOKEN" ] || { echo "The secret DESKTOP_TOKEN is missing (see README, Releasing)."; [ "$DRY" = "true" ] && exit 0 || exit 1; }
+          git clone --quiet "https://x-access-token:${DESKTOP_TOKEN}@github.com/4330cfHelioChrome/starblast-ship-studio-desktop.git" "$RUNNER_TEMP/desktop"
+          cd "$RUNNER_TEMP/desktop"
+          git config user.name 4330cfHelioChrome
+          git config user.email 222761303+4330cfHelioChrome@users.noreply.github.com
+          git checkout main
+          git merge --no-edit origin/dev -m "Release $VERSION"
+          npm ci
+          node scripts/sync.js "$GITHUB_WORKSPACE"                       # the Studio of main (already merged above)
+          npm version "$VERSION" --no-git-tag-version
+          mkdir -p release-notes && cp "$RUNNER_TEMP/notes/notes.md" "release-notes/$VERSION.md"
+          git add -A && git commit -q -m "Release $VERSION" || true
+          npm test
+          git log --oneline -3
+          if [ "$DRY" = "true" ]; then echo "Dry run: nothing is pushed to the desktop repository."; exit 0; fi
+          git tag "v$VERSION"
+          git push origin main "v$VERSION"                                 # the tag starts the desktop Release workflow
+          git checkout dev && git merge --no-edit main && git push origin dev
