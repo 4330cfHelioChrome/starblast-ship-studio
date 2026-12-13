@@ -203,7 +203,7 @@ test('a wing turns into a body that has the same shape', () => {
     { length: [30, 20], width: [60, 40, 20], angle: [0, 0], position: [0, -10, 5], offset: { x: 12, y: 7, z: 3 }, bump: { position: 30, size: 20 }, texture: [11, 63] }]) {
     const s = { name: 'T', scale: 1, bodies: {}, wings: { w: wing } };
     const wm = build(s), id = E.wingToBody(s, 'wings.w');
-    assert.equal(id, 'bodies.w'); assert.equal(Object.keys(s.wings).length, 0);
+    assert.deepEqual(id, ['bodies.w', 'bodies.w_L']); assert.equal(Object.keys(s.wings).length, 0); assert.ok(s.bodies.w_L);
     const bm = build(s);
     // the body's vertices include every wing vertex (the wing's last ring has no bump points: they fall on its chord)
     const have = new Set(sorted(bm));
@@ -214,8 +214,7 @@ test('a wing turns into a body that has the same shape', () => {
 });
 test('a wing on the middle line becomes a body the game still mirrors', () => {
   const s = ship(); s.wings.w.offset.x = 0; const id = E.wingToBody(s, 'wings.w');
-  assert.ok(s.bodies.w.offset.x !== 0 && E.isMirrored('bodies', s.bodies.w));
-  assert.equal(id, 'bodies.w');
+  assert.deepEqual(id, ['bodies.w', 'bodies.w_L']); assert.ok(!E.isMirrored('bodies', s.bodies.w) && !E.isMirrored('bodies', s.bodies.w_L));
 });
 
 test('a tilted wing keeps its edges and the bump points land close by', () => {
