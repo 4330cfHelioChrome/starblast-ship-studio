@@ -107,13 +107,12 @@ test('separating a mirrored body gives the same shape as two parts', () => {
   assert.equal(t.bodies.b.offset.x, 0); assert.equal(t.bodies.b_L.offset.x, 0);          // both are ordinary single bodies, as the game can show
   assert.equal(t.bodies.b.mirror, undefined);
 });
-test('separating a wing, turning mirror off and on, and arrays', () => {
+test('a wing cannot be separated or turned single (the game mirrors every wing), and arrays', () => {
   const s = ship(), before = build(s), t = E.clone(s);
-  assert.deepEqual(E.separate(t, 'wings.w'), ['wings.w', 'wings.w_L']);
-  assert.deepEqual(sortV(build(t)).filter(x => x), sortV(before).filter(x => x));
-  const u = ship(); assert.ok(E.setMirror(u, 'wings.w', false));
-  assert.ok(build(u).faces.length * 2 === build(ship()).faces.length - 0 || build(u).faces.length < build(ship()).faces.length);   // one wing instead of two
-  E.setMirror(u, 'wings.w', true); assert.equal(u.wings.w.mirror, undefined);
+  assert.equal(E.separate(t, 'wings.w'), null);
+  const u = ship(); assert.equal(E.setMirror(u, 'wings.w', false), false);
+  const w = ship(); w.wings.w.mirror = false; assert.equal(build(w).faces.length, before.faces.length);          // `mirror: false` on a wing is ignored, as in the game
+  assert.ok(E.validate(w).some(x => x.level === 'warn' && /mirror/.test(x.msg)));
   const a = ship(), made = E.array(a, ['bodies.main'], 3, { x: 0, y: 20, z: 0 });
   assert.equal(made.length, 2); assert.equal(a.bodies.main_a2.offset.y, 40);
   assert.equal(E.parts(a).filter(p => p.kind === 'body').length, 3);
