@@ -256,3 +256,10 @@ test('a body that lies sideways turns back into the wing it came from', () => {
   const u = { name: 'T', scale: 1, bodies: { c: { section_segments: 8, position: { x: [0, 0], y: [0, 10], z: [0, 0] }, width: [5, 5], height: [5, 5], laser: { damage: [1, 1], rate: 1, speed: [1, 1] } } }, wings: {} };
   assert.ok(E.bodyToWing(u, 'bodies.c').fail, 'a body with a cannon is refused');
 });
+
+test('Mirror on for a body on the middle line moves it a little aside first', () => {
+  const s = { name: 'T', scale: 1, bodies: { m: { section_segments: 8, offset: { x: 0, y: 0, z: 0 }, position: { x: [0, 0, 0], y: [-10, 0, 10], z: [0, 0, 0] }, width: [0, 5, 0], height: [0, 5, 0] } }, wings: {} };
+  assert.equal(E.setMirror(s, 'bodies.m', true), 'moved'); assert.equal(s.bodies.m.offset.x, E.MIRROR_STEP); assert.ok(E.isMirrored('bodies', s.bodies.m));
+  assert.equal(build(s).vertices.some(v => v[1] < 0) && build(s).vertices.some(v => v[1] > 0), true, 'both halves exist');
+  assert.equal(E.setMirror(s, 'bodies.m', true), false, 'already mirrored: nothing to do');
+});
