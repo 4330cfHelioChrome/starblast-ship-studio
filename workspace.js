@@ -1719,6 +1719,38 @@ const Workspace = (() => {
     }
     cv.toBlob(b => (b ? done(b) : api.status('The texture sheet could not be saved.')), 'image/png');
   }
+  // the turning picture or video of the ship: it turns once, a frame (GIF) or a moment (WebM) at every step; the 3D view must be a WebGL one
+  let turning = false;
+  async function turningExport(kind, s) {
+    if (turning) { api.status('A turning picture is being made already.'); return; }
+    if (!viewer.webgl) { api.status('The turning picture needs WebGL.'); return; }
+    turning = true;
+    try {
+      if (kind === 'gif') {
+        const frames = [], N = 48, W = 360;
+        api.status('Making the turning picture… 0%');
+        const made = await viewer.turntable(N, W, async (c, i, n) => { frames.push(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.slice()); if (i % 4 === 0) { api.status(`Making the turning picture… ${Math.round(100 * (i + 1) / n)}%`); await new Promise(r => setTimeout(r, 0)); } });
+        if (!made) { api.status('The turning picture needs WebGL.'); return; }
+        const H = Math.round(W * viewer.canvas.height / viewer.canvas.width);
+        api.status('Making the turning picture… writing the file');
+        await new Promise(r => setTimeout(r, 0));
+        const bytes = GifWriter.encode(frames, W, H, 5);
+        save(new Blob([bytes], { type: 'image/gif' }), E.fileName(s, '_turn.gif')); api.status('Turning picture saved (GIF).');
+      } else {
+        if (!window.MediaRecorder || !viewer.canvas.captureStream) { api.status('This browser cannot make a video of the 3D view. Use the GIF.'); return; }
+        const type = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t));
+        if (!type) { api.status('This browser cannot make a WebM video. Use the GIF.'); return; }
+        const N = 90, W = 480, out = document.createElement('canvas'), g = out.getContext('2d'), stream = out.captureStream(30), rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 2500000 }), chunks = [];
+        rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+        const done = new Promise(r => { rec.onstop = r; });
+        let started = false; api.status('Making the turning video… 0%');
+        await viewer.turntable(N, W, async (c, i, n) => { if (!started) { out.width = c.width; out.height = c.height; rec.start(); started = true; } g.drawImage(c, 0, 0); stream.getVideoTracks()[0].requestFrame && stream.getVideoTracks()[0].requestFrame(); await new Promise(r => setTimeout(r, 34)); if (i % 6 === 0) api.status(`Making the turning video… ${Math.round(100 * (i + 1) / n)}%`); });
+        rec.stop(); await done;
+        save(new Blob(chunks, { type: 'video/webm' }), E.fileName(s, '_turn.webm')); api.status('Turning video saved (WebM).');
+      }
+    } catch (err) { api.status('The turning ' + (kind === 'gif' ? 'picture' : 'video') + ' could not be made: ' + err.message); }
+    finally { turning = false; }
+  }
   function bindExport() {
     const btn = $('exportBtn'), menu = $('exportMenu');
     const close = () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
@@ -1731,6 +1763,7 @@ const Workspace = (() => {
       switch (b.dataset.export) {
         case 'mod': save(E.modCode(s), E.fileName(s, '_mod.js'), 'text/javascript'); api.markSaved(); break;
         case 'png': case 'pngt': viewer.snapshot(b.dataset.export === 'pngt', blob => { if (blob) save(blob, E.fileName(s, '.png')); else api.status('The picture needs WebGL.'); }); break;
+        case 'gif': case 'webm': turningExport(b.dataset.export, s); break;
         case 'obj': save(E.toOBJ(ShipModel.build(s), s, { tile: ShipTextures.tile, mtl: E.fileName(s, '.mtl') }), E.fileName(s, '.obj'), 'text/plain'); break;
         case 'fbx': save(E.toFBX(ShipModel.build(s), s, { tile: ShipTextures.tile }), E.fileName(s, '.fbx'), 'application/octet-stream'); break;
         case 'texmap': texMap(blob => save(blob, E.fileName(s, '_texture.png'))); break;
