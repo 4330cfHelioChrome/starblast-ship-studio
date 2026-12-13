@@ -467,7 +467,7 @@ const viewer = (() => {
         vec3 c = laserTex(vec2(vUv.x / ((uShotAsp > 0.0 ? uShotAsp : vG) * 1.1), vUv.y / 1.1));                          // the body: the laser picture laid over it
         float bl = vG; vec2 p = vUv;                                                       // the highlight: a small bright spot near the rear with a soft bloom round it
         float e = length(vec2((p.x + 0.2 * bl) / 1.5, p.y / 1.3)), hot = smoothstep(1.8, 3.2, vS);
-        c += vec3(1.0) * (1.0 - smoothstep(0.3, 0.9, e)) * (0.5 + 0.6 * hot) + mix(uCol, vec3(1.0), 0.3) * pow(1.0 - smoothstep(0.0, 3.6, e), 2.2) * 0.75;
+        c += vec3(1.0) * (1.0 - smoothstep(0.3, 0.9, e)) * (0.25 + 0.3 * hot) + mix(uCol, vec3(1.0), 0.3) * pow(1.0 - smoothstep(0.0, 3.6, e), 2.2) * 0.4;
         float a = clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0) * vA; gl_FragColor = vec4(c * vA, a); }`);
   }
   let ghostKey = null, nSolid = 0, atlasTex = null, atlasObj = null; const atlasListeners = [];
