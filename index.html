@@ -279,7 +279,7 @@ const viewer = (() => {
     draw(1, () => {                                              // double: the single pill cut in two by a thin dark line along its middle
       g.filter = 'blur(3px)'; g.fillStyle = 'rgb(80,0,0)'; rr(14, 8, 228, 112, 44); g.fill(); g.filter = 'none';
       g.fillStyle = hgrad(22, 234, [[0, 90], [.3, 200], [.5, 255], [.7, 200], [1, 90]]); rr(22, 14, 212, 100, 40); g.fill();
-      g.filter = 'blur(1px)'; g.fillStyle = '#000'; g.fillRect(10, 48, 236, 32); g.filter = 'none';
+      g.filter = 'blur(1px)'; g.fillStyle = '#000'; g.fillRect(10, 51, 236, 26); g.filter = 'none';
     });
     draw(2, () => {                                              // digital: four upright bars, the outer two more of the ship colour
       [[41, 70], [89, 190], [137, 230], [185, 80]].forEach(([x, v], k) => { g.fillStyle = k === 1 || k === 2 ? hgrad(x, x + 30, [[0, 255], [1, v]]) : `rgb(255,${v},0)`; rr(x, 21, 30, 86, 2); g.fill(); });   // four separate bars with gaps between them, as one picture
