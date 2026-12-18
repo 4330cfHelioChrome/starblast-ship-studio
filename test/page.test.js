@@ -4,7 +4,7 @@ const fs = require('node:fs');
 
 test('index.html links the files the build copies, and every vendored script it loads exists', () => {
   const html = fs.readFileSync('index.html', 'utf8');
-  for (const f of ['style.css', 'model.js', 'parse.js', 'textures.js', 'editor.js', 'ship-edit.js', 'templates.js', 'gif.js', 'workspace.js']) assert.ok(new RegExp(`(href|src)="${f.replace('.', '\\.')}"`).test(html), f);
+  for (const f of ['style.css', 'model.js', 'parse.js', 'textures.js', 'editor.js', 'ship-edit.js', 'templates.js', 'gif.js', 'workspace.js', 'ui.js']) assert.ok(new RegExp(`(href|src)="${f.replace('.', '\\.')}"`).test(html), f);
   for (const m of html.matchAll(/loadScript\('([^']+)'\)/g)) assert.ok(fs.existsSync(m[1]), m[1]);
   assert.ok(fs.existsSync('images/favicon.svg') && fs.existsSync('images/readme.png'));
 });
@@ -57,4 +57,11 @@ test('the ship material preview: a Look box with the five Elite Commander Pass m
 test('there is a Report a bug button that opens a GitHub issue with the version', () => {
   const html = fs.readFileSync('index.html', 'utf8');
   assert.ok(html.includes('id="bugBtn"') && html.includes("issues/new?") && html.includes('dataset.app'));
+});
+
+test('Blender-like frame: menu bar, mode select, status bar', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  for (const m of ['File', 'Edit', 'Add', 'View', 'Help']) assert.ok(html.includes(`id="mb${m}"`), m + ' menu');
+  assert.ok(html.includes('id="modeSel"') && html.includes('id="statusBar"') && html.includes('id="sbHint"'));
+  for (const id of ['openBtn', 'newBtn', 'exportBtn', 'aboutBtn', 'bugBtn', 'editBtn', 'undoBtn', 'redoBtn']) assert.ok(html.includes(`id="${id}"`), id + ' is kept for the scripts and the desktop program');
 });
