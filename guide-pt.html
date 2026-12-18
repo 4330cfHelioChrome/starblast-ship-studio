@@ -45,15 +45,16 @@
 <p>Cada alteração reescreve a aba Code, e cada alteração no código aparece em 3D. Comentários que você digitou no código não são mantidos quando você edita com o mouse. <kbd>Ctrl+Z</kbd> desfaz suas edições com o mouse. Seu trabalho é salvo automaticamente neste navegador.</p>
 
 <h2 id="screen">A tela</h2>
-<figure><img src="guide-img/topbar.jpg" alt="A linha superior: botões de arquivo à esquerda, Help, Guide e os sites irmãos à direita." loading="lazy"><figcaption>A linha superior: botões de arquivo à esquerda, Help, Guide e os sites irmãos à direita.</figcaption></figure>
+<figure><img src="guide-img/topbar.jpg" alt="A linha de cima: os menus (File, Edit, Add, View, Help), Find ship e Save, os sites irmãos à direita." loading="lazy"><figcaption>A linha de cima: os menus (File, Edit, Add, View, Help), Find ship e Save, os sites irmãos à direita.</figcaption></figure>
 
 <table class="keys">
+<tr><td>File · Edit · Add · View · Help</td><td>A barra de menus, como no Blender. <b>File</b>: New ship, Open code, Find ship, Save, Export. <b>Edit</b>: Undo, Redo, duplicar, apagar, Link, More tools, Edit mode, Proportional editing, Snap, Check, Options. <b>Add</b>: peças novas e imagens de referência. <b>View</b>: vistas de câmera, Grid, Axes, X-ray, os menus View e Look, Fire. <b>Help</b>: ajuda rápida, este guia, Report a bug. Com um menu aberto, passar o mouse pela barra abre os outros; as setas também funcionam.</td></tr>
 <tr><td>Find ship</td><td>Pesquisa as naves e mods do Starblast Ship Index e carrega uma (lida ao vivo da fonte original; nada é guardado aqui). <kbd>Esc</kbd> fecha.</td></tr>
-<tr><td>Open code</td><td>Cole ou abra código do ship editor, um objeto de nave (JSON) ou um script de modding. Se o script tiver várias naves, você escolhe uma.</td></tr>
+<tr><td>File → Open code</td><td>Cole ou abra código do ship editor, um objeto de nave (JSON) ou um script de modding. Se o script tiver várias naves, você escolhe uma.</td></tr>
 <tr><td>Save</td><td>Baixa a nave como código do ship editor (<kbd>Ctrl+S</kbd>). Veja <a href="#save">Salvar e exportar</a>.</td></tr>
-<tr><td>New ship</td><td>Recomeçar a partir da Fly (pergunta antes se houver alterações não salvas).</td></tr>
-<tr><td>Export ▾</td><td>Código de modding, imagens, modelos 3D e o mapa de texturas (<kbd>Ctrl+E</kbd>).</td></tr>
-<tr><td>Help / Guide</td><td>Help mostra os controles principais de relance; Guide é esta página.</td></tr>
+<tr><td>File → New ship</td><td>Recomeçar a partir da Fly (pergunta antes se houver alterações não salvas).</td></tr>
+<tr><td>File → Export</td><td>Código de modding, imagens, modelos 3D e o mapa de texturas (<kbd>Ctrl+E</kbd>).</td></tr>
+<tr><td>Help</td><td>Help mostra os controles principais de relance; Guide é esta página.</td></tr>
 </table>
 <h3>Workspace (esquerda)</h3>
 <p>A lista de todas as peças: bodies, wings, rings e depois as imagens de referência. Um clique seleciona, <kbd>Shift</kbd>+clique seleciona um intervalo, <kbd>F2</kbd> ou um segundo clique renomeia, o ponto no fim da linha oculta a peça, e arrastar uma peça sobre outra a torna filha dela. <b>Filter parts</b> pesquisa pelo nome.</p>
@@ -69,19 +70,20 @@
 </div>
 
 <h3>Visão 3D (meio)</h3>
-<p>Acima dela: as ferramentas (Select, Move, Rotate, Scale), a chave <b>Upgrade</b> (None / Full / Range: como os tiros dos canhões são desenhados; começa em Full), <b>Fire</b>, <b>Undo</b> e <b>Redo</b>. Em tela de toque, <b>Multi</b> e <b>Section</b> fazem o papel de <kbd>Shift</kbd> e <kbd>Alt</kbd>. Abaixo há três grupos de botões:</p>
-<figure><img src="guide-img/toolbar.jpg" alt="Os botões abaixo da visão 3D: Edit, Show e Camera." loading="lazy"><figcaption>Os botões abaixo da visão 3D: Edit, Show e Camera.</figcaption></figure>
+<p>O cabeçalho tem duas linhas. A primeira: o <b>modo</b> (Object mode ou Edit mode, o mesmo que <kbd>Tab</kbd>), as ferramentas (Select, Move, Rotate, Scale), a chave <b>Upgrade</b> (None / Full / Range: como os tiros são desenhados; começa em Full) e <b>Fire</b>. Numa tela de toque, <b>Multi</b> e <b>Section</b> substituem <kbd>Shift</kbd> e <kbd>Alt</kbd>. A segunda linha reúne edição, exibição, câmera e aparência; Undo e Redo estão no menu Edit (<kbd>Ctrl+Z</kbd>, <kbd>Ctrl+Shift+Z</kbd>).</p>
+<figure><img src="guide-img/toolbar.jpg" alt="O cabeçalho da vista 3D." loading="lazy"><figcaption>O cabeçalho da vista 3D.</figcaption></figure>
 
 <table class="keys">
-<tr><td>EDIT</td><td><b>Prop</b> (edição proporcional), <b>Edit</b> (edit mode), <b>Snap</b> e seu passo (1, 2, 5, 10, 25 unidades).</td></tr>
-<tr><td>SHOW</td><td><b>Grid</b>, <b>Axes</b>, <b>X-ray</b>, <b>Options ▾</b>, <b>Check</b> e <b>View ▾</b>.</td></tr>
-<tr><td>CAMERA</td><td><b>Invert up/down</b> inverte o sentido de arrastar para cima / baixo; <b>Top, Bottom, Side, Front, 3D</b> definem a visão.</td></tr>
-<tr><td>LOOK</td><td><b>Material</b> mostra a nave em um dos materiais do Elite Commander Pass: Zinc (o padrão: fosco, com uma cabine azul-aço clara), Alloy, Carbon, Titanium ou Gold. Cada um tem seus próprios tons de cinza, seu próprio brilho e sua própria cor de cabine: Alloy tem reflexos brancos amplos e brilhantes; Carbon é quase fosco e preto, mas deixa a cor da nave mais pálida; Titanium é escuro com realces brancos pequenos e duros; Gold brilha em faixas amarelas largas e deixa as partes vermelhas laranja e amarelas onde a luz bate. É só uma prévia: o material não faz parte do código da nave nem é exportado (uma imagem PNG da visão 3D o mostra), e é aproximado, feito a partir de imagens e de uma gravação do jogo. Sua escolha é lembrada. <b>Laser</b>, ao lado, muda a forma dos tiros (Single, Double, Digital ou Lightning): sua imagem é colocada sobre cada tiro e cada uma de suas peças de rastro. Também é só uma prévia.</td></tr>
+<tr><td>Edit</td><td><b>Prop</b> (edição proporcional), <b>Snap</b> e seu passo (1, 2, 5, 10, 25 unidades), e o <b>Pivot</b> (meio da seleção, cada peça, origem da nave).</td></tr>
+<tr><td>Show</td><td><b>Grid</b>, <b>Axes</b>, <b>X-ray</b>, <b>Options ▾</b>, <b>Check</b> e <b>View ▾</b>.</td></tr>
+<tr><td>Camera ▾</td><td><b>Invert up/down</b> inverte o sentido de arrastar para cima / baixo; <b>Top, Bottom, Side, Front, 3D</b> definem a visão.</td></tr>
+<tr><td>Look ▾</td><td><b>Material</b> mostra a nave em um dos materiais do Elite Commander Pass: Zinc (o padrão: fosco, com uma cabine azul-aço clara), Alloy, Carbon, Titanium ou Gold. Cada um tem seus próprios tons de cinza, seu próprio brilho e sua própria cor de cabine: Alloy tem reflexos brancos amplos e brilhantes; Carbon é quase fosco e preto, mas deixa a cor da nave mais pálida; Titanium é escuro com realces brancos pequenos e duros; Gold brilha em faixas amarelas largas e deixa as partes vermelhas laranja e amarelas onde a luz bate. É só uma prévia: o material não faz parte do código da nave nem é exportado (uma imagem PNG da visão 3D o mostra), e é aproximado, feito a partir de imagens e de uma gravação do jogo. Sua escolha é lembrada. <b>Laser</b>, ao lado, muda a forma dos tiros (Single, Double, Digital ou Lightning): sua imagem é colocada sobre cada tiro e cada uma de suas peças de rastro. Também é só uma prévia.</td></tr>
 </table>
 <p>O menu <b>View</b> oculta por um momento tipos inteiros de peças (bodies, wings, rings) ou as chamas dos propulsores, mostra tudo de novo, define o destaque da seleção (contorno, todas as arestas, desligado) e o <b>campo de visão</b> (35° é o padrão; o zoom move a câmera e não o altera).</p>
 <figure><img src="guide-img/viewmenu.jpg" alt="O menu View." loading="lazy"><figcaption>O menu View.</figcaption></figure>
 
-<p>Abaixo dos botões: o resumo dos canhões e o <b>Ship color</b>: oito amostras e um controle de matiz. As texturas que dependem da cor a seguem, e as texturas exportadas também.</p>
+<p>O menu <b>Look</b> também tem o <b>Ship color</b>: oito amostras e um controle de matiz. As texturas que dependem da cor a seguem, e também as texturas exportadas.</p>
+<p><b>Barra de status</b> (embaixo): as teclas do que você está fazendo (selecionar, Edit mode, um movimento em andamento ...), a seleção e, à direita, o resumo dos canhões. Os vãos entre o Workspace, a vista 3D e Properties podem ser arrastados para alargar um painel (clique duplo: largura padrão). Em Properties, um clique no título de uma seção (Basics, Upgrades, Location ...) a recolhe; o Studio lembra quais estão recolhidas.</p>
 <h3>Properties e Code (direita)</h3>
 <p><b>Properties</b> mostra os números da peça selecionada; sem seleção mostra a própria nave (veja <a href="#stats">Stats</a>). <b>Code</b> é o CoffeeScript da nave (veja <a href="#code">A caixa de código</a>). Cada caixa numérica calcula: digite <kbd>20 + 60 * 2</kbd> e pressione Enter para obter 140 (use vírgulas entre os itens de uma lista). Cima / Baixo mudam um número (Shift ×10, Alt ×0.1).</p>
 
@@ -152,7 +154,7 @@
 <figure><img src="guide-img/options.jpg" alt="O menu Options." loading="lazy"><figcaption>O menu Options.</figcaption></figure>
 
 <ul>
-<li><b>Pivot</b>: em torno do que giram e escalam as transformações: o meio da seleção (os espaços entre peças também giram e escalam), cada peça por si, ou a origem da nave. (<kbd>,</kbd>)</li>
+<li><b>Pivot</b>: em torno do que giram e escalam as transformações: o meio da seleção (os espaços entre peças também giram e escalam), cada peça por si, ou a origem da nave. (<kbd>,</kbd>) Fica no cabeçalho da vista 3D, ao lado de Snap.</li>
 <li><b>Snap to</b>: com Snap ligado, os movimentos se ajustam a passos da grade, ou aos <i>pontos de outras peças</i> (um círculo amarelo mostra o ponto; com uma tecla de eixo o movimento se ajusta ao longo desse eixo).</li>
 <li><b>Proportional editing</b> (sempre desligada quando a página abre) e seu <b>Radius</b> (nas unidades do código da nave); <b>Mirror editing</b>.</li>
 <li><b>Wrap the pointer at the view edge</b>: como no Blender, o ponteiro sai do outro lado enquanto você arrasta. O navegador trava o ponteiro para isso e mostra seu próprio aviso “pressione Esc”, então vem desligado por padrão.</li>
