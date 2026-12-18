@@ -885,3 +885,25 @@ select option { background: #12151a; color: var(--text); }
 .props .foldhide { display: none !important; }
 .vhead .lookmenu, .vhead .cammenu { left: auto; right: 0; }
 #codeColor .cwide { display: inline-block; height: 0; vertical-align: top; }
+
+/* small or short windows: submenus open inside their menu; the header rows of the 3D view scroll sideways instead of piling up */
+.mbinline .mbmenu .mbsub { position: static; width: auto; max-width: none; margin: 2px 0 4px 18px; border: 0; border-left: 2px solid var(--line2); box-shadow: none; padding: 0; }
+.mbinline .mbmenu .mbitem.hassub { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; }
+.mbinline .mbmenu .mbitem.hassub > .mbsub { grid-column: 1 / -1; }
+@media (max-width: 700px) {
+  .vhead .tools, .vhead .vtool { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
+  .vhead .tools::-webkit-scrollbar, .vhead .vtool::-webkit-scrollbar { display: none; }
+  .vhead .vgrp, .vhead .seg { flex: none; flex-wrap: nowrap; }
+  .vhead .tools > *, .vhead .vtool > * { flex: none; }
+  .vhead .tools .grow { display: none; }
+  .vhead .seg em { display: none; }
+  .vhead .vgrp > em { display: none; }
+}
+.mbinline .mbmenu .mbitem { white-space: normal; } .mbinline .mbmenu { max-width: calc(100vw - 12px); }
+/* (placed on the screen, a menu would otherwise stretch to the whole window width) */
+.menu { max-width: calc(100vw - 12px); box-sizing: border-box; }
+.optmenu { width: 340px; } .showmenu { width: 270px; } .lookmenu { width: 320px; } .cammenu { width: 210px; }
+.wsmenu:not(.optmenu):not(.lookmenu):not(.cammenu), .newmenu, #exportMenu { width: max-content; max-width: min(380px, calc(100vw - 12px)); }
+.vhead .seg em { display: none; }
+.pivlbl { font-size: 10px; letter-spacing: .09em; text-transform: uppercase; color: var(--dim); margin: 0 6px 0 10px; align-self: center; }
+.vhead .vtool { gap: 6px 8px; }
