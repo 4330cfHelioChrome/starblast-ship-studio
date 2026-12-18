@@ -79,7 +79,7 @@
       if (it.off && it.off()) b.disabled = true;
       if (it.sub) {
         b.classList.add('hassub'); const sub = el('div', 'menu mbmenu mbsub'); sub.setAttribute('role', 'menu'); sub.hidden = true; b.appendChild(sub);
-        const show = () => { box.querySelectorAll(':scope > .mbitem > .mbsub').forEach(x => { if (x !== sub) x.hidden = true; }); fill(sub, it.sub(), depth + 1); sub.hidden = false; placeSub(sub); };
+        const show = () => { box.querySelectorAll(':scope > .mbitem > .mbsub').forEach(x => { if (x !== sub) x.hidden = true; }); fill(sub, it.sub(), depth + 1); sub.hidden = false; placeSub(sub); const root = box.closest('.mbmenu:not(.mbsub)'); if (root && document.documentElement.classList.contains('mbinline')) { placePopup(root); sub.scrollIntoView({ block: 'nearest' }); } };
         b.addEventListener('pointermove', () => { if (sub.hidden) show(); }); b.addEventListener('click', e => { if (e.target.closest('.mbsub') !== sub) { e.stopPropagation(); show(); } });
         b.addEventListener('keydown', e => { if (e.key === 'ArrowRight') { e.preventDefault(); show(); const f = sub.querySelector('.mbitem:not(:disabled)'); if (f) f.focus(); } });
       } else {
@@ -90,6 +90,7 @@
     }
   }
   function placeSub(sub) {
+    if (document.documentElement.classList.contains('mbinline')) { sub.style.top = ''; return; }
     sub.classList.remove('left'); const r = sub.getBoundingClientRect();
     if (r.right > innerWidth - 6) sub.classList.add('left');
     if (r.bottom > innerHeight - 6) sub.style.top = Math.max(-r.top + 6, innerHeight - 6 - r.bottom) + 'px'; else sub.style.top = '';
@@ -183,6 +184,32 @@
       return true;
     },
   };
-  function init() { initMenubar(); initMode(); initStatus(); initFolds(); }
+  /* ---------- pop-up menus always fit the window ----------
+     An open menu is placed on the screen itself (fixed), under its button, moved left / up or given a scroll bar when it would run out of the window, so it is
+     never cut off by the panel it belongs to (on a phone the header rows of the 3D view scroll sideways). Small or short windows show submenus inside their menu. */
+  function placePopup(m) {
+    if (m.hidden || m.classList.contains('mbsub')) return;
+    const wrap = m.parentElement, anchor = wrap && (wrap.querySelector(':scope > button') || wrap); if (!anchor) return;
+    Object.assign(m.style, { position: 'fixed', right: 'auto', bottom: 'auto', left: '0px', top: '0px', maxHeight: '', overflowY: '', zIndex: '1000' });
+    const a = anchor.getBoundingClientRect(), r = m.getBoundingClientRect(), g = 6, vw = innerWidth, vh = innerHeight;
+    const left = Math.max(g, Math.min(a.left, vw - g - r.width));
+    let top = a.bottom + 4;
+    if (top + r.height > vh - g) {
+      if (a.top - 4 - r.height >= g) top = a.top - 4 - r.height;                                     // room above: open upwards
+      else { top = Math.max(g, Math.min(top, vh - g - r.height)); if (r.height > vh - 2 * g) { top = g; m.style.maxHeight = (vh - 2 * g) + 'px'; m.style.overflowY = 'auto'; } }
+    }
+    m.style.left = left + 'px'; m.style.top = top + 'px';
+  }
+  function initPopups() {
+    const small = () => document.documentElement.classList.toggle('mbinline', innerWidth < 700 || innerHeight < 520);
+    small(); addEventListener('resize', small);
+    const menus = [...document.querySelectorAll('.menu')].filter(m => !m.classList.contains('mbsub'));
+    const mo = new MutationObserver(list => { for (const r of list) if (!r.target.hidden) placePopup(r.target); });
+    menus.forEach(m => mo.observe(m, { attributes: true, attributeFilter: ['hidden'] }));
+    const again = () => menus.forEach(m => { if (!m.hidden) placePopup(m); });
+    addEventListener('resize', again); addEventListener('scroll', e => { if (!(e.target instanceof Element && e.target.closest('.menu'))) again(); }, true);
+  }
+
+  function init() { initMenubar(); initMode(); initStatus(); initFolds(); initPopups(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
