@@ -251,7 +251,7 @@ const Workspace = (() => {
     $('flameOn').onchange = e => { viewer.setFlameAnim(e.target.checked); };
     $('mirOn').onchange = e => { mirOn = e.target.checked; saveOpts(); }; $('wrapOn').onchange = e => { wrapOn = e.target.checked; saveOpts(); };
     const pb = () => $('propBtn').setAttribute('aria-pressed', String(propOn)); pb();
-    window.__setProp = () => { propOn = !propOn; set(); pb(); saveOpts(); viewer.toast('Proportional editing ' + (propOn ? 'on' : 'off') + (edit ? '' : ' (it works on the rings in Edit mode)')); };
+    window.__setProp = () => { propOn = !propOn; set(); pb(); saveOpts(); viewer.redraw(); viewer.toast('Proportional editing ' + (propOn ? 'on' : 'off') + (edit ? '' : ' (it works on the rings in Edit mode)')); };
     $('propBtn').onclick = () => window.__setProp(); $('propOn').addEventListener('change', pb);
   }
   const smooth = x => x * x * (3 - 2 * x);
