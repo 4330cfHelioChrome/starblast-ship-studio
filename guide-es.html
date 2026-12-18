@@ -142,7 +142,7 @@
 <li><kbd>F</kbd> <b>rellena</b> un extremo abierto: selecciona el primer o el último ring y un ring plano de ancho 0 lo cierra. <kbd>M</kbd> <b>fusiona</b> los rings seleccionados por su centro en un solo punto.</li>
 <li><kbd>W</kbd> <b>subdivide</b>: un ring nuevo entre dos rings vecinos seleccionados. <kbd>Ctrl+B</kbd> <b>bisela</b> los rings seleccionados (no los de los extremos): cada ring se sustituye por dos, cortando la esquina del perfil; otra vez para un corte más fino.</li>
 <li><kbd>X</kbd> / <kbd>Delete</kbd> borra los rings seleccionados (siempre quedan al menos dos; sin rings seleccionados no se borra nada).</li>
-<li><kbd>O</kbd> activa la <b>edición proporcional</b> (también el botón <b>Prop</b>): mover o escalar rings arrastra también los rings vecinos, cada vez menos con la distancia (Options fija cuántos).</li>
+<li><kbd>O</kbd> activa la <b>edición proporcional</b> (también el botón <b>Prop</b>): mover o escalar rings arrastra también los rings vecinos, cada vez menos con la distancia dentro de un radio, que se ve como un círculo alrededor de los rings seleccionados en Edit mode. Arrastra el borde del círculo, usa la rueda durante G / S, o escribe el radio en Options.</li>
 <li><b>Mirror editing</b> (Options): un body separado de su imagen espejo (nombres que acaban en <code>_L</code> o <code>_mirror</code>) lo sigue: el mismo cambio se hace, en espejo, en el otro lado.</li>
 </ul>
 <p>En Edit mode <kbd>W</kbd> y <kbd>E</kbd> son Subdivide y Extrude, así que usa <kbd>1</kbd>–<kbd>4</kbd> para las herramientas allí.</p>
@@ -154,7 +154,7 @@
 <ul>
 <li><b>Pivot</b>: alrededor de qué giran y escalan las transformaciones: el centro de la selección (los huecos entre piezas también giran y escalan), cada pieza por separado, o el origen de la nave. (<kbd>,</kbd>)</li>
 <li><b>Snap to</b>: con Snap activado, los movimientos se ajustan a pasos de la cuadrícula, o a los <i>puntos de otras piezas</i> (un círculo amarillo muestra el punto; con una tecla de eje el movimiento se ajusta a lo largo de ese eje).</li>
-<li><b>Proportional editing</b> (siempre desactivada al abrir la página) y su <b>Falloff</b>; <b>Mirror editing</b>.</li>
+<li><b>Proportional editing</b> (siempre desactivada al abrir la página) y su <b>Radius</b> (en las unidades del código de la nave); <b>Mirror editing</b>.</li>
 <li><b>Wrap the pointer at the view edge</b>: como en Blender, el puntero sale por el otro lado mientras arrastras. El navegador bloquea el puntero para esto y muestra su propio aviso “pulsa Esc”, así que está desactivado por defecto.</li>
 <li><b>Animate booster flames</b> y la calidad de <b>Picture</b>: ver <a href="#speed">Si va lento</a>.</li>
 </ul>
