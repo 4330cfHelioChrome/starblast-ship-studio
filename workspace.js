@@ -233,21 +233,21 @@ const Workspace = (() => {
   }
 
   /* ---------- options: pivot, snap target, proportional and mirror editing ---------- */
-  let pivot = 'median', snapMode = 'grid', propOn = false, propR = 2, mirOn = false, wrapOn = false;
+  let pivot = 'median', snapMode = 'grid', propOn = false, propR = 30, mirOn = false, wrapOn = false;
   const OPTKEY = 'ship-studio:opts';
   let qualNow = 'fast';
   const PIVOTS = [['median', 'Middle of the selection'], ['individual', 'Each part by itself'], ['origin', 'Ship origin']];
   function cyclePivot() { const i = PIVOTS.findIndex(p => p[0] === pivot), n = PIVOTS[(i + 1) % PIVOTS.length]; pivot = n[0]; $('pivotSel').value = pivot; saveOpts(); viewer.toast('Pivot: ' + n[1]); viewer.redraw(); }
-  function saveOpts(q) { if (q) qualNow = q; try { localStorage.setItem(OPTKEY, JSON.stringify({ pivot, snapMode, propR, mirOn, wrapOn, qual: qualNow })); } catch (e) {} }
+  function saveOpts(q) { if (q) qualNow = q; try { localStorage.setItem(OPTKEY, JSON.stringify({ pivot, snapMode, propRad: propR, mirOn, wrapOn, qual: qualNow })); } catch (e) {} }
   function initOpts() {
     let qual = 'fast';
-    try { const o = JSON.parse(localStorage.getItem(OPTKEY) || '{}'); if (o.pivot) pivot = o.pivot; if (o.snapMode) snapMode = o.snapMode; if (o.propR) propR = o.propR; mirOn = !!o.mirOn; wrapOn = !!o.wrapOn; if (o.qual) qual = o.qual; } catch (e) {}
+    try { const o = JSON.parse(localStorage.getItem(OPTKEY) || '{}'); if (o.pivot) pivot = o.pivot; if (o.snapMode) snapMode = o.snapMode; if (o.propRad >= 2) propR = Math.min(400, o.propRad); mirOn = !!o.mirOn; wrapOn = !!o.wrapOn; if (o.qual) qual = o.qual; } catch (e) {}
     propOn = false; qualNow = qual;                                           // proportional editing always starts off
     $('qualSel').value = qual; viewer.setQuality(qual); $('qualSel').onchange = e => { qual = e.target.value; viewer.setQuality(qual); saveOpts(qual); };
-    const set = () => { $('pivotSel').value = pivot; $('snapTo').value = snapMode; $('propOn').checked = propOn; $('propR').value = String(propR); $('mirOn').checked = mirOn; $('wrapOn').checked = wrapOn; };
+    const set = () => { $('pivotSel').value = pivot; $('snapTo').value = snapMode; $('propOn').checked = propOn; $('propR').value = String(Math.round(propR)); $('mirOn').checked = mirOn; $('wrapOn').checked = wrapOn; };
     set();
     $('pivotSel').onchange = e => { pivot = e.target.value; saveOpts(); viewer.redraw(); }; $('snapTo').onchange = e => { snapMode = e.target.value; saveOpts(); };
-    $('propOn').onchange = e => { propOn = e.target.checked; saveOpts(); viewer.redraw(); }; $('propR').onchange = e => { propR = +e.target.value; saveOpts(); };
+    $('propOn').onchange = e => { propOn = e.target.checked; saveOpts(); viewer.redraw(); }; $('propR').onchange = e => { setPropR(+e.target.value, true); };
     $('flameOn').onchange = e => { viewer.setFlameAnim(e.target.checked); };
     $('mirOn').onchange = e => { mirOn = e.target.checked; saveOpts(); }; $('wrapOn').onchange = e => { wrapOn = e.target.checked; saveOpts(); };
     const pb = () => $('propBtn').setAttribute('aria-pressed', String(propOn)); pb();
@@ -255,12 +255,50 @@ const Workspace = (() => {
     $('propBtn').onclick = () => window.__setProp(); $('propOn').addEventListener('change', pb);
   }
   const smooth = x => x * x * (3 - 2 * x);
-  function ringTargets() {                                                    // the selected rings (weight 1) and, with proportional editing, their neighbours (weight falling off)
-    const n = ringCount(), side = edit.secs[0].side, set = edit.secs.map(s => s.sec), out = [];
-    for (let q = 0; q < n; q++) {
-      const d = Math.min(...set.map(s => Math.abs(q - s))); if (d === 0) out.push({ sec: q, side, w: 1 }); else if (propOn && d <= propR) out.push({ sec: q, side, w: smooth(1 - d / (propR + 1)) });
+  // Proportional editing reaches every ring whose middle is within a radius (in the units of the ship code) of a selected ring's middle: the circle drawn in the 3D view.
+  const PROP_MIN = 2, PROP_MAX = 400;
+  function setPropR(v, fromInput) {
+    if (!Number.isFinite(v)) return; propR = Math.max(PROP_MIN, Math.min(PROP_MAX, v)); if (!fromInput || +$('propR').value !== propR) $('propR').value = String(Math.round(propR * 10) / 10);
+    saveOpts(); viewer.redraw();
+  }
+  const dataUnit = () => 0.01 * (Number(ship && ship.scale) || 1);           // model units per data unit (the numbers in the code)
+  function ringMid(sc, m) { let x = 0, y = 0, z = 0; for (const i of sc.v) { const p = m.vertices[i]; x += p[0]; y += p[1]; z += p[2]; } const n = sc.v.length || 1; return [x / n, y / n, z / n]; }
+  function ringDists() {                                                      // every ring of the part with its distance to the nearest selected ring (0 = selected)
+    const m = viewer.model(), side = edit.secs[0].side, set = new Set(edit.secs.map(s => s.sec));
+    const all = m ? m.sections.filter(x => x.key === edit.id && x.side === side) : [];
+    const mids = new Map(all.map(sc => [sc.sec, ringMid(sc, m)])), pick = all.filter(sc => set.has(sc.sec)).map(sc => mids.get(sc.sec)), u = dataUnit();
+    return all.map(sc => { const c = mids.get(sc.sec); return { sec: sc.sec, side, d: set.has(sc.sec) ? 0 : pick.length ? Math.min(...pick.map(p => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]))) / u : Infinity }; });   // in data units
+  }
+  function ringTargets(dists) {                                               // the selected rings (weight 1) and, with proportional editing, those within the radius (weight falling off)
+    const out = [];
+    for (const r of dists || ringDists()) { if (r.d === 0) out.push({ sec: r.sec, side: r.side, w: 1 }); else if (propOn && r.d < propR) out.push({ sec: r.sec, side: r.side, w: smooth(1 - r.d / propR) }); }
+    return out;
+  }
+  // the circles on the screen: one round each selected ring, as wide as the radius (a sphere seen from the camera)
+  function propCircles() {
+    if (!propOn || !edit || edit.pt || !edit.secs.length) return [];
+    const m = viewer.model(); if (!m) return [];
+    const proj = viewer.projector(), out = [];
+    for (const s of edit.secs.slice(0, 8)) {
+      const sc = m.sections.find(x => x.key === edit.id && sameSec(x, s)); if (!sc) continue;
+      const c = ringMid(sc, m), o = proj(c); if (o.w <= 0) continue;
+      const u = dataUnit(), d = [[u, 0, 0], [0, u, 0], [0, 0, u]].map(v => { const q = proj([c[0] + v[0], c[1] + v[1], c[2] + v[2]]); return Number.isFinite(q.x) ? (q.x - o.x) ** 2 + (q.y - o.y) ** 2 : 0; });
+      const pxu = Math.sqrt((d[0] + d[1] + d[2]) / 2);                    // pixels per data unit
+      if (pxu > 0) out.push({ x: o.x, y: o.y, pxu, r: propR * pxu });
     }
     return out;
+  }
+  let propDrag = null, propHot = false;
+  const propEdge = p => propCircles().find(c => Math.abs(Math.hypot(p.x - c.x, p.y - c.y) - c.r) <= 8) || null;
+  function drawPropCircles(g) {
+    propCircles().forEach((c, i) => {
+      g.save(); g.beginPath(); g.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+      g.fillStyle = 'rgba(255,210,122,.07)'; g.fill();
+      g.setLineDash(propDrag || propHot ? [] : [7, 5]); g.strokeStyle = propDrag || propHot ? '#ffe3a8' : 'rgba(255,210,122,.85)'; g.lineWidth = propDrag || propHot ? 2.5 : 1.5; g.stroke();
+      g.setLineDash([]); g.fillStyle = '#ffd27a'; g.beginPath(); g.arc(c.x + c.r, c.y, 3.5, 0, Math.PI * 2); g.fill();
+      g.font = '11px system-ui, sans-serif'; g.fillStyle = 'rgba(255,226,170,.95)'; g.textAlign = 'left'; if (!i) g.fillText(Math.round(propR * 10) / 10 + ' units', c.x + c.r + 8, c.y + 4);
+      g.restore();
+    });
   }
   const mixF = (F, w) => (typeof F === 'number' ? 1 + (F - 1) * w : { x: 1 + (F.x - 1) * w, y: 1 + (F.y - 1) * w, z: 1 + (F.z - 1) * w });
   const partnerOf = id => {                                                   // the other half of a separated pair: name_L or name_mirror
@@ -1272,6 +1310,7 @@ const Workspace = (() => {
       }
     }
     if (edit) drawEdit(g, m, P);
+    drawPropCircles(g);
     drawWrapCursor(g, w, h);
     if (op && op.snapT) { const q = viewer.toScreen(op.snapT); g.save(); g.strokeStyle = '#ffd27a'; g.lineWidth = 2; g.beginPath(); g.arc(q.x, q.y, 9, 0, 7); g.stroke(); g.restore(); }
     drawBoxSel(g);
@@ -1336,7 +1375,7 @@ const Workspace = (() => {
     if (type === 'rotate' && !sel.some(i => kindOf(i) !== 'torus')) { api.status('Rings have no angle to turn.'); return false; }
     const c = pivot === 'origin' && !edit && type !== 'move' ? [0, 0, 0] : selBox(); if (!c) return false;
     op = { sub: subSel && { ...subSel }, secs: edit && !edit.pt && edit.secs.length ? edit.secs.map(s => ({ ...s })) : null, pt: edit && edit.pt ? { ...edit.pt } : null, eid: edit && edit.id, type, axis, m0: from || mouse || { x: viewer.rect().width / 2, y: viewer.rect().height / 2 }, base: E.clone(ship), ids: E.withDescendants(ship, sel), sel: sel.slice(), c, num: '', value: 0, snap: false, drag: !!from };       // the children of a moved part move with it
-    op.pivot = pivot; op.rings = op.secs ? ringTargets() : null; op.touch = [...op.ids, ...sel, op.eid, op.eid ? partnerOf(op.eid) : null].filter(Boolean);
+    op.pivot = pivot; op.dist = op.secs ? ringDists() : null; op.rings = op.dist ? ringTargets(op.dist) : null; op.touch = [...op.ids, ...sel, op.eid, op.eid ? partnerOf(op.eid) : null].filter(Boolean);
     if (type === 'move' && snapMode === 'points') {
       const m = viewer.model(), skip = new Set();
       if (m) { if (op.secs || op.pt) { for (const sc of m.sections) if (sc.key === op.eid && (op.pt ? sameSec(sc, op.pt) : op.secs.some(s => sameSec(s, sc)))) sc.v.forEach((vi, u) => { if (!op.pt || u === op.pt.u) skip.add(vi); }); } else for (const f of m.faces) if (op.ids.includes(f.key)) f.i.forEach(vi => skip.add(vi)); op.cand = snapCandidates(skip); }
@@ -1500,6 +1539,7 @@ const Workspace = (() => {
         const p = rel(e); mouse = p;
         if (boxArm) { boxArm = false; viewer.canvas.classList.remove('tool-box'); boxSel = { x0: p.x, y0: p.y, x1: p.x, y1: p.y, add: e.shiftKey || e.ctrlKey }; return true; }
         if (op) { endOp(true); return true; }
+        { const pc = propEdge(p); if (pc) { propDrag = pc; viewer.redraw(); return true; } }                 // the edge of the proportional-editing circle: drag to change the radius
         { const ch = compassHit(p); if (ch) { const cur = viewer.axisView(), flip = k => (k[0] === '+' ? '-' : '+') + k[1]; viewer.viewAxis(cur === ch ? flip(ch) : ch); return true; } }       // the same ball again: the other end of that axis
         const h = sel.length ? gizmoHit(p) : null;
         if (h) { startOp(h.type, h.axis, p); op.ctrl = e.ctrlKey; return true; }
@@ -1507,17 +1547,22 @@ const Workspace = (() => {
         if (e.pointerType === 'touch') return false;                                   // touch: a drag still turns the view
         boxSel = { x0: p.x, y0: p.y, x1: p.x, y1: p.y, add: e.shiftKey || e.ctrlKey }; return true;       // mouse: a left drag is a box select; a click without a drag still picks
       },
-      move(e) { if (boxSel) { const q = rel(e); boxSel.x1 = q.x; boxSel.y1 = q.y; viewer.redraw(); return; }
+      move(e) { if (propDrag) { const q = rel(e); setPropR(Math.hypot(q.x - propDrag.x, q.y - propDrag.y) / propDrag.pxu); return; }
+        if (boxSel) { const q = rel(e); boxSel.x1 = q.x; boxSel.y1 = q.y; viewer.redraw(); return; }
         const p = opPt(e); if (!(lock && op)) mouse = p; if (op) { op.ctrl = e.ctrlKey; op.shift = e.shiftKey; updateOp(p); } },
-      up() { if (boxSel) { finishBox(); return; } if (op && op.drag) endOp(true); },
+      up() { if (propDrag) { propDrag = null; viewer.redraw(); return; } if (boxSel) { finishBox(); return; } if (op && op.drag) endOp(true); },
       hover(e) {
         if (!(lock && op)) mouse = rel(e); altHeld = e.altKey;
         if (op) { if (!op.drag) { op.ctrl = e.ctrlKey; op.shift = e.shiftKey; updateOp(lock ? opPt(e) : mouse); } return; }                  // G / R / S: the mouse drives the operation
+        { const hot = !!propEdge(mouse); if (hot !== propHot) { propHot = hot; viewer.canvas.classList.toggle('tool-handle', hot); viewer.redraw(); } }
         if (hoverRaf) return;
         hoverRaf = requestAnimationFrame(() => { hoverRaf = 0; if (cut) { updateCutHover(); return; } const ch = compassHit(mouse); if (ch !== cHover) { cHover = ch; cv.classList.toggle('tool-handle', !!ch); viewer.redraw(); } if (ch) return; updateGizmoHover(); const h = gHover || edit ? null : pick(mouse.x, mouse.y); if (h !== hover) { hover = h; cv.classList.toggle('tool-pick', !!h); viewer.redraw(); } updateAltHover(); });
       },
       leave() { if (hover || hoverSec || gHover || cHover) { hover = null; hoverSec = null; gHover = null; cHover = null; viewer.redraw(); } },
-      wheel(e) { if (!cut) return false; cut.n = Math.max(1, Math.min(30, cut.n + (e.deltaY < 0 ? 1 : -1))); cutText(); viewer.redraw(); return true; },
+      wheel(e) {
+        if (op && op.rings && propOn) { setPropR(propR * (e.deltaY < 0 ? 1.12 : 1 / 1.12)); op.rings = ringTargets(op.dist); updateOp(op.last || op.m0); return true; }        // during G / S: the wheel sets the radius, like Blender
+        if (propOn && !cut && !op && propEdge(mouse)) { setPropR(propR * (e.deltaY < 0 ? 1.12 : 1 / 1.12)); return true; }
+        if (!cut) return false; cut.n = Math.max(1, Math.min(30, cut.n + (e.deltaY < 0 ? 1 : -1))); cutText(); viewer.redraw(); return true; },
       dbl: true,
     });
     cv.addEventListener('pointerup', e => {
