@@ -439,8 +439,8 @@ const Workspace = (() => {
   function faceAt(m, P, p) {                                                  // the face of the edited part under a screen point (the nearest one)
     let best = null, bd = Infinity;
     const side = (a, b, c) => (a.x - c.x) * (b.y - c.y) - (b.x - c.x) * (a.y - c.y);
-    for (const f of m.faces) {
-      if (f.key !== edit.id) continue; const a = P[f.i[0]], b = P[f.i[1]], c = P[f.i[2]]; if (!a || !b || !c || a.w <= 0 || b.w <= 0 || c.w <= 0) continue;
+    for (const f of partFaces(m, [edit.id])) {
+      const a = P[f.i[0]], b = P[f.i[1]], c = P[f.i[2]]; if (!a || !b || !c || a.w <= 0 || b.w <= 0 || c.w <= 0) continue;
       const d1 = side(p, a, b), d2 = side(p, b, c), d3 = side(p, c, a);
       if (!((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0))) { const d = (a.d + b.d + c.d) / 3; if (d < bd) { bd = d; best = f; } }
     }
@@ -469,7 +469,7 @@ const Workspace = (() => {
   function drawEdit(g, m, P) {
     const secs = m.sections.filter(x => x.key === edit.id); g.save(); g.lineJoin = 'round';
     const fs = new Set(facesOf());
-    if (fs.size) { g.fillStyle = 'rgba(255,210,122,.22)'; for (const f of m.faces) { if (f.key !== edit.id || !fs.has(f.seg) || f.part === 'ring') continue; const a = P[f.i[0]], b = P[f.i[1]], c = P[f.i[2]]; if (a.w <= 0 || b.w <= 0 || c.w <= 0) continue; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.lineTo(c.x, c.y); g.closePath(); g.fill(); } }
+    if (fs.size) { g.fillStyle = 'rgba(255,210,122,.22)'; for (const f of partFaces(m, [edit.id])) { if (!fs.has(f.seg) || f.part === 'ring') continue; const a = P[f.i[0]], b = P[f.i[1]], c = P[f.i[2]]; if (a.w <= 0 || b.w <= 0 || c.w <= 0) continue; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.lineTo(c.x, c.y); g.closePath(); g.fill(); } }
     for (const sc of secs) {
       const on = edit.secs.some(x => sameSec(x, sc)), q = sc.v.map(i => P[i]); if (q.some(a => a.w <= 0)) continue;
       g.beginPath(); q.forEach((a, i) => (i ? g.lineTo(a.x, a.y) : g.moveTo(a.x, a.y))); if (q.length > 2) g.closePath();
@@ -623,7 +623,7 @@ const Workspace = (() => {
   const AXI = { x: 1, y: 0, z: 2 };                                               // the model's index of the data axes: x = sideways (F), y = along (L), z = up (A)
   function partCenters(list) {
     const m = viewer.model(), lo = {}, hi = {}; if (!m) return {};
-    for (const f of m.faces) if (list.includes(f.key)) for (const i of f.i) { const v = m.vertices[i], a = lo[f.key] || (lo[f.key] = [1e9, 1e9, 1e9]), b = hi[f.key] || (hi[f.key] = [-1e9, -1e9, -1e9]); for (let k = 0; k < 3; k++) { if (v[k] < a[k]) a[k] = v[k]; if (v[k] > b[k]) b[k] = v[k]; } }
+    for (const f of partFaces(m, list)) for (const i of f.i) { const v = m.vertices[i], a = lo[f.key] || (lo[f.key] = [1e9, 1e9, 1e9]), b = hi[f.key] || (hi[f.key] = [-1e9, -1e9, -1e9]); for (let k = 0; k < 3; k++) { if (v[k] < a[k]) a[k] = v[k]; if (v[k] > b[k]) b[k] = v[k]; } }
     const out = {}; for (const id of Object.keys(lo)) out[id] = lo[id].map((x, k) => (x + hi[id][k]) / 2); return out;
   }
   function shiftParts(moves, axis) {                                              // moves: id -> distance in model units along the axis
@@ -983,6 +983,8 @@ const Workspace = (() => {
   }
 
   /* ---------- picking and the overlay ---------- */
+  // the faces of some parts only (the model knows where each part's faces are), instead of a pass over every face of the ship
+  function partFaces(m, keys) { const has = k => (keys.has ? keys.has(k) : keys.includes(k)); if (!m.parts) return m.faces.filter(f => has(f.key)); const out = []; for (const p of m.parts) if (has(p.key)) for (let k = p.f0, e = p.f0 + p.nf; k < e; k++) out.push(m.faces[k]); return out; }
   const pick = (x, y) => { const f = pickFace(x, y); return f ? f.key : null; };
   // the model's points on the screen, worked out once for the same camera and model (the objects are reused, nothing is allocated per frame)
   let pc = { m: null, sig: '', P: [] };
@@ -990,7 +992,7 @@ const Workspace = (() => {
     const sig = viewer.camSig();
     if (pc.m === m && pc.sig === sig) return pc.P;
     const proj = viewer.projector(), V = m.vertices, P = pc.P;
-    for (let i = 0; i < V.length; i++) { const r = proj(V[i]), o = P[i]; if (o) { o.x = r.x; o.y = r.y; o.d = r.d; o.w = r.w; } else P[i] = r; }
+    for (let i = 0; i < V.length; i++) P[i] = proj(V[i], P[i]);
     P.length = V.length; pc = { m, sig, P }; return P;
   }
   function pickFace(x, y) {
@@ -1274,15 +1276,13 @@ const Workspace = (() => {
     if (gridOn) drawGrid(g, w, h, proj, m);
     if (cut) drawCut(g, proj);
     if (axesOn || activeAxes().length) drawAxes(g, w, h, m);
-    const paint = (keys, fill, stroke, lw) => {
-      g.lineJoin = 'round';
-      for (const f of m.faces) {
-        if (!keys.includes(f.key)) continue;
-        const a = P[f.i[0]], b = P[f.i[1]], c = P[f.i[2]];
-        g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.lineTo(c.x, c.y); g.closePath();
-        if (fill) { g.fillStyle = fill; g.fill(); }
-        if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); }
-      }
+    const paint = (keys, fill, stroke, lw) => {                                    // the faces of these parts as one path: one fill and one stroke (not one per face)
+      g.lineJoin = 'round'; g.beginPath();
+      const tri = f => { const a = P[f.i[0]], b = P[f.i[1]], c = P[f.i[2]]; g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.lineTo(c.x, c.y); g.lineTo(a.x, a.y); };   // (closed by hand: closePath on a long path is slow)
+      if (m.parts) { for (const p of m.parts) if (keys.includes(p.key)) for (let k = p.f0, e = p.f0 + p.nf; k < e; k++) tri(m.faces[k]); }
+      else for (const f of m.faces) if (keys.includes(f.key)) tri(f);
+      if (fill) { g.fillStyle = fill; g.fill(); }
+      if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); }
     };
     if (xrayOn) {                                                                  // X-ray: thin edges of every face
       g.strokeStyle = 'rgba(200,210,230,.22)'; g.lineWidth = 1; g.beginPath();
