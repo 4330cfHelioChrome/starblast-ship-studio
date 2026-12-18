@@ -45,15 +45,16 @@
 <p>무엇을 바꾸든 Code 탭이 다시 쓰이고, 코드를 바꾸면 3D에 바로 반영된다. 코드에 직접 적은 주석은 마우스로 편집하면 유지되지 않는다. <kbd>Ctrl+Z</kbd>는 마우스 편집을 되돌린다. 작업은 이 브라우저에 자동 저장된다.</p>
 
 <h2 id="screen">화면 구성</h2>
-<figure><img src="guide-img/topbar.jpg" alt="맨 윗줄: 왼쪽에 파일 버튼, 오른쪽에 Help, Guide, 자매 사이트." loading="lazy"><figcaption>맨 윗줄: 왼쪽에 파일 버튼, 오른쪽에 Help, Guide, 자매 사이트.</figcaption></figure>
+<figure><img src="guide-img/topbar.jpg" alt="맨 윗줄: 메뉴(File, Edit, Add, View, Help), Find ship과 Save, 오른쪽에 자매 사이트." loading="lazy"><figcaption>맨 윗줄: 메뉴(File, Edit, Add, View, Help), Find ship과 Save, 오른쪽에 자매 사이트.</figcaption></figure>
 
 <table class="keys">
+<tr><td>File · Edit · Add · View · Help</td><td>Blender처럼 생긴 메뉴 바. <b>File</b>: New ship, Open code, Find ship, Save, Export. <b>Edit</b>: Undo, Redo, 복제, 삭제, Link, More tools, Edit mode, Proportional editing, Snap, Check, Options. <b>Add</b>: 새 부품과 참고 이미지. <b>View</b>: 카메라 시점, Grid, Axes, X-ray, View·Look 메뉴, Fire. <b>Help</b>: 빠른 도움말, 이 가이드, Report a bug. 메뉴 하나를 연 상태에서 바를 따라 마우스를 옮기면 다른 메뉴가 열리고, 화살표 키도 된다.</td></tr>
 <tr><td>Find ship</td><td>Starblast Ship Index의 함선과 모드를 검색해 불러온다(원본에서 실시간으로 읽으며, 여기에는 아무것도 저장하지 않는다). <kbd>Esc</kbd>로 닫는다.</td></tr>
-<tr><td>Open code</td><td>ship editor 코드, 함선 객체(JSON), 모딩 스크립트를 붙여 넣거나 연다. 스크립트에 함선이 여러 개면 하나를 고른다.</td></tr>
+<tr><td>File → Open code</td><td>ship editor 코드, 함선 객체(JSON), 모딩 스크립트를 붙여 넣거나 연다. 스크립트에 함선이 여러 개면 하나를 고른다.</td></tr>
 <tr><td>Save</td><td>함선을 ship editor 코드로 내려받는다(<kbd>Ctrl+S</kbd>). <a href="#save">저장과 내보내기</a> 참고.</td></tr>
-<tr><td>New ship</td><td>Fly에서 다시 시작한다(저장하지 않은 변경이 있으면 먼저 묻는다).</td></tr>
-<tr><td>Export ▾</td><td>모딩 코드, 이미지, 3D 모델, 텍스처 맵(<kbd>Ctrl+E</kbd>).</td></tr>
-<tr><td>Help / Guide</td><td>Help는 주요 조작을 한눈에 보여주고, Guide는 이 페이지다.</td></tr>
+<tr><td>File → New ship</td><td>Fly에서 다시 시작한다(저장하지 않은 변경이 있으면 먼저 묻는다).</td></tr>
+<tr><td>File → Export</td><td>모딩 코드, 이미지, 3D 모델, 텍스처 맵(<kbd>Ctrl+E</kbd>).</td></tr>
+<tr><td>Help</td><td>Help는 주요 조작을 한눈에 보여주고, Guide는 이 페이지다.</td></tr>
 </table>
 <h3>Workspace (왼쪽)</h3>
 <p>모든 부품의 목록: body, wing, ring, 그다음 참고 이미지. 클릭하면 선택, <kbd>Shift</kbd>+클릭은 범위 선택, <kbd>F2</kbd>나 두 번째 클릭은 이름 바꾸기, 행 끝의 점은 부품 숨기기, 부품을 다른 부품 위로 끌어다 놓으면 자식이 된다. <b>Filter parts</b>는 이름으로 검색한다.</p>
@@ -69,19 +70,20 @@
 </div>
 
 <h3>3D 뷰 (가운데)</h3>
-<p>위쪽에는 도구(Select, Move, Rotate, Scale), <b>Upgrade</b> 스위치(None / Full / Range: 대포 발사체를 그리는 방식. 처음에는 Full), <b>Fire</b>, <b>Undo</b>, <b>Redo</b>가 있다. 터치 화면에서는 <b>Multi</b>와 <b>Section</b>이 <kbd>Shift</kbd>와 <kbd>Alt</kbd>를 대신한다. 아래에는 버튼 그룹이 세 개 있다:</p>
-<figure><img src="guide-img/toolbar.jpg" alt="3D 뷰 아래의 버튼: Edit, Show, Camera." loading="lazy"><figcaption>3D 뷰 아래의 버튼: Edit, Show, Camera.</figcaption></figure>
+<p>위쪽 헤더는 두 줄이다. 첫 줄: <b>모드</b>(Object mode / Edit mode, <kbd>Tab</kbd>과 같다), 도구(Select, Move, Rotate, Scale), <b>Upgrade</b> 스위치(None / Full / Range: 대포 발사체를 그리는 방식. 처음에는 Full), <b>Fire</b>. 터치 화면에서는 <b>Multi</b>와 <b>Section</b>이 <kbd>Shift</kbd>와 <kbd>Alt</kbd>를 대신한다. 둘째 줄에는 편집, 표시, 카메라, 모습 설정이 있다. Undo와 Redo는 Edit 메뉴에 있다(<kbd>Ctrl+Z</kbd>, <kbd>Ctrl+Shift+Z</kbd>).</p>
+<figure><img src="guide-img/toolbar.jpg" alt="3D 뷰의 헤더." loading="lazy"><figcaption>3D 뷰의 헤더.</figcaption></figure>
 
 <table class="keys">
-<tr><td>EDIT</td><td><b>Prop</b>(proportional editing), <b>Edit</b>(edit mode), <b>Snap</b>과 그 간격(1, 2, 5, 10, 25 유닛).</td></tr>
-<tr><td>SHOW</td><td><b>Grid</b>, <b>Axes</b>, <b>X-ray</b>, <b>Options ▾</b>, <b>Check</b>, <b>View ▾</b>.</td></tr>
-<tr><td>CAMERA</td><td><b>Invert up/down</b>은 위아래 드래그 방향을 바꾼다. <b>Top, Bottom, Side, Front, 3D</b>는 시점을 정한다.</td></tr>
-<tr><td>LOOK</td><td><b>Material</b>은 함선을 Elite Commander Pass의 재질 중 하나로 보여준다: Zinc(기본: 무광, 밝은 강철빛 파란 조종석), Alloy, Carbon, Titanium, Gold. 재질마다 회색 톤, 광택, 조종석 색이 다르다: Alloy는 넓고 밝은 흰 반사, Carbon은 거의 무광에 검은색이지만 함선 색을 옅게 만들고, Titanium은 어둡고 작고 날카로운 흰 하이라이트, Gold는 넓은 노란 띠로 빛나며 빛이 닿는 빨간 부분을 주황색과 노란색으로 바꾼다. 미리보기일 뿐이다: 재질은 함선 코드에 들어가지 않고 내보내지도 않으며(3D 뷰의 PNG 그림에는 나온다), 게임 화면과 영상을 보고 맞춘 근사치다. 선택은 기억된다. 옆의 <b>Laser</b>는 발사체 모양(Single, Double, Digital, Lightning)을 바꾼다: 그 그림이 모든 발사체와 그 뒤를 따르는 조각 하나하나에 덮인다. 이것도 미리보기일 뿐이다.</td></tr>
+<tr><td>Edit</td><td><b>Prop</b>(proportional editing), <b>Snap</b>과 그 간격(1, 2, 5, 10, 25 유닛), <b>Pivot</b>(선택의 중심, 각 부품, 함선 원점).</td></tr>
+<tr><td>Show</td><td><b>Grid</b>, <b>Axes</b>, <b>X-ray</b>, <b>Options ▾</b>, <b>Check</b>, <b>View ▾</b>.</td></tr>
+<tr><td>Camera ▾</td><td><b>Invert up/down</b>은 위아래 드래그 방향을 바꾼다. <b>Top, Bottom, Side, Front, 3D</b>는 시점을 정한다.</td></tr>
+<tr><td>Look ▾</td><td><b>Material</b>은 함선을 Elite Commander Pass의 재질 중 하나로 보여준다: Zinc(기본: 무광, 밝은 강철빛 파란 조종석), Alloy, Carbon, Titanium, Gold. 재질마다 회색 톤, 광택, 조종석 색이 다르다: Alloy는 넓고 밝은 흰 반사, Carbon은 거의 무광에 검은색이지만 함선 색을 옅게 만들고, Titanium은 어둡고 작고 날카로운 흰 하이라이트, Gold는 넓은 노란 띠로 빛나며 빛이 닿는 빨간 부분을 주황색과 노란색으로 바꾼다. 미리보기일 뿐이다: 재질은 함선 코드에 들어가지 않고 내보내지도 않으며(3D 뷰의 PNG 그림에는 나온다), 게임 화면과 영상을 보고 맞춘 근사치다. 선택은 기억된다. 옆의 <b>Laser</b>는 발사체 모양(Single, Double, Digital, Lightning)을 바꾼다: 그 그림이 모든 발사체와 그 뒤를 따르는 조각 하나하나에 덮인다. 이것도 미리보기일 뿐이다.</td></tr>
 </table>
 <p><b>View</b> 메뉴는 부품 종류 전체(body, wing, ring)나 부스터 불꽃을 잠시 숨기고, 다시 모두 보이게 하며, 선택 강조(outline, all edges, off)와 <b>field of view</b>(기본 35°. 확대/축소는 카메라를 움직일 뿐 이 값을 바꾸지 않는다)를 정한다.</p>
 <figure><img src="guide-img/viewmenu.jpg" alt="View 메뉴." loading="lazy"><figcaption>View 메뉴.</figcaption></figure>
 
-<p>버튼 아래에는 대포 요약과 <b>Ship color</b>가 있다: 색 견본 8개와 색상 슬라이더. 색에 따라 바뀌는 텍스처와 내보낸 텍스처가 이 색을 따른다.</p>
+<p><b>Look</b> 메뉴에는 <b>Ship color</b>도 있다: 색 견본 8개와 색상 슬라이더. 색에 따라 바뀌는 텍스처와 내보낸 텍스처가 이 색을 따른다.</p>
+<p><b>상태 바</b>(맨 아래): 지금 하는 일(선택, Edit mode, 이동 중 등)에 쓰는 키, 선택한 것, 오른쪽에 대포 요약. Workspace, 3D 뷰, Properties 사이의 틈을 드래그하면 패널 너비가 바뀐다(더블클릭: 기본 너비). Properties에서 섹션 제목(Basics, Upgrades, Location 등)을 클릭하면 그 섹션이 접히고, 어떤 섹션을 접었는지 기억한다.</p>
 <h3>Properties와 Code (오른쪽)</h3>
 <p><b>Properties</b>는 선택한 부품의 숫자를 보여주고, 아무것도 선택하지 않으면 함선 자체를 보여준다(<a href="#stats">스탯</a> 참고). <b>Code</b>는 함선의 CoffeeScript다(<a href="#code">코드 상자</a> 참고). 숫자 칸은 모두 계산을 한다: <kbd>20 + 60 * 2</kbd>를 입력하고 Enter를 누르면 140이 된다(목록의 항목 사이는 쉼표로 구분한다). 위/아래 키는 숫자를 바꾼다(Shift ×10, Alt ×0.1).</p>
 
@@ -152,7 +154,7 @@
 <figure><img src="guide-img/options.jpg" alt="Options 메뉴." loading="lazy"><figcaption>Options 메뉴.</figcaption></figure>
 
 <ul>
-<li><b>Pivot</b>: 회전과 크기 변경의 중심: 선택의 중간(부품 사이의 간격도 함께 돌고 커진다), 부품 각자, 또는 함선의 원점. (<kbd>,</kbd>)</li>
+<li><b>Pivot</b>: 회전과 크기 변경의 중심: 선택의 중간(부품 사이의 간격도 함께 돌고 커진다), 부품 각자, 또는 함선의 원점. (<kbd>,</kbd>) 3D 뷰 헤더의 Snap 옆에 있다.</li>
 <li><b>Snap to</b>: Snap이 켜져 있으면 이동이 격자 간격에, 또는 <i>다른 부품의 점</i>에 붙는다(노란 원이 그 점을 보여주며, 축 키를 누르면 그 축을 따라 붙는다).</li>
 <li><b>Proportional editing</b>(페이지를 열 때는 항상 꺼져 있다)과 <b>Radius</b>(함선 코드의 단위), <b>Mirror editing</b>.</li>
 <li><b>Wrap the pointer at the view edge</b>: Blender처럼 드래그하는 동안 포인터가 반대쪽에서 나온다. 이를 위해 브라우저가 포인터를 잠그고 자체 "Esc를 누르세요" 안내를 띄우므로 기본값은 꺼짐이다.</li>
