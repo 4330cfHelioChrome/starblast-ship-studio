@@ -415,8 +415,8 @@ const viewer = (() => {
   }
   function initGL() {
     prog = compile(`attribute vec3 aPos; attribute vec3 aNor; attribute vec2 aUv; attribute vec3 aTile;
-      uniform mat3 uRot; uniform vec2 uScale; uniform vec2 uPan; uniform float uDepth; uniform float uPers; varying vec3 vNor; varying vec2 vUv; varying vec3 vTile;
-      void main() { vec3 p = uRot * aPos; vNor = uRot * aNor; vUv = aUv; vTile = aTile;
+      uniform mat3 uRot; uniform vec3 uMid; uniform vec2 uScale; uniform vec2 uPan; uniform float uDepth; uniform float uPers; varying vec3 vNor; varying vec2 vUv; varying vec3 vTile;
+      void main() { vec3 p = uRot * (aPos - uMid); vNor = uRot * aNor; vUv = aUv; vTile = aTile;
         float w = 1.0 - uPers * p.z; gl_Position = vec4(p.x * uScale.x + uPan.x * w, p.y * uScale.y + uPan.y * w, -p.z * uDepth * w, w); }`,
       `precision mediump float; varying vec3 vNor; varying vec2 vUv; varying vec3 vTile; uniform vec3 uLight; uniform sampler2D uTex; uniform vec3 uShip; uniform float uAlpha;
       uniform float uMatOn, uSpec, uShine, uShipMix, uBump, uHue; uniform vec3 uM0, uM1, uM2, uM3, uM4, uSpecCol, uGlass;      // a ship material: a colour ramp for the grey of the hull, a shine, the colour of the cockpit glass
@@ -490,32 +490,50 @@ const viewer = (() => {
     gl.bindBuffer(gl.ARRAY_BUFFER, glb[name]); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.DYNAMIC_DRAW); return glb[name];
   };
   const tileCache = new Map();
-  let lastTex = null, lastUv = null, lastGhost = null;
-  function upload() {
-    const F0 = model.faces, V = model.vertices, nF = F0.length;
-    // edit mode: the faces of the part being edited come first (drawn solid), the rest after them (drawn see-through)
-    const F = ghostKey == null ? F0 : F0.filter(f => f.key === ghostKey).concat(F0.filter(f => f.key !== ghostKey));
-    nSolid = ghostKey == null ? nF : F0.reduce((a, f) => a + (f.key === ghostKey ? 1 : 0), 0);
-    // Only the points and the shading directions change when a part is moved or reshaped; the texture coordinates and tiles stay: when no face changed its
-    // texture or coordinates since the last upload, those two buffers are left as they are (like Blender, which only refreshes the data that changed).
-    const same = lastTex && lastTex.length === nF && lastGhost === ghostKey && glb.uv && glb.tile && F.every((f, k) => f.tex === lastTex[k] && f.uv === lastUv[k]);
-    lastTex = F.map(f => f.tex); lastUv = F.map(f => f.uv); lastGhost = ghostKey;
-    const pos = new Float32Array(nF * 9), nor = new Float32Array(nF * 9), uv = same ? null : new Float32Array(nF * 6), tile = same ? null : new Float32Array(nF * 9);
-    const sx = new Float64Array(V.length), sy = new Float64Array(V.length), sz = new Float64Array(V.length);     // the points in scene axes, worked out once
-    for (let i = 0; i < V.length; i++) { const v = V[i]; sx[i] = v[1] - mid[0]; sy[i] = -v[0] - mid[1]; sz[i] = v[2] - mid[2]; }
-    for (let k = 0; k < nF; k++) {
-      const f = F[k], i0 = f.i[0], i1 = f.i[1], i2 = f.i[2];
-      const ux = sx[i1] - sx[i0], uy = sy[i1] - sy[i0], uz = sz[i1] - sz[i0], vx = sx[i2] - sx[i0], vy = sy[i2] - sy[i0], vz = sz[i2] - sz[i0];
+  // Every part's triangles are turned into graphics-card data once (positions in scene axes, without the view centre: the shader takes that off), and kept with the
+  // part's geometry. When one part is moved or reshaped, only that part's data is made again and only its stretch of the buffers is replaced (like Blender, which
+  // refreshes only the meshes that changed): on a ship with thousands of faces a drag no longer re-sends the whole ship on every step.
+  const chunkOf = new WeakMap();
+  function partChunk(geo) {
+    let c = chunkOf.get(geo); if (c) return c;
+    const V = geo.vertices, F = geo.faces, n = F.length;
+    const pos = new Float32Array(n * 9), nor = new Float32Array(n * 9), uv = new Float32Array(n * 6), tile = new Float32Array(n * 9);
+    for (let k = 0; k < n; k++) {
+      const f = F[k], a = V[f.i[0]], b = V[f.i[1]], d = V[f.i[2]];
+      const ax = a[1], ay = -a[0], az = a[2], ux = b[1] - ax, uy = -b[0] - ay, uz = b[2] - az, vx = d[1] - ax, vy = -d[0] - ay, vz = d[2] - az;
       let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const nl = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; nx /= nl; ny /= nl; nz /= nl;
-      let t = null, tz = 0; if (!same) { t = tileCache.get(f.tex); if (!t) { t = ShipTextures.tile(f.tex); tileCache.set(f.tex, t); } tz = t.tint * 4 + t.frac; }
-      const o = k * 9, o2 = k * 6, id = [i0, i1, i2];
-      for (let c = 0; c < 3; c++) {
-        const j = id[c];
-        pos[o + c * 3] = sx[j]; pos[o + c * 3 + 1] = sy[j]; pos[o + c * 3 + 2] = sz[j];
-        nor[o + c * 3] = nx; nor[o + c * 3 + 1] = ny; nor[o + c * 3 + 2] = nz;
-        if (!same) { const q = f.uv ? f.uv[c] : null; uv[o2 + c * 2] = q ? q[0] : 0; uv[o2 + c * 2 + 1] = q ? q[1] : .5; tile[o + c * 3] = t.col; tile[o + c * 3 + 1] = t.row; tile[o + c * 3 + 2] = tz; }
+      let t = tileCache.get(f.tex); if (!t) { t = ShipTextures.tile(f.tex); tileCache.set(f.tex, t); } const tz = t.tint * 4 + t.frac;
+      const o = k * 9, o2 = k * 6, P = [a, b, d];
+      for (let c3 = 0; c3 < 3; c3++) {
+        const p = P[c3], q = f.uv ? f.uv[c3] : null;
+        pos[o + c3 * 3] = p[1]; pos[o + c3 * 3 + 1] = -p[0]; pos[o + c3 * 3 + 2] = p[2];
+        nor[o + c3 * 3] = nx; nor[o + c3 * 3 + 1] = ny; nor[o + c3 * 3 + 2] = nz;
+        uv[o2 + c3 * 2] = q ? q[0] : 0; uv[o2 + c3 * 2 + 1] = q ? q[1] : .5; tile[o + c3 * 3] = t.col; tile[o + c3 * 3 + 1] = t.row; tile[o + c3 * 3 + 2] = tz;
       }
     }
+    c = { pos, nor, uv, tile, n }; chunkOf.set(geo, c); return c;
+  }
+  let lastList = null;                                           // the part data now in the buffers, in order
+  function upload() {
+    const parts = model.parts || [{ key: null, geo: { vertices: model.vertices, faces: model.faces }, nf: model.faces.length }];
+    // edit mode: the part being edited comes first (drawn solid), the rest after it (drawn see-through)
+    const order = ghostKey == null ? parts : parts.filter(p => p.key === ghostKey).concat(parts.filter(p => p.key !== ghostKey));
+    const list = order.map(p => partChunk(p.geo)), nF = list.reduce((a, c) => a + c.n, 0);
+    nSolid = ghostKey == null ? nF : order.reduce((a, p, k) => a + (p.key === ghostKey ? list[k].n : 0), 0);
+    const sameLayout = lastList && glb.pos && lastList.length === list.length && list.every((c, k) => c.n === lastList[k].n);
+    if (sameLayout) {                                            // the same parts in the same order: replace only the ones that changed
+      let off = 0;
+      for (let k = 0; k < list.length; k++) {
+        const c = list[k];
+        if (c !== lastList[k]) for (const [name, arr, w] of [['pos', c.pos, 9], ['nor', c.nor, 9], ['uv', c.uv, 6], ['tile', c.tile, 9]]) { gl.bindBuffer(gl.ARRAY_BUFFER, glb[name]); gl.bufferSubData(gl.ARRAY_BUFFER, off * w * 4, arr); }
+        off += c.n;
+      }
+    } else {
+      const pos = new Float32Array(nF * 9), nor = new Float32Array(nF * 9), uv = new Float32Array(nF * 6), tile = new Float32Array(nF * 9);
+      let off = 0; for (const c of list) { pos.set(c.pos, off * 9); nor.set(c.nor, off * 9); uv.set(c.uv, off * 6); tile.set(c.tile, off * 9); off += c.n; }
+      fill('pos', pos); fill('nor', nor); fill('uv', uv); fill('tile', tile);
+    }
+    lastList = list;
     const lp = []; for (const l of model.lasers) lp.push(...scene(l));
     // booster flames: two triangles per quad, with texture coordinates (across, along)
     const fp = [], fu = [];
@@ -523,7 +541,7 @@ const viewer = (() => {
       const P = q.map(scene), U = [[0, 0], [0, 1], [1, 1], [1, 0]];
       for (const k of [0, 1, 2, 2, 3, 0]) { fp.push(...P[k]); fu.push(...U[k]); }
     }
-    buf = { pos: fill('pos', pos), nor: fill('nor', nor), uv: same ? glb.uv : fill('uv', uv), tile: same ? glb.tile : fill('tile', tile), n: nF * 3, ns: nSolid, lasers: lp.length ? fill('lasers', new Float32Array(lp)) : null, nl: lp.length / 3,
+    buf = { pos: glb.pos, nor: glb.nor, uv: glb.uv, tile: glb.tile, n: nF * 3, ns: nSolid, lasers: lp.length ? fill('lasers', new Float32Array(lp)) : null, nl: lp.length / 3,
       flame: fp.length ? fill('flame', new Float32Array(fp)) : null, flameUv: fu.length ? fill('flameUv', new Float32Array(fu)) : null, nf: fp.length / 3 };
     if (!atlasTex) {                                          // the texture sheet is drawn once, then improved from the wiki's chart
       atlasTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, atlasTex);
@@ -562,7 +580,7 @@ const viewer = (() => {
     const sc = Math.min(w, h) * 0.5 / radius * zoom, uScale = [sc / (w / 2), sc / (h / 2)], uPan = [2 * pan[0] * d / w, -2 * pan[1] * d / h], R = new Float32Array(rot());
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS);
     gl.useProgram(prog);
-    gl.uniformMatrix3fv(loc(prog, 'uRot'), false, R);
+    gl.uniformMatrix3fv(loc(prog, 'uRot'), false, R); gl.uniform3f(loc(prog, 'uMid'), mid[0], mid[1], mid[2]);
     gl.uniform2fv(loc(prog, 'uScale'), uScale); gl.uniform2fv(loc(prog, 'uPan'), uPan); gl.uniform1f(loc(prog, 'uPers'), pers());
     gl.uniform1f(loc(prog, 'uDepth'), 0.5 / radius);
     gl.uniform3f(loc(prog, 'uLight'), LIGHT[0] / LL, LIGHT[1] / LL, LIGHT[2] / LL);
@@ -843,11 +861,13 @@ const viewer = (() => {
   // a function that projects model points to the canvas (computes the camera once: use it when projecting many points)
   const projector = () => {
     const r = crect(), W = r.width, H = r.height, sc = Math.min(W, H) * .5 / radius * zoom, M = rot(), pe = pers();
-    return v => {
-      const q = scene(v), zr = M[2] * q[0] + M[5] * q[1] + M[8] * q[2], den = 1 - pe * zr;
-      if (den <= .02) return { x: NaN, y: NaN, d: -zr, w: 0 };                              // behind the camera
+    const m0 = mid[0], m1 = mid[1], m2 = mid[2], cx = W / 2 + pan[0], cy = H / 2 + pan[1];
+    return (v, o) => {                                                                       // (scene(v) worked out in place; o: an object to fill instead of a new one)
+      const q0 = v[1] - m0, q1 = -v[0] - m1, q2 = v[2] - m2, zr = M[2] * q0 + M[5] * q1 + M[8] * q2, den = 1 - pe * zr;
+      const r = o || {};
+      if (den <= .02) { r.x = NaN; r.y = NaN; r.d = -zr; r.w = 0; return r; }                 // behind the camera
       const k = 1 / den;
-      return { x: W / 2 + pan[0] + sc * k * (M[0] * q[0] + M[3] * q[1] + M[6] * q[2]), y: H / 2 + pan[1] - sc * k * (M[1] * q[0] + M[4] * q[1] + M[7] * q[2]), d: -zr, w: 1 / k };
+      r.x = cx + sc * k * (M[0] * q0 + M[3] * q1 + M[6] * q2); r.y = cy - sc * k * (M[1] * q0 + M[4] * q1 + M[7] * q2); r.d = -zr; r.w = den; return r;
     };
   };
   const toScreen = v => projector()(v);
@@ -920,10 +940,25 @@ const markFolds = text => {
 };
 const colorize = (() => {
   const ta = $('codeText'), col = $('codeColor'), list = $('acList'), wrap = ta.parentNode;
-  const sync = () => { col.scrollTop = ta.scrollTop; col.scrollLeft = ta.scrollLeft; hideList(); };
+  // Only the lines in sight (and a margin) are written as coloured text; the others are left empty. A long ship code has thousands of lines, and putting all of
+  // them into the page on every key press made typing slow. The colours of every line are still worked out (that is quick) and kept for scrolling.
+  let lines = [], shownA = -1, shownB = -1, lineH = 0, wide = 0;
+  const MARGIN = 60;
+  const lh = () => lineH || (lineH = parseFloat(getComputedStyle(ta).lineHeight) || 18);
+  const render = () => {
+    const a = Math.max(0, Math.floor(ta.scrollTop / lh()) - MARGIN), b = Math.ceil((ta.scrollTop + ta.clientHeight) / lh()) + MARGIN;
+    shownA = a; shownB = b;
+    col.innerHTML = '\n'.repeat(Math.min(a, lines.length)) + lines.slice(a, b + 1).join('\n') + '\n'.repeat(Math.max(1, lines.length - b)) + `<span class="cwide" style="width:${wide}px"></span>`;
+    col.scrollTop = ta.scrollTop; col.scrollLeft = ta.scrollLeft;
+  };
+  let scrollRaf = 0;
+  const sync = () => {
+    col.scrollTop = ta.scrollTop; col.scrollLeft = ta.scrollLeft; hideList();
+    if (lines.length && !scrollRaf) scrollRaf = requestAnimationFrame(() => { scrollRaf = 0; const top = Math.floor(ta.scrollTop / lh()), bot = Math.ceil((ta.scrollTop + ta.clientHeight) / lh()); if (top < shownA + 10 && shownA > 0 || bot > shownB - 10) render(); });
+  };
   const paneOff = () => { const e = $('paneCode'); return e.hidden || e.classList.contains('off'); };
   let stale = false;
-  const paint = () => { if (paneOff()) { stale = true; return; } stale = false; col.innerHTML = markFolds(taShown(ta)) + '\n'; col.scrollTop = ta.scrollTop; col.scrollLeft = ta.scrollLeft; };
+  const paint = () => { if (paneOff()) { stale = true; return; } stale = false; lines = markFolds(taShown(ta)).split('\n'); wide = ta.scrollWidth; lineH = 0; render(); };
   ta.addEventListener('scroll', sync);
   // apply an edit as typing, so Ctrl+Z still works
   const edit = ed => {
