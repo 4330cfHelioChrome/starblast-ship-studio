@@ -1633,7 +1633,7 @@ const Workspace = (() => {
     if (mod && low === 'j') { e.preventDefault(); joinSel(); return; }
     if (mod && low === 'm') { e.preventDefault(); mirrorCopy(); return; }
     if (mod && low === 'o') { e.preventDefault(); $('openBtn').click(); return; }
-    if (mod && low === 'e') { e.preventDefault(); $('exportBtn').click(); return; }
+    if (mod && low === 'e') { e.preventDefault(); if (!(window.StudioMenus && StudioMenus.open('file', 'Export'))) $('exportBtn').click(); return; }
     if (mod && low === 'a' && edit) { e.preventDefault(); const m = viewer.model(); edit.pt = null; edit.secs = m.sections.filter(x => x.key === edit.id).map(x => ({ sec: x.sec, side: x.side })); changed(); return; }
     if (mod && low === 'a') { e.preventDefault(); setSel(ids().filter(i => !hidden.has(i))); return; }
     if (mod && low === 'i') { e.preventDefault(); setSel(ids().filter(i => !sel.includes(i) && !hidden.has(i))); return; }
@@ -2039,5 +2039,7 @@ const Workspace = (() => {
     if (subSel && (!sel.includes(subSel.id) || !E.partOf(ship, subSel.id))) subSel = null;
     renderTree(); renderProps(); syncUndo(); viewer.redraw(); codeFocus(false);
   }
-  return { init, loaded, build, flush, codeFocus, pending: () => pendingGen, hasHidden: () => hidden.size > 0 };
+  // for the status bar: what the 3D view is doing now
+  const uiState = () => ({ edit: !!edit, ring: !!(edit && (edit.secs.length || edit.pt)), op: op ? (op.ref ? 'ref' : op.type) : null, rings: !!(op && op.rings), cut: !!cut, tool, sel: sel.length, prop: propOn, name: sel.length === 1 ? E.split(sel[0])[1] : '' });
+  return { init, loaded, build, flush, codeFocus, pending: () => pendingGen, hasHidden: () => hidden.size > 0, uiState };
 })();
