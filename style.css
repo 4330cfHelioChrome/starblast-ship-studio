@@ -884,3 +884,4 @@ select option { background: #12151a; color: var(--text); }
 .props h3.fold:hover { color: var(--text); }
 .props .foldhide { display: none !important; }
 .vhead .lookmenu, .vhead .cammenu { left: auto; right: 0; }
+#codeColor .cwide { display: inline-block; height: 0; vertical-align: top; }
