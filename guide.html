@@ -142,7 +142,7 @@
 <li><kbd>F</kbd> <b>fills</b> an open end: select the first or last ring and a flat ring of width 0 closes it. <kbd>M</kbd> <b>merges</b> the selected rings at their middle into one point.</li>
 <li><kbd>W</kbd> <b>subdivides</b>: a new ring between two selected neighbouring rings. <kbd>Ctrl+B</kbd> <b>bevels</b> the selected rings (not the end ones): each ring is replaced by two, cutting the corner of the profile; again for a finer cut.</li>
 <li><kbd>X</kbd> / <kbd>Delete</kbd> deletes the selected rings (at least two stay; with no rings selected nothing is deleted).</li>
-<li><kbd>O</kbd> turns <b>proportional editing</b> on (also the <b>Prop</b> button): moving or scaling rings also pulls the rings next to them, less and less with distance (Options sets how many).</li>
+<li><kbd>O</kbd> turns <b>proportional editing</b> on (also the <b>Prop</b> button): moving or scaling rings also pulls the rings next to them, less and less with distance within a radius, shown as a circle round the selected rings in Edit mode. Drag the edge of the circle, use the wheel during G / S, or type the radius in Options.</li>
 <li><b>Mirror editing</b> (Options): a body separated from its mirror image (names ending in <code>_L</code> or <code>_mirror</code>) follows: the same change is made, mirrored, on the other side.</li>
 </ul>
 <p>In Edit mode <kbd>W</kbd> and <kbd>E</kbd> are Subdivide and Extrude, so use <kbd>1</kbd>–<kbd>4</kbd> for the tools there.</p>
@@ -154,7 +154,7 @@
 <ul>
 <li><b>Pivot</b>: what turning and scaling goes round: the middle of the selection (the gaps between parts turn and scale too), each part by itself, or the ship's origin. (<kbd>,</kbd>)</li>
 <li><b>Snap to</b>: with Snap on, moves snap to grid steps, or to the <i>points of other parts</i> (a yellow circle shows the point; with an axis key the move snaps along that axis).</li>
-<li><b>Proportional editing</b> (always off when the page opens) and its <b>Falloff</b>; <b>Mirror editing</b>.</li>
+<li><b>Proportional editing</b> (always off when the page opens) and its <b>Radius</b> (in the units of the ship code); <b>Mirror editing</b>.</li>
 <li><b>Wrap the pointer at the view edge</b>: like Blender, the pointer comes out on the other side while you drag. The browser locks the pointer for this and shows its own “press Esc” note, so it is off by default.</li>
 <li><b>Animate booster flames</b> and <b>Picture</b> quality: see <a href="#speed">If it feels slow</a>.</li>
 </ul>
