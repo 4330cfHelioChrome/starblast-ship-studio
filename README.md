@@ -20,8 +20,10 @@ every ship) and the [Starblast Sector Index](https://github.com/4330cfHelioChrom
 - **Real size** (U): every ship on the same scale instead of fitted to the window, with its length and width in units of the game's map; `size` now shows in the view. *Compare with a ship…* puts any
   ship of the Ship Index beside yours. The scale (code number × 0.01 × 2 × `size`) was checked against the hull radius the game uses for all 34 vanilla ships: they agree within 0.4 %.
 - **Test flight** (V): fly the ship with the speed, acceleration, turning, energy, guns and dash of its stats, with the controls and camera height of the game, no or full upgrades, the speed of Team / Survival (the default) or of the other modes, and jagged asteroids and a
-  second ship to judge size. It shows the top speed, the time to 90 % of it and the time for a half turn; a stat changed in Properties takes effect during the flight. An estimate: no network delay, and
-  collisions, knockback and recoil are left out (so `mass` changes nothing). The start of a dash and the energy use follow the wiki.
+  second ship to judge size. It shows the top speed, the time to 90 % of it and the time for a half turn; a stat changed in Properties takes effect during the flight. Guns fire
+  exactly as with Fire in the 3D view (`FlightCore.volley` draws both), at the speed of the game; a hit on an asteroid throws sparks and lights up the asteroids nearby; `recoil` pushes the ship back, a
+  light ship (`mass`) more than a heavy one. An estimate: the game works out recoil on its server, so its strength (`KICK` in `flight.js`) is a guess; no network delay; the ship flies through asteroids,
+  and collisions and knockback are left out. The start of a dash and the energy use follow the wiki.
 - **Find ship** (Ctrl+K): search every ship of the Ship Index (vanilla and mods) and load its code. The code is read live from the original source (pmgl's Starblast modding repository, or the mod's own script) and is never stored here; the models belong to their authors.
 - **Starts from the Fly**, read live the same way (a small built-in example ship is used if it cannot be read). **New ship** goes back to it.
 - **One screen**: on a wide, tall window the whole Studio fits without page scrolling; each panel scrolls inside itself.
