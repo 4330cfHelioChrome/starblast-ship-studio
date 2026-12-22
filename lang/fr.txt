@@ -854,3 +854,5 @@
 1099|L'impulsion (canon de type 2) est prête quand elle est chargée et qu'il y a assez d'énergie ; la barre d'énergie s'allume alors
 1100|Un vaisseau léger rebondit sur les astéroïdes et ses canons le repoussent davantage ; un lourd s'enfonce dans la roche
 1101|Le type 1 est un stream : des tirs légers, l'un après l'autre. Le type 2 est un pulse : un seul tir puissant, et la barre d'énergie du jeu s'allume quand il est prêt.
+1102|Statistiques
+1103|Les vaisseaux de palier 7 n'ont pas d'amélioration : un seul nombre par valeur.
