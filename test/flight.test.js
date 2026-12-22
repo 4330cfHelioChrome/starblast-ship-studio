@@ -40,6 +40,11 @@ test('shots leave the gun with the ship\'s speed added, fan out, and slow down',
   assert.equal(q.length, 3); near(q[1].x, 0); near(q[1].y, 1.5); near(q[1].a, Math.PI / 2); near(Math.abs(q[2].a - q[0].a), Math.PI / 6);
   assert.equal(C.cost(m.guns[0], 1), 30); q[1].age = 1; const [x, y] = C.shotAt(q[1]); near(x, 30); near(y - 1.5, 200 * (1 - Math.exp(-.5)));
 });
+test('a shot is never smaller than in the game, whatever the size of the ship', () => {
+  const g = damage => ({ p: [0, 0, 0], d: [-1, 0, 0], damage: [damage, damage], speed: [100, 200], rate: 1, type: 1, number: 1, spread: 0, error: 0, recoil: 0 }), thick = (d, unit) => .11264 * Math.pow(C.volley(g(d), unit).size, 1.5) * unit, long = (d, unit) => C.volley(g(d), unit).body * unit + thick(d, unit);
+  for (const d of [3, 12, 84, 250]) for (const unit of [2, 3, 6]) { const w = 3.48 * Math.pow(d / 10, .75); assert.ok(thick(d, unit) >= .1299 * w && long(d, unit) >= .3 * w, [d, unit].join()); }
+  assert.ok(thick(12, 8) > thick(12, 2)); assert.equal(C.volley(g(12)).size, 1);      // large ships keep their larger shots
+});
 test('a volley: shots without a spread are one, a burst leaves one after the other', () => {
   const g = { p: [0, 0, 0], d: [-1, 0, 0], damage: [10, 20], speed: [100, 200], rate: 1, type: 1, number: 3, spread: 0, error: 0, recoil: 0 };
   const one = C.volley(g); assert.equal(one.units, 1); near(C.shot(g, one, 0, C.start(C.params(SHIP)), 2, 1).damage, 60);
