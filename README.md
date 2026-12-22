@@ -19,7 +19,7 @@ every ship) and the [Starblast Sector Index](https://github.com/4330cfHelioChrom
 - **Ship color**: eight swatches and a slider; the color-based textures and the flames follow it. Remembered per browser.
 - **Real size** (U): every ship on the same scale instead of fitted to the window, with its length and width in units of the game's map; `size` now shows in the view. *Compare with a ship…* puts any
   ship of the Ship Index beside yours. The scale (code number × 0.01 × 2 × `size`) was checked against the hull radius the game uses for all 34 vanilla ships: they agree within 0.4 %.
-- **Test flight** (V): fly the ship with the speed, acceleration, turning, energy, guns and dash of its stats, with the controls and camera height of the game, no or full upgrades, and asteroids and a
+- **Test flight** (V): fly the ship with the speed, acceleration, turning, energy, guns and dash of its stats, with the controls and camera height of the game, no or full upgrades, the speed of Team / Survival (the default) or of the other modes, and jagged asteroids and a
   second ship to judge size. It shows the top speed, the time to 90 % of it and the time for a half turn; a stat changed in Properties takes effect during the flight. An estimate: no network delay, and
   collisions, knockback and recoil are left out (so `mass` changes nothing). The start of a dash and the energy use follow the wiki.
 - **Find ship** (Ctrl+K): search every ship of the Ship Index (vanilla and mods) and load its code. The code is read live from the original source (pmgl's Starblast modding repository, or the mod's own script) and is never stored here; the models belong to their authors.
