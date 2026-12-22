@@ -36,9 +36,26 @@ test('dash: starts with the burst speed, costs energy, ends with the button or t
   const t = fly(p, C.start(p), { fire: true }, 1); fly(p, t, { fire: false }, 1); assert.ok(!t.dash);
 });
 test('shots leave the gun with the ship\'s speed added, fan out, and slow down', () => {
-  const m = M.build(SHIP), p = C.params(SHIP), s = C.start(p); s.vx = .5; const q = C.fire(m.guns[0], s, m.unit, 1, () => .5);
+  const m = M.build(SHIP), p = C.params(SHIP), s = C.start(p); s.vx = .5; const g = m.guns[0], v = C.volley(g), q = v.shots.map((_, j) => C.shot(g, v, j, s, m.unit, 1, () => .5));
   assert.equal(q.length, 3); near(q[1].x, 0); near(q[1].y, 1.5); near(q[1].a, Math.PI / 2); near(Math.abs(q[2].a - q[0].a), Math.PI / 6);
   assert.equal(C.cost(m.guns[0], 1), 30); q[1].age = 1; const [x, y] = C.shotAt(q[1]); near(x, 30); near(y - 1.5, 200 * (1 - Math.exp(-.5)));
+});
+test('a volley: shots without a spread are one, a burst leaves one after the other', () => {
+  const g = { p: [0, 0, 0], d: [-1, 0, 0], damage: [10, 20], speed: [100, 200], rate: 1, type: 1, number: 3, spread: 0, error: 0, recoil: 0 };
+  const one = C.volley(g); assert.equal(one.units, 1); near(C.shot(g, one, 0, C.start(C.params(SHIP)), 2, 1).damage, 60);
+  const many = C.volley({ ...g, number: 20, recoil: 20 }); assert.equal(many.units, 20); assert.ok(many.shots[19].delay > many.shots[1].delay && many.shots[19].lag > many.shots[1].lag);
+  assert.equal(C.fade(150, 0, 2), 1); near(C.fade(150, 2, 2), 0);
+});
+test('recoil pushes against the shot, more on a light ship, and can pass the top speed', () => {
+  const g = { d: [-1, 0, 0], number: 1, recoil: 200 }, p = C.params(SHIP), s = C.start(p); C.recoil(g, s, 100); near(s.vx, 0); near(s.vy, -.4);
+  const h = C.start(p); C.recoil(g, h, 200); near(h.vy, -.2); C.recoil({ ...g, recoil: 0 }, h, 200); near(h.vy, -.2);
+  for (let i = 0; i < 2; i++) C.recoil(g, s, 100); assert.ok(-s.vy > p.speed); fly(p, s, {}, 25); near(s.vy, -.6, 1e-6);
+  assert.equal(C.params({}).mass, 100);
+});
+test('a shot stops at the first asteroid on its way, however fast it is, and throws sparks off it', () => {
+  const at = (i, j) => (i === 1 && j === 0 ? { x: 15, y: 5, r: 2 } : null), h = C.hit([0, 5], [40, 5], at);
+  assert.ok(h.x > 13 && h.x < 13.5); near(Math.abs(h.out), Math.PI, 1e-6); assert.equal(C.hit([0, 9], [40, 9], at), null);
+  const few = C.sparks(h, 5), lots = C.sparks(h, 100); assert.ok(lots.length > few.length && lots.length < 100); const q = lots[0]; q.age = q.life; assert.ok(C.sparkAt(q).every(Number.isFinite));
 });
 test('asteroids stay inside their square of the map, and the start is free of them', () => {
   let n = 0;
