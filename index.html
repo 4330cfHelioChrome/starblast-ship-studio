@@ -393,7 +393,7 @@ const viewer = (() => {
     const out = []; if (!firing || !model || !model.guns || !model.bounds) return out;
     const sl = SLREF;
     model.guns.forEach((g, gi) => {
-      const T = 1 / Math.max(.5, Math.min(20, g.rate)), W = FlightCore.volley(g);                       // every gun with the same rate fires at the same moment
+      const T = 1 / Math.max(.5, Math.min(20, g.rate)), W = FlightCore.volley(g, model.unit);                       // every gun with the same rate fires at the same moment
       for (let k = Math.floor(t / T); k * T > t - LIFE && out.length < 2400; k--) {
         const age = t - k * T; if (age < 0 || age > LIFE) continue;
         W.shots.forEach((q, j) => {
