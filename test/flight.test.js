@@ -44,7 +44,7 @@ test('a volley: shots without a spread are one, a burst leaves one after the oth
   const g = { p: [0, 0, 0], d: [-1, 0, 0], damage: [10, 20], speed: [100, 200], rate: 1, type: 1, number: 3, spread: 0, error: 0, recoil: 0 };
   const one = C.volley(g); assert.equal(one.units, 1); near(C.shot(g, one, 0, C.start(C.params(SHIP)), 2, 1).damage, 60);
   const many = C.volley({ ...g, number: 20, recoil: 20 }); assert.equal(many.units, 20); assert.ok(many.shots[19].delay > many.shots[1].delay && many.shots[19].lag > many.shots[1].lag);
-  assert.equal(C.fade(150, 0, 2), 1); near(C.fade(150, 2, 2), 0);
+  near(C.flown(150, C.lifeOf(150)), 63); assert.equal(C.lifeOf(90), 2); assert.equal(C.fade(150, 0, 2), 1); near(C.fade(150, 2, 2), 0);
 });
 test('recoil pushes against the shot, more on a light ship, and can pass the top speed', () => {
   const g = { d: [-1, 0, 0], number: 1, recoil: 200 }, p = C.params(SHIP), s = C.start(p); C.recoil(g, s, 100); near(s.vx, 0); near(s.vy, -.4);
@@ -56,6 +56,25 @@ test('a shot stops at the first asteroid on its way, however fast it is, and thr
   const at = (i, j) => (i === 1 && j === 0 ? { x: 15, y: 5, r: 2 } : null), h = C.hit([0, 5], [40, 5], at);
   assert.ok(h.x > 13 && h.x < 13.5); near(Math.abs(h.out), Math.PI, 1e-6); assert.equal(C.hit([0, 9], [40, 9], at), null);
   const few = C.sparks(h, 5), lots = C.sparks(h, 100); assert.ok(lots.length > few.length && lots.length < 100); const q = lots[0]; q.age = q.life; assert.ok(C.sparkAt(q).every(Number.isFinite));
+});
+test('a pair of guns fires together, and takes turns once the energy is short; a fully upgraded Trident then fires on forever', () => {
+  const g = side => ({ side, rate: 2.5, number: 1, damage: [4, 8] }), p = C.params({ specs: { generator: { capacity: [50, 80], reload: [15, 20] }, ship: {} } }), s = C.start(p), guns = [g('L'), g('R')].map(g => ({ g, next: 0 })), log = [];
+  for (let t = 1; t <= 60 * 120; t++) { C.step(p, s, { aim: s.r, rcs: true }); const f = C.trigger(guns, s, t, 1); if (f.length) log.push({ t, who: f.map(q => q.g.side).join('') }); }
+  assert.equal(log[0].who.length, 2); const late = log.filter(e => e.t > 600);
+  late.forEach((e, i) => { assert.equal(e.who.length, 1); if (i) { assert.notEqual(e.who, late[i - 1].who); assert.equal(e.t - late[i - 1].t, 24); } });      // 8 energy every 0.4 s is just what the generator makes
+});
+test('light guns fire on while a heavy pair takes turns (FuryStar); a pulse is ready when it is loaded and paid for', () => {
+  const g = (side, rate, d, type = 1) => ({ g: { side, rate, number: 1, damage: [d, d], type }, next: 0 }), p = C.params({ specs: { generator: { capacity: 150, reload: 40 }, ship: {} } }), s = C.start(p), guns = [g('L', 2, 18), g('R', 2, 18), g('a', 4, 2), g('b', 4, 2)], n = {}; let seq = '';
+  for (let t = 1; t <= 60 * 60; t++) { C.step(p, s, { aim: s.r, rcs: true }); for (const q of C.trigger(guns, s, t, 1)) if (t > 1200) { n[q.g.side] = (n[q.g.side] || 0) + 1; if (q.g.rate === 2) seq += q.g.side; } }
+  assert.ok(n.a > 150 && n.b > 150 && Math.abs(n.L - n.R) <= 1 && !/LL|RR/.test(seq));
+  const P = [g('P', 1, 30, 2)]; assert.equal(C.pulse(guns, s, 1, 1), null); s.energy = 29; assert.equal(C.pulse(P, s, 1, 1), false); s.energy = 30; assert.equal(C.pulse(P, s, 1, 1), true); C.trigger(P, s, 1, 1); s.energy = 99; assert.equal(C.pulse(P, s, 30, 1), false);
+});
+test('mass against an asteroid: a light ship bounces off, a heavy one digs in and stays', () => {
+  const m = M.build(SHIP), hull = C.outline(m), rock = { x: 0, y: 20, r: 4 }; near(Math.max(...hull.map(q => q[0])), 1.5);
+  const ram = mass => { const p = C.params(SHIP), s = C.start(p); let deep = 0, back = 0, hits = 0, was = false, seed = 1; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    for (let t = 0; t < 400; t++) { C.step(p, s, { aim: Math.PI / 2, thrust: true, rcs: true }); const h = C.bump(hull, s, mass, rock, rnd); if (h) deep = Math.max(deep, h.depth); if (h && !was) hits++; was = !!h; back = Math.min(back, s.vy); } return { deep, back: -back / p.speed, hits, y: s.y }; };
+  const a = ram(60), b = ram(200), c = ram(500); assert.ok(a.deep < b.deep && b.deep < c.deep, [a.deep, b.deep, c.deep].join()); assert.ok(a.back > .4 && a.hits >= 3 && c.back < .1 && c.hits === 1, JSON.stringify([a, b, c])); assert.ok(a.deep < 1.2 && c.deep > 2);
+  assert.equal(C.bump(hull, { x: 0, y: 0, vx: 0, vy: 0, r: 0 }, 100, rock), null);
 });
 test('asteroids stay inside their square of the map, and the start is free of them', () => {
   let n = 0;
