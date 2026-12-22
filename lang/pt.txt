@@ -805,3 +805,44 @@
 1050|{0} selecionado
 1051|Ângulo (°)
 1052|Ocultar (H)
+1053|Tamanho real
+1054|Voo de teste
+1055|No jogo
+1056|Jogo
+1057|Tamanho real (U): todas as naves na mesma escala, com comprimento e largura, para poder compará-las
+1058|Voo de teste (V): pilote a nave com a velocidade, o giro e os canhões dos seus atributos
+1059|Mostra todas as naves na mesma escala, com comprimento e largura
+1060|Pilote a nave com a velocidade, o giro e os canhões dos seus atributos
+1061|Comparar com uma nave…
+1062|Comparar com uma nave
+1063|Coloca uma segunda nave ao lado desta
+1064|Coloca uma segunda nave ao lado da partida
+1065|Retira a segunda nave
+1066|Unidades do mapa
+1067|Escolha uma nave para colocar ao lado da sua, ambas no tamanho real. O seu código não muda. A nave é lida ao vivo da fonte original; os modelos pertencem aos seus autores.
+1068|Tamanho real: todas as naves na mesma escala
+1069|Cada nave ajustada à vista
+1070|A nave sem melhorias
+1071|A nave com todas as melhorias
+1072|As partidas Team e Survival deixam todas as naves 1,2 vez mais rápidas
+1073|Modo de jogo
+1074|Velocidade normal
+1075|Asteroides
+1076|Encerrar o voo
+1077|Voltar ao editor (Esc)
+1078|Velocidade máx. (u/s)
+1079|Até 90 % (s)
+1080|Tempo de parado até 90 % da velocidade máxima
+1081|Meia-volta (s)
+1082|Tempo para dar meia-volta parado
+1083|Início da investida (u/s)
+1084|Investida (u/s)
+1085|O RCS freia a nave quando ela não acelera; sem ele, a nave continua deslizando (Ctrl)
+1086|O voo de teste precisa de WebGL, que este navegador não oferece
+1087|Ainda não há nave para pilotar
+1088|o ponteiro dirige
+1089|botão direito ou Cima acelera
+1090|botão esquerdo ou Espaço dispara
+1091|Baixo ré
+1092|Ctrl liga / desliga RCS
+1093|Esc encerra
