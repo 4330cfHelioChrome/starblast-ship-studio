@@ -791,3 +791,9 @@
 1037|Ctrl+A all
 1038|Alt+A none
 1039|F2 rename
+517|Code
+1040|Bodies ({0})
+1041|Wings ({0})
+1042|Rings ({0})
+1043|the motion is illustrative
+1044|multi-shot
