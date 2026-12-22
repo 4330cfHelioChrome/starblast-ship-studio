@@ -10,6 +10,8 @@ every ship) and the [Starblast Sector Index](https://github.com/4330cfHelioChrom
 
 ## Features
 
+- **Language**: a picker in the top bar shows the screen in English, 한국어, Español, Français, Português or Русский (it starts with the browser's language and is remembered). The ship code and part names are never changed. The texts are in `lang/` (`keys.txt` holds the English, one file per language); a string without a translation stays in English.
+
 - **Live preview**: the code and the 3D model sit side by side (two tabs on a phone). About a third of a second after you stop typing the model is
   rebuilt. The camera angle, the zoom and **Fire** stay as they are, so you can tweak a number and see the result from the same view.
 - **Fire**: the cannons shoot from the positions the code gives, at their own rate, speed and damage (bigger damage, bigger shot), as the real game
