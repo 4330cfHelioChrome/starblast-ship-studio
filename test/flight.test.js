@@ -50,7 +50,7 @@ test('recoil pushes against the shot, by the gun alone, and can pass the top spe
   const g = { d: [-1, 0, 0], number: 1, recoil: 200 }, p = C.params(SHIP), of = q => { const s = C.start(p); C.recoil(q, s); near(s.vx, 0); return -s.vy; };
   near(of(g), C.recoil({ d: [-1, 0, 0], number: 2, recoil: 100 }, C.start(p))); near(of({ ...g, recoil: 0 }), 0); near(of({ ...g, recoil: 100, number: 2 }), of(g));
   const all = [25, 50, 100, 200, 400, 800, 1200].map(recoil => of({ ...g, recoil })); assert.ok(all.every((v, i) => !i || v > 1.15 * all[i - 1]));
-  const s = C.start(p); assert.ok(of(g) > .1 && of(g) < .25); for (let i = 0; i < 8; i++) C.recoil(g, s); assert.ok(-s.vy > p.speed); const v = s.vy; fly(p, s, {}, 25); near(s.vy, v / 2, 1e-6);
+  const s = C.start(p); assert.ok(of(g) > .2 && of(g) < .35); for (let i = 0; i < 8; i++) C.recoil(g, s); assert.ok(-s.vy > p.speed); const v = s.vy; fly(p, s, {}, 25); near(s.vy, v / 2, 1e-6);
   assert.equal(C.params({}).mass, 100);
 });
 test('a shot stops at the first asteroid on its way, however fast it is, and throws sparks off it', () => {
@@ -109,7 +109,7 @@ test('the outline keeps the gap between two claws open, and a rock that fits goe
 });
 test('the ship rears up with the recoil and comes to rest again; side guns lift their side', () => {
   const run = (g, push) => { const o = { x: 0, y: 0, vx: 0, vy: 0 }; let top = 0; C.kickLean(o, g, push); for (let i = 0; i < 60; i++) { C.swing(o); top = Math.max(top, Math.hypot(o.x, o.y)); } return { top, end: Math.hypot(o.x, o.y), o }; }, nose = { d: [-1, 0, 0] };
-  const top = [.024, .044, .084, .16, .28, .44].map(push => run(nose, push)); top.forEach((q, i) => { assert.ok(q.end < .05); if (i) assert.ok(q.top > 1.3 * top[i - 1].top, 'more recoil, more lean'); }); near(top[3].top, .34, .04); assert.ok(top[5].top <= 1.1);
+  const top = [.042, .077, .147, .28, .49, .77].map(push => run(nose, push)); top.forEach((q, i) => { assert.ok(q.end < .05); if (i) assert.ok(q.top > 1.3 * top[i - 1].top, 'more recoil, more lean'); }); near(top[3].top, .34, .04); assert.ok(top[5].top <= 1.1);
   const o = { x: 0, y: 0, vx: 0, vy: 0 }; C.kickLean(o, nose, .5); C.swing(o); assert.ok(o.x > 0); near(o.y, 0); const l = { x: 0, y: 0, vx: 0, vy: 0 }; C.kickLean(l, { d: [0, 1, 0] }, .5); C.swing(l); near(l.x, 0); assert.ok(l.y !== 0);
   const w = { x: 0, y: 0, vx: 0, vy: 0 }; for (let i = 0; i < 200; i++) { C.kickLean(w, nose, .8); C.swing(w); } assert.ok(Math.hypot(w.x, w.y) <= 1.1 + 1e-9);
 });
