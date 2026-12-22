@@ -24,7 +24,7 @@ every ship) and the [Starblast Sector Index](https://github.com/4330cfHelioChrom
   exactly as with Fire in the 3D view (`FlightCore.volley` draws both), at the speed of the game; a hit on an asteroid throws sparks and lights up the asteroids nearby; `recoil` pushes the ship back and tilts its nose up, a
   light ship (`mass`) more than a heavy one. A pair of guns takes turns when the energy is only
   enough for one; a ship with a pulse (cannon type 2) shows with a bright or dull energy bar whether it is ready. Asteroids stop the ship: a light one bounces off, a heavy one digs in and grinds
-  (`bump`). Asteroids have health (`health`), break under shots and ramming, and come back after a minute. The view widens less for large ships than in the game. An estimate: the game works out
+  (`bump`, `strike`), along the ship's real outline (`outline`, a radius for each direction as in the game). The camera follows the ship on a soft spring. Asteroids have health (`health`), break under shots and ramming, and come back after a minute. The view widens less for large ships than in the game. An estimate: the game works out
   recoil, collisions and the health of asteroids on its server, so these are guesses; no network delay; a crash costs no shield, and the ship flies through
   other ships. The start of a dash and the energy use follow the wiki.
 - **Find ship** (Ctrl+K): search every ship of the Ship Index (vanilla and mods) and load its code. The code is read live from the original source (pmgl's Starblast modding repository, or the mod's own script) and is never stored here; the models belong to their authors.
