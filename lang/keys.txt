@@ -799,3 +799,9 @@
 1044|multi-shot
 1045|{0} vertices
 1046|{0} faces
+1047|body
+1048|wing
+1049|torus
+1050|{0} selected
+1051|Angle (°)
+1052|Hide (H)
