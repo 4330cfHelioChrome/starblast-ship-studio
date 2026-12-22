@@ -846,3 +846,11 @@
 1091|Baixo ré
 1092|Ctrl liga / desliga RCS
 1093|Esc encerra
+1094|Pulso
+1095|Pronto
+1096|Carregando
+1097|rajada (stream)
+1098|pulso (pulse)
+1099|O pulso (canhão tipo 2) fica pronto quando está carregado e há energia para ele; a barra de energia então se acende
+1100|Uma nave leve ricocheteia nos asteroides e é mais empurrada pelos seus canhões; uma pesada entra na rocha
+1101|O tipo 1 é um stream: tiros leves, um após o outro. O tipo 2 é um pulse: um único tiro pesado, e a barra de energia do jogo se acende quando ele está pronto.
