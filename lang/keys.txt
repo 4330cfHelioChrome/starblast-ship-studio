@@ -1,0 +1,793 @@
+1|New ship
+2|Open code…
+3|Open ship editor code or a modding script
+4|Find ship…
+5|Ctrl+K
+6|Save
+7|Ctrl+S
+8|Export
+9|Copy the code
+10|Download the code (.txt)
+11|Undo
+12|Ctrl+Z
+13|Redo
+14|Ctrl+Shift+Z
+15|Duplicate
+16|Shift+D
+17|Delete
+18|Link
+19|More tools
+20|Edit mode
+21|Tab
+22|Proportional editing
+23|Snap
+24|Shift+Tab
+25|Check the ship
+26|Options…
+27|Top
+28|Numpad 7
+29|Bottom
+30|Ctrl+Numpad 7
+31|Side
+32|Numpad 3
+33|Front
+34|Numpad 1
+35|Invert up / down dragging
+36|Grid
+37|Axes
+38|X-ray
+39|Alt+Z
+40|Show / hide kinds, field of view…
+41|Look (material, laser, colour)…
+42|Fire the cannons
+43|Ctrl+F
+44|Windows
+45|Bring this window to the front
+46|Float
+47|Take this window out and let it float over the page
+48|Reset the window layout
+49|Workspace, 3D model, and Properties / Code as tabs, side by side
+50|Quick help
+51|Guide ↗
+52|Report a bug ↗
+53|Program for Windows and Linux ↗
+62|Move
+63|Rotate
+64|Scale
+65|Reference
+66|Edit
+67|{0}: X / Y / Z one axis · Shift+X / Y / Z all but one · type a number · Ctrl snap · click or Enter apply · right click or Esc cancel
+68|· wheel: proportional radius
+69|Loop cut: wheel more / fewer cuts · click cut · Esc leave
+70|Edit mode · G move · S scale · Shift+click add a ring · Alt+click one point · A all rings · O proportional
+71|(drag the circle's edge for the radius)
+72|· Ctrl+R loop cut · Ctrl+B bevel · X delete rings
+73|Edit mode · click a ring · Shift+click adds · Alt+click one point · A all rings · Ctrl+R loop cut
+74|· Tab object mode
+75|G move · R rotate · S scale · Shift+D duplicate · X delete · H hide · Tab edit mode · F frame · Ctrl+P parent
+76|Click a part to select it · Shift+click adds · left drag box select · Shift+A add
+77|· right drag turn the view · Shift+right drag move it · wheel zoom
+78|parts
+79|selected
+85|Code not written:
+86|Check ({0})
+87|Check ✓
+88|Click a line to select that part. These are likely problems, not rules: the game decides.
+89|Error
+90|Warning
+91|Nothing found: every part has its lists, sides and textures in range, and a cannon exists.
+92|Reference added to the Workspace and shown in the {0} view. G moves it, S scales it; it is not part of the ship.
+93|That file is not a picture the browser can read
+94|{2} view
+95|checked
+96|reference picture
+97|For tracing only: it is not a part of the ship, is not in the code and is never exported. G moves it, S scales it (or use the handles).
+98|Picture
+99|Seen from
+100|Opacity
+101|Transform
+102|Size
+103|Show
+104|Visible
+105|Flip left / right
+106|Only in its view
+107|Behind the ship
+108|Go to view
+109|Remove
+110|SELECT
+111|×{0} size {1}
+112|{0} reference {1} (X / Y / Z: one axis · type a number · Enter or click: confirm · Esc: cancel)
+113|Middle of the selection
+114|Each part by itself
+115|Ship origin
+116|(it works on the rings in Edit mode)
+118|units
+119|Select a body, wing or ring first, then press Tab
+120|Edit mode: {0}. Click a ring (Shift adds, Alt+click one point), G moves, S scales. Tab leaves.
+121|A part needs at least two sections
+122|Select two neighbouring rings, then press W
+123|Select a ring at an end of the part (the first or the last), then press F
+124|That end is already closed (its width and height are 0)
+125|Select the rings to merge, then press M
+126|Merged {0} ring{1} at their center
+127|Select a ring that is not at the end of the part, then press Ctrl+B
+128|Click a ring first (the end ring is the end face), then press E
+129|Face texture
+130|A face is the strip between two neighbouring rings. Click inside a strip (away from the points) or select two neighbouring rings, then pick its texture here.
+131|Texture {3}: click to change the face
+132|rings {0} – {1}
+133|Set one texture on all of them
+134|all {0} faces
+135|set all…
+136|Face between rings {0} and {1}: pick its texture in Properties
+137|Point {0} of section {1}
+138|Bodies
+139|Wings
+140|Rings
+141|(child of
+142|Mirror: off center, so it is copied to the other side
+143|Cannon: this body fires
+144|Booster: has a flame
+145|Hide
+146|Ship
+147|ship
+148|Collapse
+149|Expand
+151|A group: click it to select all its parts
+154|No parts yet
+155|References ({0})
+156|· not part of the ship
+157|Nothing changed: a part cannot become the child of itself or of one of its own children.
+158|That name is empty or already used.
+159|Part name
+160|is
+161|{0} part{1} mirrored by the game and stay{2} on the middle line (Separate mirror first)
+162|Select two or more parts: they line up with the last one picked
+163|Aligned on {0} with {1}
+164|Select three or more parts to spread them evenly
+165|Spread evenly along {0}
+166|Select a body that is not already mirrored by the game
+167|Selected every
+168|Local view off
+169|Local view: only the selection (Numpad / again to leave)
+170|A wing cannot be separated: the game builds every wing on both sides. For a one-sided shape use a body.
+171|Nothing to separate: the selected parts are not mirrored.
+172|Select a wing first.
+173|{0} wing{1} turned into bodies (a right and a left one, _L)
+174|Select a body first.
+175|{0} bod{1} turned into {2} (the game builds both sides; the left half _L went away){3}
+176|Select the parts to repeat first.
+177|Fill (close the end)
+178|Merge at center
+179|Extrude
+180|Subdivide
+181|Bevel
+182|Ctrl+B
+183|Copy rings
+184|Delete rings
+185|Select all rings
+186|Proportional editing:
+187|Select more
+188|Numpad +
+189|Select fewer
+190|Numpad -
+191|Leave Edit mode
+192|Copy
+193|Array…
+194|Alt+D
+195|Join
+196|Ctrl+J
+197|Group
+198|Ctrl+G
+199|Ungroup
+200|Ctrl+Shift+G
+201|Parent
+202|Ctrl+P
+203|Unparent
+204|Alt+P
+205|Separate mirror
+206|Wing to body
+207|Body to wing
+208|Mirror copy
+209|Ctrl+M
+210|Align…
+211|Shift+Alt+X
+212|Distribute…
+213|Shift+Alt+1
+214|Isolate
+215|Shift+H
+216|Show all
+217|Alt+H
+218|Select same kind
+219|Shift+G
+220|Add children
+221|Add parent
+222|Rename
+223|Frame selection
+224|Distribute evenly along
+225|Align with the last picked
+226|X (sideways)
+227|Y (along the ship)
+228|Shift+Alt+2
+229|Shift+Alt+Y
+230|Z (up)
+231|Shift+Alt+3
+232|Shift+Alt+Z
+233|Edit mode:
+234|disabled
+235|Select the children first and the parent last (the last one picked is the parent), then press Ctrl+P.
+236|Nothing was set: a part cannot be the child of itself or of one of its own children.
+237|The selection has no parent.
+238|Select two or more parts to group them.
+239|The selection is not in a group.
+240|Group name
+241|That group name is empty or already used.
+242|Make it a free part again (Alt+P)
+243|child of
+244|{0} child{1} follow{2} it
+245|Take the selected parts out of their group (Ctrl+Shift+G)
+246|in group
+247|· {0} selected (edits apply to all {1}s among them)
+248|Click to rename (F2)
+249|What you are editing
+250|Whole part
+251|Section {2}
+252|Section {0} of {1}
+253|Only this one entry of each list changes (outlined in the 3D view). G moves and S scales just this section. Switch to
+254|to edit the part itself.
+255|Whole part. Alt+click in the 3D view to edit a single section instead.
+256|(every wing is built on both sides)
+257|(the game copies a body that sits off center)
+258|Turn the wing into a body, which can be one-sided
+259|Turn this body into a wing: the game builds a wing on both sides
+260|A single body: the game shows it as it is, on one side or in the middle. Move it sideways with G or the handles (its sections shift); Mirror on copies it to the other side.
+261|The game copies it to the other side. Turn Mirror off or Separate it to get single bodies you can place freely (the game shows them as they are).
+262|Starblast builds every wing on both sides and cannot make a single one, so a wing always shows on both sides here too. For a one-sided shape use a body.
+263|Make the part and its mirror image two separate parts you can move on their own (P)
+264|Mirror
+265|Mirror {2}
+266|Separate into two
+267|On
+268|Off
+269|Location
+270|Vertical body: these boxes follow the 3D view (X sideways, Y along the ship, Z up). The code keeps the game's numbers: its offset y runs up and its z runs backwards.
+271|Multiply the size of the selected parts (S)
+272|All
+273|Apply ×
+274|X is across (width), Y along the ship (length), Z up (height). The factors multiply: All × the axis. On the 3D view, press S then X / Y / Z, or drag a handle, to scale one axis only.
+275|Click a part in the 3D view or in the Workspace to edit its location, shape, cannon and booster. Nothing selected: these are the ship's own settings.
+276|None
+277|Full
+278|Basics
+279|How the ship attacks
+280|The ship fights with cannons (no dash)
+281|The ship rams: it has a dash, like the Barracuda (specs.ship.dash)
+282|Attack
+283|Cannons
+284|Ramming (dash)
+285|Dash
+286|Dash rate
+287|{3}, no upgrade
+288|{6}, full upgrade
+289|The dash is the ramming attack (see the Barracuda): speed and acceleration while dashing, the energy it takes to start and to keep going.
+290|Upgrades
+291|Change
+292|Damage
+293|(all cannons, one volley)
+294|DPS
+295|(damage × shots/s)
+296|Type a number, or use Up / Down (Shift ×10, Alt ×0.1). Damage and speed of each cannon are under its body. The Upgrade switch above the 3D view shows the shots at no upgrade or full upgrade.
+297|Texture {1}: click to change
+298|Remove texture {5}
+299|Add a texture for the next section
+300|Choose a texture
+301|The decimal part of a texture number (3.9, 10.24 ...) slides the sampling window sideways over the sheet: 3.9 shows texture 4
+302|Textures
+303|click one · Esc closes
+304|Decimal part
+305|Texture {2}
+306|Texture 111: the rainbow
+308|The game always mirrors a wing and cannot make a single one. For a one-sided shape use a body.
+309|Nothing to mirror: the body sits on the middle line. Move it sideways first.
+310|Nothing changed.
+311|The body was
+312|{0} on the middle line: mirrored in place: both halves lie on top of each other (Location X {1}, because the game mirrors only a body that is not exactly on the middle line)
+313|in {0}, between sections {1} and {2}
+314|(point at a body or wing)
+315|Loop cut: {0} cut{1}{2} (wheel: more / fewer cuts · click: cut · Esc: cancel)
+316|This part cannot be cut there.
+317|X axis: sideways
+318|Y axis: along the ship
+319|Z axis: up
+320|All sizes together
+321|Turn
+322|tips up and down
+323|around the vertical axis
+324|Alt+click: {0}, section {1}
+325|{0}: section {1} (Alt+click again to leave)
+328|· orthographic
+329|plane
+333|Right (+X)
+334|Left (-X)
+335|Rear (+Y)
+336|Front (-Y)
+337|Top (+Z)
+338|Bottom (-Z)
+340|Look along
+341|A reference picture cannot be turned: use Seen from for the view
+342|The picture is not shown in this view: Go to view in Properties
+343|One point cannot be scaled: select a ring (click it) to scale.
+344|A single section cannot be turned: leave it (Alt+click) to turn the whole part.
+345|Rings have no angle to turn.
+346|{0}{1} plane {2}: {3} {4}: {5}
+347|({0} mirrored part{1}: the two halves move apart)
+348|only
+349|all but
+350|· wing: Z only changes its bump size
+351|· ring: Z does nothing
+352|· nothing on this axis to scale
+353|{0} {1}{2} (X / Y / Z: one axis · Shift+X / Y / Z: all but that axis · type a number · Enter / click: apply · Esc: cancel)
+360|Select a ring first
+361|Select rings first
+362|This ship has no cannon to fire
+363|(Snap is off: Shift+Tab turns it on)
+364|Snap step {0}{1}
+368|Box select: drag a rectangle (Shift adds, Esc cancels)
+369|Select rings first (the part itself stays: leave Edit mode with Tab to delete it)
+371|Home
+373|The texture sheet is not ready yet.
+374|The texture sheet could not be saved.
+375|A turning picture is being made already.
+376|The turning picture needs WebGL.
+377|Making the turning picture… 0%
+378|Making the turning picture… {0}%
+379|Making the turning picture… writing the file
+380|Turning picture saved (GIF).
+381|This browser cannot make a video of the 3D view. Use the GIF.
+382|This browser cannot make a WebM video. Use the GIF.
+383|Making the turning video… 0%
+384|Making the turning video… {0}%
+385|Turning video saved (WebM).
+388|The picture needs WebGL.
+389|Saved 3 files: the OBJ, its MTL and the texture PNG. Keep them in one folder; the UVs point into the 8 × 8 texture sheet.
+390|Tap a part to pick one section of it
+391|Whole parts again
+392|Snap on: move {0} units, turn 5°, scale 0.1 (hold Ctrl to switch)
+393|Snap off (hold Ctrl to snap)
+394|Alt
+395|Width
+396|Height
+397|Pos X
+398|Pos Y
+399|Pos Z
+400|Texture
+401|Position
+402|Length
+403|Angle
+404|Select a wing.
+405|{0} has fewer than two rings (its length, width, angle and position lists are too short): there is nothing to turn into a body. Add a segment first.
+406|Select a body.
+407|{0} carries a cannon (laser): a wing cannot shoot. Move the cannon to another body first, or take it off this one.
+408|{0} carries a booster (propeller): a wing cannot. Switch the booster off on this body first.
+409|{0} is vertical (stood on end): a wing cannot be. Switch Vertical off first.
+410|{0} has fewer than two sections: a wing needs at least two.
+411|Select two or more bodies to join them (wings and rings cannot be joined: Group them instead, Ctrl+G).
+412|{0} is mirrored by the game: use Separate mirror (P) first.
+413|{0} has no sections to join.
+414|{0} has a different number of sides (Sides): the bodies must match.
+415|{0} is turned differently (angle / vertical).
+416|{0} has a cannon or booster: it would be lost. Remove it first, or join the other way round.
+417|Joined {0} bodies into {1}{2}
+418|There is no ship.
+419|The ship has no parts.
+420|The ship has {0} parts: very many parts make it heavy to draw.
+421|No part has a cannon (laser): the ship cannot shoot. (A ramming ship has a dash: set Attack to Ramming in Basics.)
+422|The ship has no size.
+423|The ship has no mass.
+424|Wing {0} has "mirror": false. The game ignores it and builds the wing on both sides, as the preview now does. For a one-sided shape use a body.
+425|{0}: a body needs at least two sections (Pos Y, Width and Height lists).
+426|{0}: Pos Y, Width and Height have different lengths ({1}, {2}, {3}): the shortest one counts.
+427|{0}: Pos X is shorter than the other lists.
+428|{0}: Sides must be at least 3.
+429|{0}: a negative width or height turns the surface inside out.
+430|{0}: every width is 0: nothing can be seen.
+431|{0}: a wing needs two widths and one length.
+432|{0}: the radius is 0 or less.
+433|{0}: texture {1} does not exist (0 to 63).
+434|{0}: its parent {1} does not exist.
+435|Rotation
+436|Shape
+437|Sides
+438|Vertical
+439|Booster
+440|Propeller
+441|Cannon
+442|Rate
+443|Type
+444|Speed
+445|Number
+446|Recoil
+447|Double side
+448|Bump
+449|Steps
+450|Radius
+451|Name
+452|Tier
+453|Model
+454|Shield
+455|Capacity
+456|Reload
+457|Generator
+458|Movement
+459|Mass
+460|Turning
+461|Accel
+462|Burst speed
+463|Dash speed
+464|Dash acceleration
+465|Initial energy
+466|Energy per dash
+467|Shield regen
+468|Energy
+469|Energy regen
+470|Numbers or a calculation like 20 + 60 * 2 (commas make a list)
+471|One number
+514|Workspace
+515|3D model
+516|Properties
+519|Drag to move this window: onto another frame to join it as a tab or split it in half, out of the page to let it float
+520|Put this frame back in the page (or double-click the tab bar)
+521|Dock
+522|Let this frame float over the page (or drag its tab bar away)
+523|Float this frame
+525|Drag to resize (double-click: make both the same size)
+526|Every window floats. Drag one here to dock it.
+528|Pasted ship
+533|Blank
+534|One body with a booster and one cannon: the smallest ship that works.
+535|My Ship
+538|Fighter
+539|Swept wings, small front wings, a glass cockpit, two engines and two wing cannons.
+540|My Fighter
+542|Interceptor
+543|Slim and fast: a thin hull, a long nose, swept-back wings with tip fins, a rapid light cannon.
+544|My Interceptor
+545|Gunship
+546|A wide armoured hull with a nose cannon, two heavy side guns, big engines and short broad wings.
+547|My Gunship
+548|Ramming ship
+549|A tough pointed hull with an armoured ram, big swept wings and strong engines (set Attack to Ramming).
+550|My Rammer
+552|Menus
+553|Search the ships already in the game and load their code (Ctrl+K)
+554|Save the ship as ship editor code (.txt), ready for the ship editor's Load ship (Ctrl+S)
+555|Start a new ship from the example ship (Fly) or from a small starting ship
+556|Save the ship as modding code, a picture or a 3D file
+557|Get the Studio as a program for Windows and Linux: ship library, offline, real file windows
+558|Quick help: the main controls at a glance
+559|Report a bug or an idea: opens a GitHub page with the version and the browser already filled in
+560|The full guide: every tool and shortcut
+561|Browse and compare every ship: the Starblast Ship Index
+562|Which sectors are open right now: the Starblast Sector Index
+563|Preview or code
+564|Add a new part
+565|A cube (a body with square sections)
+566|A sphere (a body)
+567|A cylinder (a body)
+568|A flat plane (a very flat body)
+569|Add a body
+570|Add a wing
+571|Add a ring
+572|Add a reference picture (shown behind or over the ship in the front, side or top view)
+573|Duplicate the selection (Shift+D)
+574|Delete the selection (X)
+575|Bind parts together: parent / children and groups
+576|Select the children, then the parent last: the children follow it
+577|Make the selected parts free again
+578|A click on one of them then picks them all
+579|Take the selected parts out of their group
+580|More tools for the selection
+581|Line the selected parts up with the last one picked (Shift+Alt+X / Y / Z)
+582|Spread three or more parts evenly (Shift+Alt+1 / 2 / 3 for X / Y / Z)
+583|Make the selected bodies one body (they need the same number of sides)
+584|Make a mirrored part and its mirror image two separate parts
+585|Turn the selected wings into bodies (the game cannot make a one-sided wing, but it can make a body)
+586|Turn the selected bodies that lie sideways (angle 90) into wings
+587|Repeat the selected parts
+588|Hide everything but the selection
+589|Show every part again
+590|Filter parts
+591|All parts of the ship
+592|Tools
+593|Mode
+594|Object mode: pick and move whole parts. Edit mode (Tab): the rings and points of the selected part
+595|Select (Q)
+596|Move (W). Or press G
+597|Rotate (E). Or press R
+598|Scale (T). Or press S
+599|Upgrade level of the cannons in the preview
+600|Shots as with no upgrades
+601|Shots with full upgrades
+602|Anything between none and full
+603|Touch: the next taps add to the selection (like Shift+click)
+604|Touch: the next tap picks one section of a part (like Alt+click)
+605|Fire the cannons (Ctrl+F)
+606|Undo (Ctrl+Z)
+607|Redo (Ctrl+Shift+Z)
+608|Editing, display and camera
+609|Editing
+610|Proportional editing on / off (O): moving or scaling rings also pulls the rings next to them within the radius of the circle (drag its edge, or the wheel during G / S)
+611|Edit mode (Tab): move or scale the sections and points of the selected part; the other parts turn see-through
+612|Snap moves, turns and scales to steps (Shift+Tab; hold Ctrl to switch while dragging)
+613|Snap step in units
+614|Snap step (units)
+615|Pivot
+616|What turning and scaling goes round (the , key picks the next one)
+617|Display
+618|Show the floor grid (with Snap on, the cells are the snap step)
+619|Show the X, Y and Z axes (red, green, blue)
+620|See through the hull (Alt+Z)
+621|Pivot, what snapping snaps to, proportional and mirror editing
+622|What Snap snaps to
+623|How far proportional editing reaches around the selected rings, in the units of the ship code. Drag the edge of the circle in the 3D view, or use the wheel during G / S
+624|Auto draws fewer pixels when the page is slow; Sharp always draws every pixel
+625|Check the ship for things that are likely to go wrong in the game
+626|Hide kinds of parts or the booster flames for a moment, and the field of view
+627|Back to 35°
+628|Camera
+629|Views from the top, side, front ... and the drag direction
+630|Swap the direction of up / down dragging (left / right stays)
+631|Look
+632|Material, laser style and ship colour of the preview
+633|Ship material
+634|Ship material, as with the Elite Commander Pass (a preview only: it is not part of the ship code, and it is approximate)
+635|Laser style
+636|Laser style, as with the Elite Commander Pass (a preview only: it is not part of the ship code, and it is approximate)
+637|Red
+638|Orange
+639|Yellow
+640|Green
+641|Cyan
+642|Blue
+643|Purple
+644|Pink
+645|3D preview of the ship; click a part to select it, drag to rotate, scroll or pinch to zoom
+646|Ship code
+647|Fold the parts: every part under Bodies, Wings and Rings shrinks to its name line (click the ▾ in the margin to fold one block)
+648|Open every folded block
+649|Find and replace in the code (Ctrl+F)
+650|Save the code as a .txt file (for the ship editor's Load ship)
+651|Find
+652|Replace with
+653|Match case
+654|Previous match (Shift+Enter)
+655|Previous match
+656|Next match (Enter)
+657|Next match
+658|Close find and replace
+659|Close (Esc)
+660|Ship editor code
+661|GitHub repository
+662|Close
+663|Ship or mod name, e.g. Fly, Odyssey, MCST
+664|Search ships
+665|Ships
+666|Ship editor code or modding script
+667|return model = ...
+668|Ship in the script
+669|File
+670|Add
+671|View
+672|Help
+673|Find ship
+674|Open code
+675|New ship ▾
+676|Export ▾
+677|Modding code (.js)
+678|Image (PNG)
+679|Image, transparent (PNG)
+680|3D model with textures (OBJ + MTL + PNG)
+681|Texture map (PNG)
+682|3D model (OBJ)
+683|3D model (FBX)
+684|Turning picture (GIF)
+685|Turning video (WebM)
+686|Ship editor code (.txt)
+687|Install the program
+688|Ship Index
+689|Sector Index
+690|Select
+691|Click a part in the 3D view or the Workspace.
+701|Move, turn, scale
+719|Link parts
+720|Parent:
+745|+ Add ▾
+746|Cube
+747|Sphere
+748|Cylinder
+749|Plane
+750|Body
+751|Wing
+752|Ring
+753|Reference image…
+754|Link ▾
+755|More ▾
+756|Click selects · Shift+click adds · Ctrl+click toggles · Ctrl+A all · Alt+A none · H hide · F2 rename
+757|Object
+758|Upgrade
+759|Range
+760|Multi
+761|Section
+762|Fire
+763|Prop
+764|Middle
+765|Each part
+766|Origin
+767|Options ▾
+768|Snap to
+769|Grid steps
+770|Points of other parts
+771|Wrap the pointer at the view edge
+772|(the browser then shows its own “press Esc” note)
+773|Animate booster flames
+774|(keeps the graphics card busy all the time; off by default)
+775|Auto (fast, sharpens on small screens)
+776|Fast (lowest load)
+777|Always sharp (the screen's own pixels)
+778|Mirror editing
+779|(rings of a part and its _L / _mirror copy move together)
+780|Check
+781|View ▾
+782|Booster flames
+783|Show everything
+784|Selection highlight
+785|Outline
+786|All edges
+787|It also hides itself while you edit a texture.
+788|Field of view
+789|Reset
+790|Zooming moves the camera; it does not change this.
+791|Camera ▾
+792|Invert up/down
+793|Look ▾
+794|Material
+795|Zinc
+796|Alloy
+797|Carbon
+798|Titanium
+799|Gold
+800|Laser
+801|Single
+802|Double
+803|Digital
+804|Lightning
+805|Ship color
+806|Approximate preview: the shape follows the ship editor; the textures are new drawings in the same style, not the game's own.
+807|No 3D data in this code
+808|Fold parts
+809|Unfold
+810|Find / Replace
+811|Download
+812|Copy code
+814|Replace
+815|Replace all
+816|Unofficial Starblast.io tool · Made by
+818|Program for Windows and Linux
+821|Array
+822|Repeat the selected parts. Each copy is moved by the offset from the one before it (ship data units). Copies are normal parts you can edit.
+823|Count
+824|Y (along)
+825|Count includes the original.
+826|Cancel
+827|Make array
+828|Find a ship
+829|Search every ship in the Ship Index (vanilla and mods). Its code is read live from the original source (the Starblast modding repository or the mod's own script) and opened here; the models belong to their authors.
+830|Paste ship editor code or a modding script (a mod with ship codes). The page works out which it is. The code is only read in your browser: nothing is uploaded.
+831|Show ship
+832|could not load
+834|Material preview:
+835|Laser preview:
+836|Up / down drag inverted
+837|Up / down drag normal
+838|Zoom speed ×{0} (Ctrl + wheel)
+839|{0} · orthographic (turn the camera for perspective, Numpad 5 switches)
+840|Orthographic
+841|Perspective
+844|Fire the cannons (F)
+845|This ship has no cannon: add a cannon to a body (Properties, Cannon) to fire
+846|{0} cannon{1} · damage {2} · {3} shots/s · speed {4}
+847|· multi-shot
+848|· the motion is illustrative
+850|Space
+851|… {0} line{1} folded {2}
+852|Open this block
+853|Fold this block
+855|{0} of {1}
+856|{0} replaced
+857|the code took too long to run
+858|the code could not be run
+859|Paste some code first.
+860|The code ran, but it did not give a ship (no bodies or wings).
+861|This looks like a modding script, but no ship codes were found in it.
+862|This is neither ship editor code nor a modding script.
+863|a ship object (JSON)
+864|a modding script
+865|ship editor code
+866|Reading…
+867|{0} vertices · {1} faces ·
+868|{0} lines of code
+869|Not applied:
+870|Editing…
+871|{0} vertices · {1} faces
+873|Copied
+875|Start a new ship ({0})? Your current code will be lost.
+876|Example ship (Fly)
+877|The ship of the game, read live from its source
+878|the Fly
+879|: {0} ships
+880|Recognized as {0}{1}.
+881|Show selected ship
+883|no ships found in the script
+884|the Starblast modding repository (pmgl)
+885|the mods archive answered HTTP
+886|no readable code source for this ship
+887|the ship is not in the mod script any more
+888|the mod's own script
+889|Fly
+890|the Ship Index answered HTTP
+891|No ships match.
+892|(first 120 shown; type more)
+893|{0} ship{1}{2}
+894|Loading the ship list…
+895|Could not load the list:
+896|Replace the code with {0}? Your current code will be lost.
+897|Loading {0}…
+898|{0} ({1}) read live from {2}. The model belongs to its authors.
+899|Could not load
+900|Click a part in the 3D view or the Workspace. <kbd>Shift</kbd>+click adds, <kbd>Ctrl</kbd>+click toggles, <kbd>Ctrl+A</kbd> all, <kbd>Alt+A</kbd> none. <kbd>Alt</kbd>+click picks one section of a part.
+901|<kbd>G</kbd> <kbd>R</kbd> <kbd>S</kbd> like Blender, or <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> for the Select / Move / Rotate / Scale tools with handles. <kbd>X</kbd> <kbd>Y</kbd> <kbd>Z</kbd> locks an axis, <kbd>Shift</kbd>+axis leaves one out, type a number, <kbd>Enter</kbd> applies, <kbd>Esc</kbd> cancels. <kbd>Shift+Tab</kbd> snaps, <kbd>[</kbd> <kbd>]</kbd> change the snap step.
+902|Right drag turns, <kbd>Shift</kbd>+right drag moves, a left drag selects with a box, the wheel zooms (<kbd>Ctrl</kbd>+wheel sets the zoom speed). Click a ball of the compass or press the number pad (<kbd>1</kbd> front, <kbd>3</kbd> right, <kbd>7</kbd> top, <kbd>Ctrl</kbd> for the other side, <kbd>5</kbd> perspective on / off).
+903|<b>Parent:</b> select the children, then the parent last, press <kbd>Ctrl+P</kbd> (or drag a part onto another in the Workspace). The children follow the parent. <kbd>Alt+P</kbd> frees them. <b>Group:</b> <kbd>Ctrl+G</kbd> binds parts so a click picks them all; <kbd>Ctrl+Shift+G</kbd> undoes it.
+904|<kbd>Ctrl+R</kbd> loop cut (wheel: more cuts, click: cut). <kbd>Shift+D</kbd> copy, <kbd>Alt+D</kbd> array, <kbd>P</kbd> separate a mirrored part, <kbd>H</kbd> hide, <kbd>Shift+H</kbd> isolate, <kbd>X</kbd> delete, <kbd>F2</kbd> rename, <kbd>Ctrl+Z</kbd> undo.
+905|<b>Save</b> (<kbd>Ctrl+S</kbd>) downloads ship editor code for the editor's Load ship. <b>Export</b> makes modding code, PNG, OBJ or FBX. Your work is also kept in this browser; nothing is uploaded. The preview is approximate (the game's textures are not used).
+906|<a href="guide.html" target="_blank" rel="noopener">Open the full guide ↗</a> · Code box: <kbd>Ctrl+F</kbd> finds and replaces, <kbd>Tab</kbd> indents, <kbd>Ctrl+Space</kbd> completes.
+1000|{0}: X / Y / Z one axis
+1001|Shift+X / Y / Z all but one
+1002|type a number
+1003|Ctrl snap
+1004|click or Enter apply
+1005|right click or Esc cancel
+1006|wheel: proportional radius
+1007|Loop cut: wheel more / fewer cuts
+1008|click cut
+1009|Esc leave
+1010|G move
+1011|S scale
+1012|Shift+click add a ring
+1013|Alt+click one point
+1014|A all rings
+1015|O proportional
+1016|Ctrl+R loop cut
+1017|Ctrl+B bevel
+1018|X delete rings
+1019|click a ring
+1020|Shift+click adds
+1021|Tab object mode
+1022|R rotate
+1023|Shift+D duplicate
+1024|X delete
+1025|H hide
+1026|Tab edit mode
+1027|F frame
+1028|Ctrl+P parent
+1029|Click a part to select it
+1030|left drag box select
+1031|Shift+A add
+1032|right drag turn the view
+1033|Shift+right drag move it
+1034|wheel zoom
+1035|Click selects
+1036|Ctrl+click toggles
+1037|Ctrl+A all
+1038|Alt+A none
+1039|F2 rename
