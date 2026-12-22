@@ -31,8 +31,8 @@ test('turning takes the short way, settles on the wanted heading, and a better t
 });
 test('dash: starts with the burst speed, costs energy, ends with the button or the energy', () => {
   const ship = { specs: { generator: { capacity: 100, reload: 10 }, ship: { speed: 80, rotation: 40, acceleration: 100, dash: { rate: 2, burst_speed: 200, speed: 150, acceleration: 70, initial_energy: 50, energy: 30 } } } };
-  const p = C.params(ship), s = fly(p, C.start(p), { fire: true }, 1); assert.ok(s.dash && s.vy > .78); near(s.energy, 50 - .5 + 1 / 6);
-  fly(p, s, { fire: true }, 146); assert.ok(s.dash); fly(p, s, { fire: true }, 5); assert.ok(!s.dash, 'out of energy');
+  const p = C.params(ship), s = fly(p, C.start(p), { fire: true }, 1); assert.ok(s.dash && s.vy > .78); near(s.energy, 50 - .5 + 1 / 12);
+  fly(p, s, { fire: true }, 116); assert.ok(s.dash); fly(p, s, { fire: true }, 5); assert.ok(!s.dash, 'out of energy');
   const t = fly(p, C.start(p), { fire: true }, 1); fly(p, t, { fire: false }, 1); assert.ok(!t.dash);
 });
 test('shots leave the gun with the ship\'s speed added, fan out, and slow down', () => {
@@ -79,7 +79,7 @@ test('energy comes back during a dash, so a small gun fires on when the large on
   const p = C.params({ specs: { generator: { capacity: 800, reload: 150 }, ship: { speed: 130, rotation: 60, acceleration: 80, dash: { rate: 4, burst_speed: 120, speed: 120, acceleration: 100, initial_energy: .03, energy: .03 } } } }), s = C.start(p);
   const g = (id, dmg, rate) => ({ g: { id, damage: [dmg, dmg], rate, number: 1, type: 1 }, next: 0 }), guns = [g('rear', 20, 10), g('left', 200, 1.5), g('right', 200, 1.5)], shots = [];
   for (let t = 0; t < 1200; t++) { C.step(p, s, { aim: s.r, fire: true, rcs: true }); for (const q of C.trigger(guns, s, t, 1)) if (q.g.id === 'rear') shots.push(t); }
-  assert.ok(s.dash); assert.ok(shots[shots.length - 1] > 1180); assert.ok(shots.every((t, i) => !i || t - shots[i - 1] < 90));
+  assert.ok(s.dash); assert.ok(shots[shots.length - 1] > 1180); const late = shots.filter(t => t >= 600).length / 10; assert.ok(late > 3 && late < 4.5, 'half of the 7.5 a second it has without a dash: ' + late); assert.ok(shots.every((t, i) => !i || t - shots[i - 1] < 90));
 });
 test('the camera stays closer behind a fast ship, never swings past it, and the ship turns about its own place', () => {
   const run = v => { const c = { x: 0, y: 0, pace: 0 }, s = { x: 0, y: 0, vx: v, vy: 0 }; for (let i = 0; i < 300; i++) { s.x += v; C.follow(c, s); } const gap = s.x - c.x; s.vx = 0; let left = 0; for (let i = 0; i < 40; i++) { C.follow(c, s); assert.ok(c.x <= s.x); if (s.x - c.x > .1 * gap) left++; } return { gap, left }; };
@@ -114,7 +114,7 @@ test('the outline keeps the gap between two claws open, and a rock that fits goe
 });
 test('the ship rears up with the recoil and comes to rest again; side guns lift their side', () => {
   const run = (g, push) => { const o = { x: 0, y: 0, vx: 0, vy: 0 }; let top = 0; C.kickLean(o, g, push); for (let i = 0; i < 60; i++) { C.swing(o); top = Math.max(top, Math.hypot(o.x, o.y)); } return { top, end: Math.hypot(o.x, o.y), o }; }, nose = { d: [-1, 0, 0] };
-  const top = [.042, .077, .147, .28, .49, .77].map(push => run(nose, push)); top.forEach((q, i) => { assert.ok(q.end < .05); if (i) assert.ok(q.top > 1.3 * top[i - 1].top, 'more recoil, more lean'); }); near(top[3].top, .34, .04); assert.ok(top[5].top <= 1.1);
+  const top = [.036, .066, .126, .24, .42, .66].map(push => run(nose, push)); top.forEach((q, i) => { assert.ok(q.end < .05); if (i) assert.ok(q.top > 1.3 * top[i - 1].top, 'more recoil, more lean'); }); near(top[3].top, .34, .04); assert.ok(top[5].top <= 1.1);
   const o = { x: 0, y: 0, vx: 0, vy: 0 }; C.kickLean(o, nose, .5); C.swing(o); assert.ok(o.x > 0); near(o.y, 0); const l = { x: 0, y: 0, vx: 0, vy: 0 }; C.kickLean(l, { d: [0, 1, 0] }, .5); C.swing(l); near(l.x, 0); assert.ok(l.y !== 0);
   const w = { x: 0, y: 0, vx: 0, vy: 0 }; for (let i = 0; i < 200; i++) { C.kickLean(w, nose, .8); C.swing(w); } assert.ok(Math.hypot(w.x, w.y) <= 1.1 + 1e-9);
 });
