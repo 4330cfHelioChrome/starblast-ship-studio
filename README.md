@@ -21,10 +21,11 @@ every ship) and the [Starblast Sector Index](https://github.com/4330cfHelioChrom
   ship of the Ship Index beside yours. The scale (code number × 0.01 × 2 × `size`) was checked against the hull radius the game uses for all 34 vanilla ships: they agree within 0.4 %.
 - **Test flight** (V): fly the ship with the speed, acceleration, turning, energy, guns and dash of its stats, with the controls and camera height of the game, no or full upgrades, the speed of Team / Survival (the default) or of the other modes, and jagged asteroids and a
   second ship to judge size. It shows the top speed, the time to 90 % of it and the time for a half turn; a stat changed in Properties takes effect during the flight. Guns fire
-  exactly as with Fire in the 3D view (`FlightCore.volley` draws both), at the speed of the game; a hit on an asteroid throws sparks and lights up the asteroids nearby; `recoil` pushes the ship back, a
+  exactly as with Fire in the 3D view (`FlightCore.volley` draws both), at the speed of the game; a hit on an asteroid throws sparks and lights up the asteroids nearby; `recoil` pushes the ship back and tilts its nose up, a
   light ship (`mass`) more than a heavy one. A pair of guns takes turns when the energy is only
   enough for one; a ship with a pulse (cannon type 2) shows with a bright or dull energy bar whether it is ready. Asteroids stop the ship: a light one bounces off, a heavy one digs in and grinds
-  (`bump`). An estimate: the game works out recoil and collisions on its server, so their strength is a guess; no network delay; asteroids do not break, a crash costs no shield, and the ship flies through
+  (`bump`). Asteroids have health (`health`), break under shots and ramming, and come back after a minute. The view widens less for large ships than in the game. An estimate: the game works out
+  recoil, collisions and the health of asteroids on its server, so these are guesses; no network delay; a crash costs no shield, and the ship flies through
   other ships. The start of a dash and the energy use follow the wiki.
 - **Find ship** (Ctrl+K): search every ship of the Ship Index (vanilla and mods) and load its code. The code is read live from the original source (pmgl's Starblast modding repository, or the mod's own script) and is never stored here; the models belong to their authors.
 - **Starts from the Fly**, read live the same way (a small built-in example ship is used if it cannot be read). **New ship** goes back to it.
