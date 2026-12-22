@@ -846,3 +846,11 @@
 1091|Down reverse
 1092|Ctrl RCS on / off
 1093|Esc end
+1094|Pulse
+1095|Ready
+1096|Charging
+1097|stream
+1098|pulse
+1099|The pulse (cannon type 2) is ready when it is loaded and there is energy for it; the energy bar lights up then
+1100|A light ship bounces off asteroids and is pushed back more by its guns; a heavy one digs into the rock
+1101|Type 1 is a stream: light shots, one after the other. Type 2 is a pulse: a single heavy shot, and the energy bar of the game lights up when it is ready.
