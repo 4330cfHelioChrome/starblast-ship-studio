@@ -44,7 +44,7 @@ test('asteroids stay inside their square of the map, and the start is free of th
   let n = 0;
   for (let i = -20; i < 20; i++) for (let j = -20; j < 20; j++) { const r = C.rock(i, j); if (!r) continue; n++; assert.ok(r.r >= 1 && r.r <= 5); assert.ok(r.x - r.r >= i * 10 - 1e-9 && r.x + r.r <= i * 10 + 10 + 1e-9 && r.y - r.r >= j * 10 - 1e-9 && r.y + r.r <= j * 10 + 10 + 1e-9); }
   assert.ok(n > 100 && n < 900); assert.equal(C.rock(0, 0), null);
-  const b = C.boulder(1); assert.ok(b.vertices.every(v => Math.hypot(...v) <= 1 + 1e-9) && b.faces.length === 320);
+  const b = C.boulder(1); assert.ok(b.vertices.every(v => Math.hypot(...v) <= 1 + 1e-9) && b.faces.length === 500 && b.vertices.length === 252);
 });
 test('a ship without stats does not break the flight', () => {
   const p = C.params({}), s = fly(p, C.start(p), { thrust: true, fire: true }, 50); assert.ok([s.x, s.y, s.r].every(Number.isFinite)); assert.equal(C.figures(p).t90, Infinity);
