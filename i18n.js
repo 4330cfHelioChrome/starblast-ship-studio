@@ -30,7 +30,7 @@
     if (dict[s]) return dict[s];
     for (const p of patterns) {
       const m = p.re.exec(s);
-      if (m) return p.ids.reduce((out, id, i) => out.split(id).join(dict[m[i + 1]] || m[i + 1]), p.out);
+      if (m) return p.ids.reduce((out, id, i) => out.split(id).join(dict[m[i + 1]] || (m[i + 1].includes(' · ') ? core(m[i + 1]) : m[i + 1])), p.out);
     }
     if (s.includes(' · ')) return s.split(' · ').map(core).join(' · ');
     if (s.startsWith('· ')) return '· ' + core(s.slice(2));
