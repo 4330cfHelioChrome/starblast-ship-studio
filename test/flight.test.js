@@ -31,8 +31,8 @@ test('turning takes the short way, settles on the wanted heading, and a better t
 });
 test('dash: starts with the burst speed, costs energy, ends with the button or the energy', () => {
   const ship = { specs: { generator: { capacity: 100, reload: 10 }, ship: { speed: 80, rotation: 40, acceleration: 100, dash: { rate: 2, burst_speed: 200, speed: 150, acceleration: 70, initial_energy: 50, energy: 30 } } } };
-  const p = C.params(ship), s = fly(p, C.start(p), { fire: true }, 1); assert.ok(s.dash && s.vy > .78); near(s.energy, 50 - .5);
-  fly(p, s, { fire: true }, 98); assert.ok(s.dash); fly(p, s, { fire: true }, 5); assert.ok(!s.dash, 'out of energy');
+  const p = C.params(ship), s = fly(p, C.start(p), { fire: true }, 1); assert.ok(s.dash && s.vy > .78); near(s.energy, 50 - .5 + 1 / 6);
+  fly(p, s, { fire: true }, 146); assert.ok(s.dash); fly(p, s, { fire: true }, 5); assert.ok(!s.dash, 'out of energy');
   const t = fly(p, C.start(p), { fire: true }, 1); fly(p, t, { fire: false }, 1); assert.ok(!t.dash);
 });
 test('shots leave the gun with the ship\'s speed added, fan out, and slow down', () => {
@@ -70,21 +70,34 @@ test('light guns fire on while a heavy pair takes turns (FuryStar); a pulse is r
   assert.ok(n.a > 150 && n.b > 150 && Math.abs(n.L - n.R) <= 1 && !/LL|RR/.test(seq));
   const P = [g('P', 1, 30, 2)]; assert.equal(C.pulse(guns, s, 1, 1), null); s.energy = 29; assert.equal(C.pulse(P, s, 1, 1), false); s.energy = 30; assert.equal(C.pulse(P, s, 1, 1), true); C.trigger(P, s, 1, 1); s.energy = 99; assert.equal(C.pulse(P, s, 30, 1), false);
 });
+test('energy comes back during a dash, so a small gun fires on when the large ones have used it up (U-Afterburn)', () => {
+  const p = C.params({ specs: { generator: { capacity: 800, reload: 150 }, ship: { speed: 130, rotation: 60, acceleration: 80, dash: { rate: 4, burst_speed: 120, speed: 120, acceleration: 100, initial_energy: .03, energy: .03 } } } }), s = C.start(p);
+  const g = (id, dmg, rate) => ({ g: { id, damage: [dmg, dmg], rate, number: 1, type: 1 }, next: 0 }), guns = [g('rear', 20, 10), g('left', 200, 1.5), g('right', 200, 1.5)], shots = [];
+  for (let t = 0; t < 1200; t++) { C.step(p, s, { aim: s.r, fire: true, rcs: true }); for (const q of C.trigger(guns, s, t, 1)) if (q.g.id === 'rear') shots.push(t); }
+  assert.ok(s.dash); assert.ok(shots[shots.length - 1] > 1180); assert.ok(shots.every((t, i) => !i || t - shots[i - 1] < 90));
+});
+test('the camera stays closer behind a fast ship, never swings past it, and the ship turns about its own place', () => {
+  const run = v => { const c = { x: 0, y: 0, pace: 0 }, s = { x: 0, y: 0, vx: v, vy: 0 }; for (let i = 0; i < 300; i++) { s.x += v; C.follow(c, s); } const gap = s.x - c.x; s.vx = 0; let left = 0; for (let i = 0; i < 40; i++) { C.follow(c, s); assert.ok(c.x <= s.x); if (s.x - c.x > .1 * gap) left++; } return { gap, left }; };
+  const [a, b, d] = [.25, .65, 4].map(run); assert.ok(a.gap > 1 && b.gap > a.gap && b.gap < 3 && d.gap < 5, [a.gap, b.gap, d.gap].join()); assert.ok(b.gap / .65 < a.gap / .25 && d.left < 25 && d.left < a.left);
+  near(C.headingTo(20, 0, 3, 0), 0); near(C.headingTo(3, 20, 3, 0), Math.PI / 2);      // the pointer straight above the ship: straight up
+  for (const x of [.1, 1, 2.9, 3, 9]) near(C.headingTo(x, 0, 3, 0), 0);                  // the ship never passes the pointer
+  assert.equal(C.headingTo(0, 0, 3, 0), null);
+});
 // flies a ship straight at a rock until the rock breaks or 20 seconds are over, as the page does it
 function ram(ship, mass, r, off = 0) {
-  const p = C.params(ship), hull = C.outline(M.build(ship)), s = C.start(p), rock = { x: 0, y: 0, r }, o = { deep: 0, back: 0, blows: 0, still: 0, hp: C.health(r), face: 0 }; let seed = 1, last = -99, hit = -99, idle = 0, met = false; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const p = C.params(ship), hull = C.outline(M.build(ship)), s = C.start(p), rock = { x: 0, y: 0, r }, o = { deep: 0, back: 0, blows: 0, still: 0, hp: C.health(r), face: 0, met: 0 }; let seed = 1, last = -99, hit = -99, idle = 0; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   s.y = -r - hull.reach - 6; s.x = off;
   for (o.t = 0; o.t < 1200 && o.hp > 0; o.t++) {
     C.step(p, s, { aim: Math.PI / 2, thrust: true, rcs: true }); const h = C.bump(hull, s, mass, rock, o.hp / C.health(r), rnd); let d = 0;
-    if (h) { const press = Math.sin(s.r) * h.oy + Math.cos(s.r) * h.ox < .15; if (o.t - last > 6 || press && o.t - hit >= C.BEAT) { hit = o.t; o.blows++; d += C.strike(h, s, mass, p.speed, press); } last = o.t; met = true; d += C.grindDamage(h); o.deep = Math.max(o.deep, h.depth); o.face = Math.max(o.face, h.face.length); o.hp -= d; }
-    o.back = Math.max(o.back, -s.vy / p.speed); idle = met && !d && Math.hypot(s.vx, s.vy) < .004 ? idle + 1 : 0; o.still = Math.max(o.still, idle);
+    if (h) { const press = Math.sin(s.r) * h.oy + Math.cos(s.r) * h.ox < .15; if (o.t - last > 6 || press && o.t - hit >= C.BEAT) { hit = o.t; o.blows++; d += C.strike(h, s, mass, p.speed, press); } if (o.t - last > 6) o.met++; last = o.t; d += C.grindDamage(h); o.deep = Math.max(o.deep, h.depth); o.face = Math.max(o.face, h.face.length); o.hp -= d; }
+    o.back = Math.max(o.back, -s.vy / p.speed); idle = o.met && !d && Math.hypot(s.vx, s.vy) < .004 ? idle + 1 : 0; o.still = Math.max(o.still, idle);
   }
   return o;
 }
-test('mass against an asteroid: a light ship is thrown back again and again, a heavy one digs in and breaks it; none comes to rest', () => {
-  const a = ram(SHIP, 60, 4), b = ram(SHIP, 200, 4), c = ram(SHIP, 500, 4), say = JSON.stringify([a, b, c]);
-  assert.ok(a.deep < 1 && b.deep < c.deep && c.deep > 2, say); assert.ok(a.back > .4 && b.back < a.back && c.back < .2, say); assert.ok(a.blows > 10 && c.hp <= 0 && c.t < b.t, say);
-  for (const o of [a, b, c]) assert.ok(o.still < 12, say); assert.ok(c.face > 5, 'the whole side touches');
+test('mass against an asteroid: a light ship is thrown back once and then stays at the rock, a heavy one digs in and breaks it; none hops or comes to rest', () => {
+  const a = ram(SHIP, 60, 4), b = ram(SHIP, 165, 4), c = ram(SHIP, 500, 4), say = JSON.stringify([a, b, c]);
+  assert.ok(a.deep < 1 && b.deep < c.deep && c.deep > 2, say); assert.ok(a.back > .1 && a.back < .5 && b.back < .3 && c.back < .2, say); assert.ok(a.blows > 10 && c.hp <= 0 && c.t < b.t, say);
+  for (const o of [a, b, c]) assert.ok(o.still < 12 && o.met <= 3, say); assert.ok(c.face > 5, 'the whole side touches');
   assert.equal(C.bump(C.outline(M.build(SHIP)), { x: 0, y: 0, vx: 0, vy: 0, r: 0 }, 100, { x: 0, y: 20, r: 4 }), null);
 });
 test('the outline keeps the gap between two claws open, and a rock that fits goes into it', () => {
