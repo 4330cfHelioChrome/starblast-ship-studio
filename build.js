@@ -11,17 +11,32 @@ function copyDir(from, to) {
   }
 }
 
+function table(file) {
+  return new Map(fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map(l => [l.slice(0, l.indexOf('|')), l.slice(l.indexOf('|') + 1)]));
+}
+function langScript() {
+  const keys = table('lang/keys.txt'), dicts = {};
+  for (const f of fs.readdirSync('lang').filter(f => /^[a-z]{2}\.txt$/.test(f))) {
+    const d = dicts[f.slice(0, 2)] = {};
+    for (const [id, out] of table('lang/' + f)) if (keys.has(id) && out) d[keys.get(id)] = out;
+  }
+  return 'window.I18N_DICTS = ' + JSON.stringify(dicts) + ';\n';
+}
+
 function main() {
   fs.rmSync('dist', { recursive: true, force: true });
   fs.mkdirSync('dist', { recursive: true });
   const version = Date.now().toString(36);
   let html = fs.readFileSync('index.html', 'utf8');
-  for (const f of ['style.css', 'model.js', 'parse.js', 'textures.js', 'editor.js', 'ship-edit.js', 'templates.js', 'gif.js', 'dock.js', 'workspace.js', 'ui.js']) {
+  for (const f of ['style.css', 'model.js', 'parse.js', 'textures.js', 'editor.js', 'ship-edit.js', 'templates.js', 'gif.js', 'dock.js', 'workspace.js', 'ui.js', 'i18n.js']) {
     const link = new RegExp(`(href|src)="${f.replace('.', '\\.')}"`);
     if (!link.test(html)) throw new Error(`index.html does not link ${f}`);
     html = html.replace(link, `$1="${f}?v=${version}"`);
     fs.copyFileSync(f, path.join('dist', f));
   }
+  // lang.js: the dictionaries of i18n.js, made from lang/keys.txt (id|English) and lang/<code>.txt (id|translation)
+  fs.writeFileSync('dist/lang.js', langScript());
+  html = html.replace('src="lang.js"', `src="lang.js?v=${version}"`);
   fs.writeFileSync('dist/index.html', html);
   for (const g of fs.readdirSync('.').filter(f => /^guide(-[a-z]{2})?\.html$/.test(f))) fs.copyFileSync(g, path.join('dist', g));       // the guide (and its translations): pages of their own
   fs.copyFileSync('download.html', 'dist/download.html');                              // the page where the program can be downloaded
@@ -32,4 +47,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { main };
+module.exports = { main, table };
