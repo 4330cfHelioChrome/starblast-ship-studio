@@ -1550,6 +1550,8 @@ loadScript('vendor/json5.min.js'); loadScript('vendor/js2coffee.js');           
   const others = keep => { menus.forEach(m => { if (m !== keep && !m.hidden) closeMenu(m); }); document.querySelectorAll('.ctxmenu').forEach(c => c.remove()); };
   const mo = new MutationObserver(list => { for (const r of list) if (r.target.hidden === false) others(r.target); });
   menus.forEach(m => mo.observe(m, { attributes: true, attributeFilter: ['hidden'] }));
+  // a press outside closes them, with any mouse button; on the document and in the capture phase, so that the test flight (which keeps the presses on the 3D view) cannot swallow it
+  document.addEventListener('pointerdown', e => { menus.forEach(m => { const wrap = m.closest('.menuwrap') || m; if (!m.hidden && !wrap.contains(e.target)) closeMenu(m); }); }, true);
   new MutationObserver(list => { for (const r of list) for (const n of r.addedNodes) if (n.classList && n.classList.contains('ctxmenu')) menus.forEach(m => { if (!m.hidden) closeMenu(m); }); }).observe(document.body, { childList: true });
 })();
 </script></body></html>
