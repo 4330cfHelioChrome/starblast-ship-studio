@@ -1,0 +1,801 @@
+1|Nova nave
+2|Abrir código…
+3|Abrir código do editor de naves ou um script de mod
+4|Buscar nave…
+5|Ctrl+K
+6|Salvar
+7|Ctrl+S
+8|Exportar
+9|Copiar o código
+10|Baixar o código (.txt)
+11|Desfazer
+12|Ctrl+Z
+13|Refazer
+14|Ctrl+Shift+Z
+15|Duplicar
+16|Shift+D
+17|Excluir
+18|Vincular
+19|Mais ferramentas
+20|Modo de edição
+21|Tab
+22|Edição proporcional
+23|Encaixe
+24|Shift+Tab
+25|Verificar a nave
+26|Opções…
+27|Topo
+28|Teclado num. 7
+29|Base
+30|Ctrl+Teclado num. 7
+31|Lado
+32|Teclado num. 3
+33|Frente
+34|Teclado num. 1
+35|Inverter arrasto cima / baixo
+36|Grade
+37|Eixos
+38|Raio X
+39|Alt+Z
+40|Mostrar / ocultar tipos, campo de visão…
+41|Aparência (material, laser, cor)…
+42|Disparar os canhões
+43|Ctrl+F
+44|Janelas
+45|Trazer esta janela para a frente
+46|Flutuar
+47|Tirar esta janela e deixá-la flutuar sobre a página
+48|Redefinir as janelas
+49|Área de trabalho, modelo 3D e Propriedades / Código em abas, lado a lado
+50|Ajuda rápida
+51|Guia ↗
+52|Relatar um erro ↗
+53|Programa para Windows e Linux ↗
+62|Mover
+63|Girar
+64|Escala
+65|Referência
+66|Editar
+67|{0}: X / Y / Z um eixo · Shift+X / Y / Z todos menos um · digite um número · Ctrl encaixe · clique ou Enter aplica · clique direito ou Esc cancela
+68|· roda: raio proporcional
+69|Corte em loop: roda mais / menos cortes · clique corta · Esc sai
+70|Modo de edição · G mover · S escala · Shift+clique adiciona anel · Alt+clique um ponto · A todos os anéis · O proporcional
+71|(arraste a borda do círculo para o raio)
+72|· Ctrl+R corte em loop · Ctrl+B chanfro · X apagar anéis
+73|Modo de edição · clique num anel · Shift+clique adiciona · Alt+clique um ponto · A todos os anéis · Ctrl+R corte em loop
+74|· Tab modo objeto
+75|G mover · R girar · S escala · Shift+D duplicar · X apagar · H ocultar · Tab modo de edição · F enquadrar · Ctrl+P pai
+76|Clique numa peça para selecioná-la · Shift+clique adiciona · arrasto esquerdo seleção por caixa · Shift+A adicionar
+77|· arrasto direito gira a vista · Shift+arrasto direito move · roda zoom
+78|peças
+79|selecionado
+85|Código não escrito:
+86|Verificar ({0})
+87|Verificar ✓
+88|Clique numa linha para selecionar a peça. São problemas prováveis, não regras: o jogo decide.
+89|Erro
+90|Aviso
+91|Nada encontrado: todas as peças têm listas, lados e texturas no limite, e há um canhão.
+92|Referência adicionada à área de trabalho e mostrada na vista {0}. G move, S redimensiona; não faz parte da nave.
+93|Esse arquivo não é uma imagem que o navegador leia
+94|vista {2}
+95|marcado
+96|imagem de referência
+97|Só para decalcar: não faz parte da nave, não está no código e nunca é exportada. G move, S redimensiona (ou use as alças).
+98|Imagem
+99|Vista de
+100|Opacidade
+101|Transformar
+102|Tamanho
+103|Mostrar
+104|Visível
+105|Inverter esquerda / direita
+106|Só na sua vista
+107|Atrás da nave
+108|Ir para a vista
+109|Remover
+110|SELECIONAR
+111|×{0} tamanho {1}
+112|{0} referência {1} (X / Y / Z: um eixo · digite um número · Enter ou clique: confirmar · Esc: cancelar)
+113|Meio da seleção
+114|Cada peça separadamente
+115|Origem da nave
+116|(age sobre os anéis no modo de edição)
+118|unidades
+119|Selecione antes um corpo, asa ou anel e pressione Tab
+120|Modo de edição: {0}. Clique num anel (Shift adiciona, Alt+clique um ponto), G move, S redimensiona. Tab sai.
+121|Uma peça precisa de pelo menos duas seções
+122|Selecione dois anéis vizinhos e pressione W
+123|Selecione um anel numa ponta da peça (primeiro ou último) e pressione F
+124|Essa ponta já está fechada (largura e altura 0)
+125|Selecione os anéis a fundir e pressione M
+126|{0} anel{1} fundidos no centro
+127|Selecione um anel que não esteja na ponta e pressione Ctrl+B
+128|Clique antes num anel (o último é a face da ponta) e pressione E
+129|Textura da face
+130|Uma face é a faixa entre dois anéis vizinhos. Clique dentro de uma faixa (longe dos pontos) ou selecione dois anéis vizinhos e escolha aqui a textura.
+131|Textura {3}: clique para mudar a face
+132|anéis {0} – {1}
+133|Pôr uma textura em todas
+134|as {0} faces
+135|definir todas…
+136|Face entre os anéis {0} e {1}: escolha a textura em Propriedades
+137|Ponto {0} da seção {1}
+138|Corpos
+139|Asas
+140|Anéis
+141|(filho de
+142|Espelho: está fora do centro, então é copiado para o outro lado
+143|Canhão: este corpo dispara
+144|Propulsor: tem chama
+145|Ocultar
+146|Nave
+147|nave
+148|Recolher
+149|Expandir
+151|Um grupo: clique para selecionar todas as peças
+154|Ainda não há peças
+155|Referências ({0})
+156|· não faz parte da nave
+157|Nada mudou: uma peça não pode ser filha de si mesma nem de um filho seu.
+158|Esse nome está vazio ou já em uso.
+159|Nome da peça
+160|é
+161|{0} peça{1} espelhadas pelo jogo ficam{2} na linha central (Separar espelho antes)
+162|Selecione duas ou mais peças: alinham-se à última escolhida
+163|Alinhado em {0} com {1}
+164|Selecione três ou mais peças para distribuir
+165|Distribuídas em {0}
+166|Selecione um corpo que o jogo ainda não espelhe
+167|Selecionado tudo
+168|Vista local desligada
+169|Vista local: só a seleção (Teclado num. / de novo para sair)
+170|Uma asa não pode ser separada: o jogo constrói toda asa nos dois lados. Para um lado só use um corpo.
+171|Nada a separar: as peças selecionadas não são espelhadas.
+172|Selecione antes uma asa.
+173|{0} asa{1} viraram corpos (um direito e um esquerdo, _L)
+174|Selecione antes um corpo.
+175|{0} corpo{1} viraram {2} (o jogo constrói os dois lados; a metade esquerda _L foi removida){3}
+176|Selecione antes as peças a repetir.
+177|Preencher (fechar a ponta)
+178|Fundir no centro
+179|Extrudar
+180|Subdividir
+181|Chanfro
+182|Ctrl+B
+183|Copiar anéis
+184|Apagar anéis
+185|Selecionar todos os anéis
+186|Edição proporcional:
+187|Selecionar mais
+188|Teclado num. +
+189|Selecionar menos
+190|Teclado num. -
+191|Sair do modo de edição
+192|Copiar
+193|Matriz…
+194|Alt+D
+195|Unir
+196|Ctrl+J
+197|Agrupar
+198|Ctrl+G
+199|Desagrupar
+200|Ctrl+Shift+G
+201|Definir pai
+202|Ctrl+P
+203|Remover pai
+204|Alt+P
+205|Separar espelho
+206|Asa para corpo
+207|Corpo para asa
+208|Cópia espelhada
+209|Ctrl+M
+210|Alinhar…
+211|Shift+Alt+X
+212|Distribuir…
+213|Shift+Alt+1
+214|Isolar
+215|Shift+H
+216|Mostrar tudo
+217|Alt+H
+218|Selecionar do mesmo tipo
+219|Shift+G
+220|Adicionar filhos
+221|Adicionar pai
+222|Renomear
+223|Enquadrar seleção
+224|Distribuir ao longo de
+225|Alinhar com o último escolhido
+226|X (lateral)
+227|Y (ao longo da nave)
+228|Shift+Alt+2
+229|Shift+Alt+Y
+230|Z (cima)
+231|Shift+Alt+3
+232|Shift+Alt+Z
+233|Modo de edição:
+234|desativado
+235|Selecione antes os filhos e por último o pai (o último é o pai) e pressione Ctrl+P.
+236|Não aplicado: uma peça não pode ser filha de si mesma nem de um filho seu.
+237|A seleção não tem pai.
+238|Selecione duas ou mais peças para agrupar.
+239|A seleção não está num grupo.
+240|Nome do grupo
+241|Esse nome de grupo está vazio ou já em uso.
+242|Voltar a ser peça livre (Alt+P)
+243|filho de
+244|{0} filho{1} a seguem{2}
+245|Tirar as peças selecionadas do grupo (Ctrl+Shift+G)
+246|no grupo
+247|· {0} selecionadas (as mudanças valem para todos os {1})
+248|Clique para renomear (F2)
+249|O que você está editando
+250|Peça inteira
+251|Seção {2}
+252|Seção {0} de {1}
+253|Só esta entrada de cada lista muda (contornada na vista 3D). G move e S redimensiona só esta seção. Mude para
+254|para editar a peça.
+255|Peça inteira. Alt+clique na vista 3D para editar uma única seção.
+256|(toda asa é construída nos dois lados)
+257|(o jogo copia um corpo fora do centro)
+258|Transformar a asa em corpo, que pode ter um lado só
+259|Transformar este corpo em asa: o jogo constrói uma asa nos dois lados
+260|Um único corpo: o jogo o mostra como é, de um lado ou no meio. Mova-o com G ou as alças (as seções se deslocam); com Espelho ligado é copiado para o outro lado.
+261|O jogo o copia para o outro lado. Desligue Espelho ou Separe para ter corpos soltos que pode posicionar livremente (o jogo os mostra como são).
+262|O Starblast constrói toda asa nos dois lados e não faz uma só, então aqui ela também aparece nos dois. Para um lado só use um corpo.
+263|Fazer da peça e do reflexo duas peças independentes (P)
+264|Espelho
+265|Espelho {2}
+266|Separar em duas
+267|Ligado
+268|Desligado
+269|Posição
+270|Corpo vertical: estas caixas seguem a vista 3D (X lateral, Y ao longo, Z cima). O código mantém os números do jogo: offset y sobe e z vai para trás.
+271|Multiplicar o tamanho das peças selecionadas (S)
+272|Tudo
+273|Aplicar ×
+274|X é a largura, Y o comprimento, Z a altura. Os fatores se multiplicam: Tudo × o eixo. Na vista 3D, S e depois X / Y / Z, ou arraste uma alça, para um só eixo.
+275|Clique numa peça na vista 3D ou na área de trabalho para editar posição, forma, canhão e propulsor. Sem seleção: são os ajustes da nave.
+276|Nenhuma
+277|Máx.
+278|Básico
+279|Como a nave ataca
+280|A nave luta com canhões (sem dash)
+281|A nave abalroa: tem dash, como a Barracuda (specs.ship.dash)
+282|Ataque
+283|Canhões
+284|Abalroamento (dash)
+285|Dash
+286|Ritmo do dash
+287|{3}, sem melhorias
+288|{6}, melhoria total
+289|O dash é o ataque de abalroamento (veja a Barracuda): velocidade e aceleração durante o dash, energia para iniciar e manter.
+290|Melhorias
+291|Variação
+292|Dano
+293|(todos os canhões, uma salva)
+294|DPS
+295|(dano × tiros/s)
+296|Digite um número ou use Cima / Baixo (Shift ×10, Alt ×0,1). Dano e velocidade de cada canhão ficam no corpo dele. O seletor Melhoria acima da vista 3D mostra os tiros sem ou no máximo.
+297|Textura {1}: clique para mudar
+298|Remover textura {5}
+299|Adicionar textura para a próxima seção
+300|Escolha uma textura
+301|A parte decimal do número da textura (3.9, 10.24 ...) desliza a janela de amostragem pela folha: 3.9 mostra a textura 4
+302|Texturas
+303|clique numa · Esc fecha
+304|Parte decimal
+305|Textura {2}
+306|Textura 111: o arco-íris
+308|O jogo sempre espelha uma asa e não faz uma só. Para um lado só use um corpo.
+309|Nada a espelhar: o corpo está na linha central. Mova-o para o lado antes.
+310|Nada mudou.
+311|O corpo estava
+312|{0} na linha central: espelhado no lugar: as duas metades ficam sobrepostas (Location X {1}, pois o jogo só espelha um corpo que não está exatamente na linha central)
+313|em {0}, entre as seções {1} e {2}
+314|(aponte para um corpo ou asa)
+315|Corte em loop: {0} corte{1}{2} (roda: mais / menos · clique: cortar · Esc: cancelar)
+316|Esta peça não pode ser cortada aí.
+317|Eixo X: lateral
+318|Eixo Y: ao longo da nave
+319|Eixo Z: cima
+320|Todos os tamanhos juntos
+321|Girar
+322|inclina as pontas para cima e para baixo
+323|em torno do eixo vertical
+324|Alt+clique: {0}, seção {1}
+325|{0}: seção {1} (Alt+clique de novo para sair)
+328|· ortográfica
+329|plano
+333|Direita (+X)
+334|Esquerda (-X)
+335|Trás (+Y)
+336|Frente (-Y)
+337|Topo (+Z)
+338|Base (-Z)
+340|Olhar ao longo de
+341|Uma imagem de referência não pode girar: use Vista de
+342|A imagem não aparece nesta vista: use Ir para a vista em Propriedades
+343|Um ponto não pode ser redimensionado: selecione um anel (clique).
+344|Uma única seção não pode girar: saia (Alt+clique) para girar a peça.
+345|Anéis não têm ângulo para girar.
+346|{0}{1} plano {2}: {3} {4}: {5}
+347|({0} peça{1} espelhadas: as duas metades se afastam)
+348|só
+349|tudo menos
+350|· asa: Z só muda o tamanho da saliência
+351|· anel: Z não faz nada
+352|· nada para redimensionar neste eixo
+353|{0} {1}{2} (X / Y / Z: um eixo · Shift+X / Y / Z: tudo menos ele · digite um número · Enter / clique: aplicar · Esc: cancelar)
+360|Selecione antes um anel
+361|Selecione antes anéis
+362|Esta nave não tem canhão para disparar
+363|(Encaixe desligado: Shift+Tab liga)
+364|Passo do encaixe {0}{1}
+368|Seleção por caixa: arraste um retângulo (Shift adiciona, Esc cancela)
+369|Selecione antes anéis (a peça fica: saia do modo de edição com Tab para apagá-la)
+371|Home
+373|A folha de texturas ainda não está pronta.
+374|Não foi possível salvar a folha de texturas.
+375|Uma imagem giratória já está sendo criada.
+376|A imagem giratória precisa de WebGL.
+377|Criando a imagem giratória… 0%
+378|Criando a imagem giratória… {0}%
+379|Criando a imagem giratória… gravando o arquivo
+380|Imagem giratória salva (GIF).
+381|Este navegador não grava vídeo da vista 3D. Use o GIF.
+382|Este navegador não cria vídeo WebM. Use o GIF.
+383|Criando o vídeo giratório… 0%
+384|Criando o vídeo giratório… {0}%
+385|Vídeo giratório salvo (WebM).
+388|A imagem precisa de WebGL.
+389|3 arquivos salvos: o OBJ, o MTL e o PNG da textura. Mantenha-os numa pasta; os UVs apontam para a folha 8 × 8.
+390|Toque numa peça para escolher uma seção
+391|Peças inteiras de novo
+392|Encaixe ligado: mover {0} unidades, girar 5°, escala 0,1 (Ctrl alterna)
+393|Encaixe desligado (segure Ctrl para encaixar)
+394|Alt
+395|Largura
+396|Altura
+397|Pos X
+398|Pos Y
+399|Pos Z
+400|Textura
+401|Posição
+402|Comprimento
+403|Ângulo
+404|Selecione uma asa.
+405|{0} tem menos de dois anéis (listas length, width, angle e position curtas): não há o que virar corpo. Adicione um segmento.
+406|Selecione um corpo.
+407|{0} tem um canhão (laser): uma asa não atira. Passe o canhão a outro corpo ou remova-o.
+408|{0} tem um propulsor (propeller): uma asa não pode. Desligue-o antes.
+409|{0} é vertical: uma asa não pode ser. Desligue Vertical antes.
+410|{0} tem menos de duas seções: uma asa precisa de duas.
+411|Selecione dois ou mais corpos para unir (asas e anéis não se unem: agrupe com Ctrl+G).
+412|{0} é espelhado pelo jogo: use antes Separar espelho (P).
+413|{0} não tem seções para unir.
+414|{0} tem outro número de lados (Sides): os corpos devem coincidir.
+415|{0} está virado de outra forma (angle / vertical).
+416|{0} tem canhão ou propulsor que se perderia. Remova antes ou una na outra ordem.
+417|{0} corpos unidos em {1}{2}
+418|Não há nave.
+419|A nave não tem peças.
+420|A nave tem {0} peças: tantas peças a tornam pesada de desenhar.
+421|Nenhuma peça tem canhão (laser): a nave não atira. (Uma nave de abalroamento tem dash: ponha Ataque em Abalroamento em Básico.)
+422|A nave não tem tamanho.
+423|A nave não tem massa.
+424|A asa {0} tem "mirror": false. O jogo ignora e a constrói nos dois lados, como a prévia. Para um lado só use um corpo.
+425|{0}: um corpo precisa de pelo menos duas seções (listas Pos Y, Width e Height).
+426|{0}: Pos Y, Width e Height têm tamanhos diferentes ({1}, {2}, {3}): vale o menor.
+427|{0}: Pos X é menor que as outras listas.
+428|{0}: Sides deve ser pelo menos 3.
+429|{0}: largura ou altura negativa vira a superfície do avesso.
+430|{0}: todas as larguras são 0: nada é visto.
+431|{0}: uma asa precisa de duas larguras e um comprimento.
+432|{0}: o raio é 0 ou menor.
+433|{0}: a textura {1} não existe (0 a 63).
+434|{0}: o pai {1} não existe.
+435|Rotação
+436|Forma
+437|Lados
+438|Vertical
+439|Propulsor
+440|Hélice
+441|Canhão
+442|Cadência
+443|Tipo
+444|Velocidade
+445|Número
+446|Recuo
+447|Dupla face
+448|Saliência
+449|Passos
+450|Raio
+451|Nome
+452|Nível
+453|Modelo
+454|Escudo
+455|Capacidade
+456|Recarga
+457|Gerador
+458|Movimento
+459|Massa
+460|Curva
+461|Aceleração
+462|Velocidade de rajada
+463|Velocidade do dash
+464|Aceleração do dash
+465|Energia inicial
+466|Energia por dash
+467|Regen. do escudo
+468|Energia
+469|Regen. de energia
+470|Números ou um cálculo como 20 + 60 * 2 (vírgulas fazem lista)
+471|Um número
+514|Área de trabalho
+515|Modelo 3D
+516|Propriedades
+517|Código
+519|Arraste para mover a janela: sobre outro quadro para juntar em aba ou dividir, fora da página para flutuar
+520|Devolver o quadro à página (ou clique duplo na barra de abas)
+521|Encaixar
+522|Deixar o quadro flutuar sobre a página (ou arraste a barra de abas)
+523|Flutuar este quadro
+525|Arraste para redimensionar (clique duplo: iguais)
+526|Todas as janelas flutuam. Arraste uma aqui para encaixar.
+528|Nave colada
+533|Vazia
+534|Um corpo com um propulsor e um canhão: a menor nave que funciona.
+535|Minha nave
+538|Caça
+539|Asas enflechadas, asas dianteiras pequenas, cabine de vidro, dois motores e dois canhões nas asas.
+540|Meu caça
+542|Interceptador
+543|Fino e rápido: casco delgado, nariz longo, asas enflechadas com aletas, canhão leve rápido.
+544|Meu interceptador
+545|Canhoneira
+546|Casco largo blindado, canhão no nariz, dois canhões laterais pesados, motores grandes, asas curtas e largas.
+547|Minha canhoneira
+548|Nave de abalroamento
+549|Casco pontudo e resistente com aríete blindado, grandes asas enflechadas e motores fortes (ponha Ataque em Abalroamento).
+550|Meu aríete
+552|Menus
+553|Buscar as naves do jogo e carregar o código (Ctrl+K)
+554|Salvar a nave como código do editor (.txt), pronto para Load ship (Ctrl+S)
+555|Começar uma nave a partir do exemplo (Fly) ou de uma pequena inicial
+556|Salvar como código de mod, imagem ou arquivo 3D
+557|O Studio como programa para Windows e Linux: biblioteca de naves, offline, janelas reais de arquivo
+558|Ajuda rápida: os controles principais
+559|Relatar erro ou ideia: abre uma página no GitHub com versão e navegador preenchidos
+560|O guia completo: todas as ferramentas e atalhos
+561|Ver e comparar todas as naves: Starblast Ship Index
+562|Setores abertos agora: Starblast Sector Index
+563|Prévia ou código
+564|Adicionar uma peça
+565|Um cubo (corpo de seções quadradas)
+566|Uma esfera (um corpo)
+567|Um cilindro (um corpo)
+568|Um plano (corpo bem fino)
+569|Adicionar um corpo
+570|Adicionar uma asa
+571|Adicionar um anel
+572|Adicionar imagem de referência (atrás ou sobre a nave na vista frontal, lateral ou superior)
+573|Duplicar a seleção (Shift+D)
+574|Apagar a seleção (X)
+575|Vincular peças: pai / filhos e grupos
+576|Selecione os filhos e por último o pai: os filhos o seguem
+577|Libertar as peças selecionadas
+578|Um clique em uma seleciona todas
+579|Tirar as peças selecionadas do grupo
+580|Mais ferramentas para a seleção
+581|Alinhar as peças com a última escolhida (Shift+Alt+X / Y / Z)
+582|Distribuir três ou mais peças (Shift+Alt+1 / 2 / 3 para X / Y / Z)
+583|Unir os corpos selecionados (mesmo número de lados)
+584|Separar uma peça espelhada e seu reflexo em duas
+585|Transformar as asas em corpos (o jogo não faz asa de um lado, mas faz corpo)
+586|Transformar em asas os corpos deitados de lado (angle 90)
+587|Repetir as peças selecionadas
+588|Ocultar tudo menos a seleção
+589|Mostrar todas as peças de novo
+590|Filtrar peças
+591|Todas as peças da nave
+592|Ferramentas
+593|Modo
+594|Modo objeto: escolher e mover peças inteiras. Modo de edição (Tab): anéis e pontos da peça
+595|Selecionar (Q)
+596|Mover (W). Ou G
+597|Girar (E). Ou R
+598|Escala (T). Ou S
+599|Nível de melhoria dos canhões na prévia
+600|Tiros sem melhorias
+601|Tiros com melhorias totais
+602|Qualquer valor entre nenhum e máximo
+603|Toque: os próximos toques somam à seleção (como Shift+clique)
+604|Toque: o próximo toque escolhe uma seção (como Alt+clique)
+605|Disparar os canhões (Ctrl+F)
+606|Desfazer (Ctrl+Z)
+607|Refazer (Ctrl+Shift+Z)
+608|Edição, exibição e câmera
+609|Edição
+610|Edição proporcional (O): mover ou redimensionar anéis puxa os anéis dentro do círculo (arraste a borda ou use a roda em G / S)
+611|Modo de edição (Tab): mover ou redimensionar seções e pontos; as outras peças ficam translúcidas
+612|Encaixar movimentos, giros e escalas em passos (Shift+Tab; Ctrl alterna ao arrastar)
+613|Passo do encaixe em unidades
+614|Passo do encaixe (unidades)
+615|Pivô
+616|Centro do giro e da escala (a tecla , passa ao próximo)
+617|Exibição
+618|Mostrar a grade no chão (com Encaixe, as células são o passo)
+619|Mostrar os eixos X, Y e Z (vermelho, verde, azul)
+620|Ver através do casco (Alt+Z)
+621|Pivô, alvo do encaixe, edição proporcional e espelhada
+622|Alvo do encaixe
+623|Alcance da edição proporcional em volta dos anéis, em unidades do código. Arraste a borda do círculo na vista 3D ou use a roda em G / S
+624|Auto desenha menos pixels se a página ficar lenta; Nítido desenha todos
+625|Procurar o que pode dar errado no jogo
+626|Ocultar tipos de peças ou chamas por um momento, e o campo de visão
+627|Voltar a 35°
+628|Câmera
+629|Vistas de topo, lado, frente... e direção do arrasto
+630|Trocar a direção do arrasto cima / baixo (esquerda / direita não muda)
+631|Aparência
+632|Material, estilo de laser e cor da nave na prévia
+633|Material da nave
+634|Material como com o Elite Commander Pass (só prévia: não está no código e é aproximado)
+635|Estilo de laser
+636|Estilo de laser como com o Elite Commander Pass (só prévia: não está no código e é aproximado)
+637|Vermelho
+638|Laranja
+639|Amarelo
+640|Verde
+641|Ciano
+642|Azul
+643|Roxo
+644|Rosa
+645|Prévia 3D da nave; clique para selecionar, arraste para girar, role ou pince para zoom
+646|Código da nave
+647|Recolher peças: cada peça de Bodies, Wings e Rings vira a linha do nome (▾ na margem recolhe um bloco)
+648|Abrir todos os blocos recolhidos
+649|Localizar e substituir no código (Ctrl+F)
+650|Salvar o código como .txt (para Load ship do editor)
+651|Localizar
+652|Substituir por
+653|Diferenciar maiúsculas
+654|Anterior (Shift+Enter)
+655|Anterior
+656|Próximo (Enter)
+657|Próximo
+658|Fechar localizar e substituir
+659|Fechar (Esc)
+660|Código do editor de naves
+661|Repositório no GitHub
+662|Fechar
+663|Nome da nave ou mod, ex. Fly, Odyssey, MCST
+664|Buscar naves
+665|Naves
+666|Código do editor ou script de mod
+667|return model = ...
+668|Nave no script
+669|Arquivo
+670|Adicionar
+671|Exibir
+672|Ajuda
+673|Buscar nave
+674|Abrir código
+675|Nova nave ▾
+676|Exportar ▾
+677|Código de mod (.js)
+678|Imagem (PNG)
+679|Imagem transparente (PNG)
+680|Modelo 3D com texturas (OBJ + MTL + PNG)
+681|Mapa de texturas (PNG)
+682|Modelo 3D (OBJ)
+683|Modelo 3D (FBX)
+684|Imagem giratória (GIF)
+685|Vídeo giratório (WebM)
+686|Código do editor (.txt)
+687|Instalar o programa
+688|Ship Index
+689|Sector Index
+690|Selecionar
+691|Clique numa peça na vista 3D ou na área de trabalho.
+701|Mover, girar, redimensionar
+719|Vincular peças
+720|Pai:
+745|+ Adicionar ▾
+746|Cubo
+747|Esfera
+748|Cilindro
+749|Plano
+750|Corpo
+751|Asa
+752|Anel
+753|Imagem de referência…
+754|Vincular ▾
+755|Mais ▾
+756|Clique seleciona · Shift+clique adiciona · Ctrl+clique alterna · Ctrl+A tudo · Alt+A nada · H ocultar · F2 renomear
+757|Objeto
+758|Melhoria
+759|Faixa
+760|Vários
+761|Seção
+762|Disparar
+763|Prop.
+764|Meio
+765|Cada peça
+766|Origem
+767|Opções ▾
+768|Encaixar em
+769|Passos da grade
+770|Pontos de outras peças
+771|Dar a volta com o ponteiro na borda
+772|(o navegador mostra o aviso “pressione Esc”)
+773|Animar chamas dos propulsores
+774|(mantém a placa de vídeo ocupada; desligado por padrão)
+775|Auto (rápido, nítido em telas pequenas)
+776|Rápido (menor carga)
+777|Sempre nítido (pixels da tela)
+778|Edição espelhada
+779|(os anéis de uma peça e sua cópia _L / _mirror movem-se juntos)
+780|Verificar
+781|Exibir ▾
+782|Chamas
+783|Mostrar tudo
+784|Destaque da seleção
+785|Contorno
+786|Todas as arestas
+787|Também se oculta enquanto você edita uma textura.
+788|Campo de visão
+789|Redefinir
+790|O zoom move a câmera; não muda isto.
+791|Câmera ▾
+792|Inverter cima/baixo
+793|Aparência ▾
+794|Material
+795|Zinco
+796|Liga
+797|Carbono
+798|Titânio
+799|Ouro
+800|Laser
+801|Simples
+802|Duplo
+803|Digital
+804|Raio
+805|Cor da nave
+806|Prévia aproximada: a forma segue o editor; as texturas são desenhos novos no mesmo estilo, não os do jogo.
+807|Sem dados 3D neste código
+808|Recolher peças
+809|Expandir
+810|Localizar / Substituir
+811|Baixar
+812|Copiar código
+814|Substituir
+815|Substituir tudo
+816|Ferramenta não oficial de Starblast.io · Feita por
+818|Programa para Windows e Linux
+821|Matriz
+822|Repete as peças selecionadas. Cada cópia é deslocada em relação à anterior (unidades da nave). As cópias são peças normais editáveis.
+823|Quantidade
+824|Y (ao longo)
+825|A quantidade inclui o original.
+826|Cancelar
+827|Criar matriz
+828|Buscar uma nave
+829|Busca todas as naves do Ship Index (originais e mods). O código é lido ao vivo da fonte original (repositório de modding do Starblast ou script do mod) e aberto aqui; os modelos pertencem aos autores.
+830|Cole código do editor ou um script de mod (com códigos de naves). A página identifica qual é. O código só é lido no seu navegador: nada é enviado.
+831|Mostrar nave
+832|não foi possível carregar
+834|Prévia do material:
+835|Prévia do laser:
+836|Arrasto cima / baixo invertido
+837|Arrasto cima / baixo normal
+838|Velocidade do zoom ×{0} (Ctrl + roda)
+839|{0} · ortográfica (gire a câmera para perspectiva, Teclado num. 5 alterna)
+840|Ortográfica
+841|Perspectiva
+844|Disparar os canhões (F)
+845|Esta nave não tem canhão: adicione um a um corpo (Propriedades, Canhão) para disparar
+846|{0} canhão{1} · dano {2} · {3} tiros/s · velocidade {4}
+847|· disparo múltiplo
+848|· o movimento é ilustrativo
+850|Space
+851|… {0} linha{1} recolhidas {2}
+852|Abrir este bloco
+853|Recolher este bloco
+855|{0} de {1}
+856|{0} substituídos
+857|o código demorou demais
+858|não foi possível executar o código
+859|Cole algum código antes.
+860|O código rodou, mas não gerou uma nave (sem corpos nem asas).
+861|Parece um script de mod, mas não há códigos de nave.
+862|Não é código do editor nem script de mod.
+863|um objeto de nave (JSON)
+864|um script de mod
+865|código do editor de naves
+866|Lendo…
+867|{0} vértices · {1} faces ·
+868|{0} linhas de código
+869|Não aplicado:
+870|Editando…
+871|{0} vértices · {1} faces
+873|Copiado
+875|Começar uma nave nova ({0})? O código atual será perdido.
+876|Nave de exemplo (Fly)
+877|A nave do jogo, lida ao vivo da fonte
+878|a Fly
+879|: {0} naves
+880|Reconhecido como {0}{1}.
+881|Mostrar a nave escolhida
+883|nenhuma nave no script
+884|o repositório de modding do Starblast (pmgl)
+885|o arquivo de mods respondeu HTTP
+886|não há código legível para esta nave
+887|a nave não está mais no script do mod
+888|o script do próprio mod
+889|Fly
+890|o Ship Index respondeu HTTP
+891|Nenhuma nave corresponde.
+892|(primeiras 120; digite mais)
+893|{0} nave{1}{2}
+894|Carregando a lista de naves…
+895|Não foi possível carregar a lista:
+896|Substituir o código por {0}? O atual será perdido.
+897|Carregando {0}…
+898|{0} ({1}) lido ao vivo de {2}. O modelo pertence aos autores.
+899|Não foi possível carregar
+900|Clique numa peça na vista 3D ou na área de trabalho. <kbd>Shift</kbd>+clique adiciona, <kbd>Ctrl</kbd>+clique alterna, <kbd>Ctrl+A</kbd> tudo, <kbd>Alt+A</kbd> nada. <kbd>Alt</kbd>+clique escolhe uma seção de uma peça.
+901|<kbd>G</kbd> <kbd>R</kbd> <kbd>S</kbd> como no Blender, ou <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> para Selecionar / Mover / Girar / Escala com alças. <kbd>X</kbd> <kbd>Y</kbd> <kbd>Z</kbd> trava um eixo, <kbd>Shift</kbd>+eixo o exclui, digite um número, <kbd>Enter</kbd> aplica, <kbd>Esc</kbd> cancela. <kbd>Shift+Tab</kbd> encaixe, <kbd>[</kbd> <kbd>]</kbd> mudam o passo.
+902|Arrasto direito gira, <kbd>Shift</kbd>+arrasto direito move, arrasto esquerdo seleciona com caixa, a roda dá zoom (<kbd>Ctrl</kbd>+roda ajusta a velocidade). Clique numa bola da bússola ou use o teclado numérico (<kbd>1</kbd> frente, <kbd>3</kbd> direita, <kbd>7</kbd> topo, <kbd>Ctrl</kbd> lado oposto, <kbd>5</kbd> perspectiva sim / não).
+903|<b>Pai:</b> selecione os filhos e por último o pai, pressione <kbd>Ctrl+P</kbd> (ou arraste uma peça sobre outra na área de trabalho). Os filhos seguem o pai. <kbd>Alt+P</kbd> os liberta. <b>Grupo:</b> <kbd>Ctrl+G</kbd> une peças para um clique escolher todas; <kbd>Ctrl+Shift+G</kbd> desfaz.
+904|<kbd>Ctrl+R</kbd> corte em loop (roda: mais cortes, clique: cortar). <kbd>Shift+D</kbd> copiar, <kbd>Alt+D</kbd> matriz, <kbd>P</kbd> separar peça espelhada, <kbd>H</kbd> ocultar, <kbd>Shift+H</kbd> isolar, <kbd>X</kbd> apagar, <kbd>F2</kbd> renomear, <kbd>Ctrl+Z</kbd> desfazer.
+905|<b>Salvar</b> (<kbd>Ctrl+S</kbd>) baixa o código para Load ship. <b>Exportar</b> cria código de mod, PNG, OBJ ou FBX. Seu trabalho também fica neste navegador; nada é enviado. A prévia é aproximada (sem as texturas do jogo).
+906|<a href="guide.html" target="_blank" rel="noopener">Abrir o guia completo ↗</a> · Código: <kbd>Ctrl+F</kbd> localiza e substitui, <kbd>Tab</kbd> indenta, <kbd>Ctrl+Space</kbd> completa.
+1000|{0}: X / Y / Z um eixo
+1001|Shift+X / Y / Z todos menos um
+1002|digite um número
+1003|Ctrl encaixe
+1004|clique ou Enter aplica
+1005|clique direito ou Esc cancela
+1006|roda: raio proporcional
+1007|Corte em loop: roda mais / menos cortes
+1008|clique corta
+1009|Esc sai
+1010|G mover
+1011|S escala
+1012|Shift+clique adiciona anel
+1013|Alt+clique um ponto
+1014|A todos os anéis
+1015|O proporcional
+1016|Ctrl+R corte em loop
+1017|Ctrl+B chanfro
+1018|X apagar anéis
+1019|clique num anel
+1020|Shift+clique adiciona
+1021|Tab modo objeto
+1022|R girar
+1023|Shift+D duplicar
+1024|X apagar
+1025|H ocultar
+1026|Tab modo de edição
+1027|F enquadrar
+1028|Ctrl+P pai
+1029|Clique numa peça para selecioná-la
+1030|arrasto esquerdo seleção por caixa
+1031|Shift+A adicionar
+1032|arrasto direito gira a vista
+1033|Shift+arrasto direito move
+1034|roda zoom
+1035|Clique seleciona
+1036|Ctrl+clique alterna
+1037|Ctrl+A tudo
+1038|Alt+A nada
+1039|F2 renomear
+1040|Corpos ({0})
+1041|Asas ({0})
+1042|Anéis ({0})
+1043|o movimento é ilustrativo
+1044|disparo múltiplo
+1045|{0} vértices
+1046|{0} faces
