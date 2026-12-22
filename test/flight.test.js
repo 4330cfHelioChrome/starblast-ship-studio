@@ -46,10 +46,11 @@ test('a volley: shots without a spread are one, a burst leaves one after the oth
   const many = C.volley({ ...g, number: 20, recoil: 20 }); assert.equal(many.units, 20); assert.ok(many.shots[19].delay > many.shots[1].delay && many.shots[19].lag > many.shots[1].lag);
   near(C.flown(150, C.lifeOf(150)), 63); assert.equal(C.lifeOf(90), 2); assert.equal(C.fade(150, 0, 2), 1); near(C.fade(150, 2, 2), 0);
 });
-test('recoil pushes against the shot, more on a light ship, and can pass the top speed', () => {
-  const g = { d: [-1, 0, 0], number: 1, recoil: 200 }, p = C.params(SHIP), s = C.start(p); C.recoil(g, s, 100); near(s.vx, 0); near(s.vy, -.8);
-  const h = C.start(p); C.recoil(g, h, 200); near(h.vy, -.4); C.recoil({ ...g, recoil: 0 }, h, 200); near(h.vy, -.4);
-  for (let i = 0; i < 2; i++) C.recoil(g, s, 100); assert.ok(-s.vy > p.speed); fly(p, s, {}, 25); near(s.vy, -1.2, 1e-6);
+test('recoil pushes against the shot, by the gun alone, and can pass the top speed', () => {
+  const g = { d: [-1, 0, 0], number: 1, recoil: 200 }, p = C.params(SHIP), of = q => { const s = C.start(p); C.recoil(q, s); near(s.vx, 0); return -s.vy; };
+  near(of(g), 1.6 * (1 - Math.exp(-.2875))); near(of({ ...g, recoil: 0 }), 0); near(of({ ...g, recoil: 100, number: 2 }), of(g));
+  const all = [25, 50, 100, 200, 400, 800, 1200].map(recoil => of({ ...g, recoil })); assert.ok(all.every((v, i) => !i || v > 1.15 * all[i - 1]));
+  const s = C.start(p); for (let i = 0; i < 3; i++) C.recoil(g, s); assert.ok(-s.vy > p.speed); const v = s.vy; fly(p, s, {}, 25); near(s.vy, v / 2, 1e-6);
   assert.equal(C.params({}).mass, 100);
 });
 test('a shot stops at the first asteroid on its way, however fast it is, and throws sparks off it', () => {
@@ -95,13 +96,13 @@ test('the outline keeps the gap between two claws open, and a rock that fits goe
 });
 test('the ship rears up with the recoil and comes to rest again; side guns lift their side', () => {
   const run = (g, push) => { const o = { x: 0, y: 0, vx: 0, vy: 0 }; let top = 0; C.kickLean(o, g, push); for (let i = 0; i < 60; i++) { C.swing(o); top = Math.max(top, Math.hypot(o.x, o.y)); } return { top, end: Math.hypot(o.x, o.y), o }; }, nose = { d: [-1, 0, 0] };
-  const a = run(nose, .05), b = run(nose, .8); assert.ok(a.top > .02 && a.top < .1 && b.top > .4 && b.top <= .65, a.top + ' ' + b.top); assert.ok(a.end < .01 && b.end < .02);
+  const top = [.06, .11, .21, .4, .7, 1.1].map(push => run(nose, push)); top.forEach((q, i) => { assert.ok(q.end < .05); if (i) assert.ok(q.top > 1.3 * top[i - 1].top, 'more recoil, more lean'); }); near(top[3].top, .34, .04); assert.ok(top[5].top <= 1.1);
   const o = { x: 0, y: 0, vx: 0, vy: 0 }; C.kickLean(o, nose, .5); C.swing(o); assert.ok(o.x > 0); near(o.y, 0); const l = { x: 0, y: 0, vx: 0, vy: 0 }; C.kickLean(l, { d: [0, 1, 0] }, .5); C.swing(l); near(l.x, 0); assert.ok(l.y !== 0);
-  const w = { x: 0, y: 0, vx: 0, vy: 0 }; for (let i = 0; i < 200; i++) { C.kickLean(w, nose, .8); C.swing(w); } assert.ok(Math.hypot(w.x, w.y) <= .65 + 1e-9);
+  const w = { x: 0, y: 0, vx: 0, vy: 0 }; for (let i = 0; i < 200; i++) { C.kickLean(w, nose, .8); C.swing(w); } assert.ok(Math.hypot(w.x, w.y) <= 1.1 + 1e-9);
 });
 test('asteroids take more damage the larger they are; heavy ships break them faster', () => {
-  assert.equal(C.health(1), 12); assert.equal(C.health(5), 300); const h = { ox: 0, oy: -1, speed: .4, depth: 2, grind: 1 }, s = { vx: 0, vy: .4 };
-  near(C.strike(h, s, 500, .4, false), 80); near(C.grindDamage(h), 3); near(C.grindDamage({ ...h, grind: 0 }), 0); near(s.vy, .4);
+  assert.equal(C.health(1), 6); assert.equal(C.health(5), 750); const e = C.explosion({ x: 5, y: 5, r: 3 }); assert.ok(e.length > 100 && e.every(q => Math.hypot(q.x - 5, q.y - 5) <= 3 && q.life < 2)); const h = { ox: 0, oy: -1, speed: .4, depth: 2, grind: 1 }, s = { vx: 0, vy: .4 };
+  near(C.strike(h, s, 500, .4, false), 160); near(C.grindDamage(h), 3); near(C.grindDamage({ ...h, grind: 0 }), 0); near(s.vy, .4);
 });
 test('asteroids stay inside their square of the map, and the start is free of them', () => {
   let n = 0;
