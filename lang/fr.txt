@@ -1,0 +1,801 @@
+1|Nouveau vaisseau
+2|Ouvrir du code…
+3|Ouvrir un code de l'éditeur de vaisseaux ou un script de mod
+4|Chercher un vaisseau…
+5|Ctrl+K
+6|Enregistrer
+7|Ctrl+S
+8|Exporter
+9|Copier le code
+10|Télécharger le code (.txt)
+11|Annuler
+12|Ctrl+Z
+13|Rétablir
+14|Ctrl+Shift+Z
+15|Dupliquer
+16|Shift+D
+17|Supprimer
+18|Lier
+19|Plus d'outils
+20|Mode édition
+21|Tab
+22|Édition proportionnelle
+23|Aimant
+24|Shift+Tab
+25|Vérifier le vaisseau
+26|Options…
+27|Dessus
+28|Pavé num. 7
+29|Dessous
+30|Ctrl+Pavé num. 7
+31|Côté
+32|Pavé num. 3
+33|Face
+34|Pavé num. 1
+35|Inverser le glissement haut / bas
+36|Grille
+37|Axes
+38|Rayons X
+39|Alt+Z
+40|Afficher / masquer des types, champ de vision…
+41|Apparence (matériau, laser, couleur)…
+42|Tirer avec les canons
+43|Ctrl+F
+44|Fenêtres
+45|Mettre cette fenêtre au premier plan
+46|Détacher
+47|Sortir cette fenêtre et la laisser flotter sur la page
+48|Réinitialiser les fenêtres
+49|Espace de travail, modèle 3D et Propriétés / Code en onglets, côte à côte
+50|Aide rapide
+51|Guide ↗
+52|Signaler un bug ↗
+53|Programme pour Windows et Linux ↗
+62|Déplacer
+63|Pivoter
+64|Échelle
+65|Référence
+66|Modifier
+67|{0} : X / Y / Z un axe · Shift+X / Y / Z tous sauf un · tapez un nombre · Ctrl aimant · clic ou Entrée valider · clic droit ou Échap annuler
+68|· molette : rayon proportionnel
+69|Coupe en boucle : molette plus / moins de coupes · clic couper · Échap quitter
+70|Mode édition · G déplacer · S échelle · Shift+clic ajouter un anneau · Alt+clic un point · A tous les anneaux · O proportionnel
+71|(tirez le bord du cercle pour le rayon)
+72|· Ctrl+R coupe en boucle · Ctrl+B biseau · X supprimer des anneaux
+73|Mode édition · cliquez un anneau · Shift+clic ajoute · Alt+clic un point · A tous les anneaux · Ctrl+R coupe en boucle
+74|· Tab mode objet
+75|G déplacer · R pivoter · S échelle · Shift+D dupliquer · X supprimer · H masquer · Tab mode édition · F cadrer · Ctrl+P parent
+76|Cliquez une pièce pour la sélectionner · Shift+clic ajoute · glisser gauche sélection par boîte · Shift+A ajouter
+77|· glisser droit tourne la vue · Shift+glisser droit la déplace · molette zoom
+78|pièces
+79|sélectionné
+85|Code non écrit :
+86|Vérifier ({0})
+87|Vérifier ✓
+88|Cliquez une ligne pour sélectionner la pièce. Ce sont des problèmes probables, pas des règles : le jeu décide.
+89|Erreur
+90|Attention
+91|Rien trouvé : chaque pièce a des listes, faces et textures dans les limites, et un canon existe.
+92|Référence ajoutée à l'espace de travail et affichée dans la vue {0}. G la déplace, S la redimensionne ; elle ne fait pas partie du vaisseau.
+93|Ce fichier n'est pas une image lisible par le navigateur
+94|vue {2}
+95|coché
+96|image de référence
+97|Pour décalquer seulement : elle ne fait pas partie du vaisseau, n'est pas dans le code et n'est jamais exportée. G la déplace, S la redimensionne (ou les poignées).
+98|Image
+99|Vue depuis
+100|Opacité
+101|Transformation
+102|Taille
+103|Afficher
+104|Visible
+105|Retourner gauche / droite
+106|Seulement dans sa vue
+107|Derrière le vaisseau
+108|Aller à la vue
+109|Retirer
+110|SÉLECTIONNER
+111|×{0} taille {1}
+112|{0} référence {1} (X / Y / Z : un axe · tapez un nombre · Entrée ou clic : valider · Échap : annuler)
+113|Milieu de la sélection
+114|Chaque pièce séparément
+115|Origine du vaisseau
+116|(agit sur les anneaux en mode édition)
+118|unités
+119|Sélectionnez d'abord un corps, une aile ou un anneau, puis Tab
+120|Mode édition : {0}. Cliquez un anneau (Shift ajoute, Alt+clic un point), G déplace, S redimensionne. Tab quitte.
+121|Une pièce a besoin d'au moins deux sections
+122|Sélectionnez deux anneaux voisins puis W
+123|Sélectionnez un anneau à un bout de la pièce (premier ou dernier) puis F
+124|Ce bout est déjà fermé (largeur et hauteur 0)
+125|Sélectionnez les anneaux à fusionner puis M
+126|{0} anneau{1} fusionnés en leur centre
+127|Sélectionnez un anneau qui n'est pas au bout, puis Ctrl+B
+128|Cliquez d'abord un anneau (le dernier est la face de bout), puis E
+129|Texture de face
+130|Une face est la bande entre deux anneaux voisins. Cliquez dans une bande (loin des points) ou sélectionnez deux anneaux voisins, puis choisissez sa texture ici.
+131|Texture {3} : cliquez pour changer la face
+132|anneaux {0} – {1}
+133|Appliquer une texture à toutes
+134|les {0} faces
+135|tout régler…
+136|Face entre les anneaux {0} et {1} : choisissez sa texture dans Propriétés
+137|Point {0} de la section {1}
+138|Corps
+139|Ailes
+140|Anneaux
+141|(enfant de
+142|Miroir : décentré, donc copié de l'autre côté
+143|Canon : ce corps tire
+144|Propulseur : a une flamme
+145|Masquer
+146|Vaisseau
+147|vaisseau
+148|Replier
+149|Déplier
+151|Un groupe : cliquez pour sélectionner toutes ses pièces
+154|Aucune pièce pour l'instant
+155|Références ({0})
+156|· hors du vaisseau
+157|Rien n'a changé : une pièce ne peut pas être enfant d'elle-même ou d'un de ses enfants.
+158|Ce nom est vide ou déjà utilisé.
+159|Nom de la pièce
+160|est
+161|{0} pièce{1} mises en miroir par le jeu restent{2} sur l'axe central (Séparer le miroir d'abord)
+162|Sélectionnez deux pièces ou plus : elles s'alignent sur la dernière choisie
+163|Aligné en {0} sur {1}
+164|Sélectionnez trois pièces ou plus pour les répartir
+165|Réparties selon {0}
+166|Sélectionnez un corps que le jeu ne met pas déjà en miroir
+167|Tout sélectionné
+168|Vue locale désactivée
+169|Vue locale : la sélection seule (Pavé num. / pour quitter)
+170|Une aile ne peut pas être séparée : le jeu construit chaque aile des deux côtés. Pour une forme d'un seul côté, utilisez un corps.
+171|Rien à séparer : les pièces choisies ne sont pas en miroir.
+172|Sélectionnez d'abord une aile.
+173|{0} aile{1} transformées en corps (un droit et un gauche, _L)
+174|Sélectionnez d'abord un corps.
+175|{0} corps{1} transformés en {2} (le jeu construit les deux côtés ; la moitié gauche _L est retirée){3}
+176|Sélectionnez d'abord les pièces à répéter.
+177|Remplir (fermer le bout)
+178|Fusionner au centre
+179|Extruder
+180|Subdiviser
+181|Biseau
+182|Ctrl+B
+183|Copier les anneaux
+184|Supprimer les anneaux
+185|Sélectionner tous les anneaux
+186|Édition proportionnelle :
+187|Sélectionner plus
+188|Pavé num. +
+189|Sélectionner moins
+190|Pavé num. -
+191|Quitter le mode édition
+192|Copier
+193|Réseau…
+194|Alt+D
+195|Joindre
+196|Ctrl+J
+197|Grouper
+198|Ctrl+G
+199|Dégrouper
+200|Ctrl+Shift+G
+201|Parenter
+202|Ctrl+P
+203|Déparenter
+204|Alt+P
+205|Séparer le miroir
+206|Aile en corps
+207|Corps en aile
+208|Copie en miroir
+209|Ctrl+M
+210|Aligner…
+211|Shift+Alt+X
+212|Répartir…
+213|Shift+Alt+1
+214|Isoler
+215|Shift+H
+216|Tout afficher
+217|Alt+H
+218|Sélectionner le même type
+219|Shift+G
+220|Ajouter les enfants
+221|Ajouter le parent
+222|Renommer
+223|Cadrer la sélection
+224|Répartir le long de
+225|Aligner sur le dernier choisi
+226|X (latéral)
+227|Y (le long du vaisseau)
+228|Shift+Alt+2
+229|Shift+Alt+Y
+230|Z (haut)
+231|Shift+Alt+3
+232|Shift+Alt+Z
+233|Mode édition :
+234|désactivé
+235|Sélectionnez d'abord les enfants puis le parent (le dernier choisi), puis Ctrl+P.
+236|Non appliqué : une pièce ne peut pas être enfant d'elle-même ou d'un de ses enfants.
+237|La sélection n'a pas de parent.
+238|Sélectionnez deux pièces ou plus pour les grouper.
+239|La sélection n'est pas dans un groupe.
+240|Nom du groupe
+241|Ce nom de groupe est vide ou déjà utilisé.
+242|Redevenir une pièce libre (Alt+P)
+243|enfant de
+244|{0} enfant{1} la suivent{2}
+245|Retirer les pièces choisies de leur groupe (Ctrl+Shift+G)
+246|dans le groupe
+247|· {0} sélectionnées (les modifications s'appliquent à tous les {1})
+248|Cliquer pour renommer (F2)
+249|Ce que vous modifiez
+250|Pièce entière
+251|Section {2}
+252|Section {0} sur {1}
+253|Seule cette entrée de chaque liste change (entourée dans la vue 3D). G déplace et S redimensionne uniquement cette section. Passez à
+254|pour modifier la pièce.
+255|Pièce entière. Alt+clic dans la vue 3D pour modifier une seule section.
+256|(chaque aile est construite des deux côtés)
+257|(le jeu copie un corps décentré)
+258|Transformer l'aile en corps, qui peut être d'un seul côté
+259|Transformer ce corps en aile : le jeu construit une aile des deux côtés
+260|Un seul corps : le jeu l'affiche tel quel, d'un côté ou au milieu. Déplacez-le avec G ou les poignées (ses sections se décalent) ; Miroir le copie de l'autre côté.
+261|Le jeu le copie de l'autre côté. Désactivez Miroir ou Séparez-le pour avoir des corps à placer librement (le jeu les affiche tels quels).
+262|Starblast construit chaque aile des deux côtés et ne peut pas en faire une seule ; elle apparaît donc des deux côtés ici aussi. Pour un seul côté, utilisez un corps.
+263|Faire de la pièce et de son image deux pièces indépendantes (P)
+264|Miroir
+265|Miroir {2}
+266|Séparer en deux
+267|Oui
+268|Non
+269|Position
+270|Corps vertical : ces cases suivent la vue 3D (X latéral, Y le long, Z haut). Le code garde les nombres du jeu : offset y monte et z va vers l'arrière.
+271|Multiplier la taille des pièces choisies (S)
+272|Tout
+273|Appliquer ×
+274|X est la largeur, Y la longueur, Z la hauteur. Les facteurs se multiplient : Tout × l'axe. Dans la vue 3D, S puis X / Y / Z, ou tirez une poignée, pour un seul axe.
+275|Cliquez une pièce dans la vue 3D ou l'espace de travail pour modifier position, forme, canon et propulseur. Sans sélection : réglages du vaisseau.
+276|Aucune
+277|Max
+278|Général
+279|Comment le vaisseau attaque
+280|Le vaisseau combat avec des canons (pas de dash)
+281|Le vaisseau percute : il a un dash, comme le Barracuda (specs.ship.dash)
+282|Attaque
+283|Canons
+284|Collision (dash)
+285|Dash
+286|Cadence du dash
+287|{3}, sans amélioration
+288|{6}, amélioration complète
+289|Le dash est l'attaque par collision (voir le Barracuda) : vitesse et accélération pendant le dash, énergie pour démarrer et continuer.
+290|Améliorations
+291|Écart
+292|Dégâts
+293|(tous les canons, une salve)
+294|DPS
+295|(dégâts × tirs/s)
+296|Tapez un nombre ou Haut / Bas (Shift ×10, Alt ×0,1). Les dégâts et la vitesse de chaque canon sont sous son corps. Le sélecteur Amélioration au-dessus de la vue 3D montre les tirs sans ou au maximum.
+297|Texture {1} : cliquer pour changer
+298|Retirer la texture {5}
+299|Ajouter une texture pour la section suivante
+300|Choisir une texture
+301|La partie décimale d'un numéro de texture (3.9, 10.24 ...) fait glisser la fenêtre d'échantillonnage sur la planche : 3.9 montre la texture 4
+302|Textures
+303|cliquez-en une · Échap ferme
+304|Partie décimale
+305|Texture {2}
+306|Texture 111 : l'arc-en-ciel
+308|Le jeu met toujours une aile en miroir et ne peut pas en faire une seule. Pour un seul côté, utilisez un corps.
+309|Rien à mettre en miroir : le corps est sur l'axe central. Déplacez-le d'abord sur le côté.
+310|Rien n'a changé.
+311|Le corps était
+312|{0} sur l'axe central : miroir sur place : les deux moitiés se superposent (Location X {1}, car le jeu ne met en miroir qu'un corps qui n'est pas exactement sur l'axe)
+313|dans {0}, entre les sections {1} et {2}
+314|(pointez un corps ou une aile)
+315|Coupe en boucle : {0} coupe{1}{2} (molette : plus / moins · clic : couper · Échap : annuler)
+316|Cette pièce ne peut pas être coupée ici.
+317|Axe X : latéral
+318|Axe Y : le long du vaisseau
+319|Axe Z : haut
+320|Toutes les tailles ensemble
+321|Tourner
+322|incline les bouts vers le haut et le bas
+323|autour de l'axe vertical
+324|Alt+clic : {0}, section {1}
+325|{0} : section {1} (Alt+clic pour quitter)
+328|· orthographique
+329|plan
+333|Droite (+X)
+334|Gauche (-X)
+335|Arrière (+Y)
+336|Avant (-Y)
+337|Dessus (+Z)
+338|Dessous (-Z)
+340|Regarder selon
+341|Une image de référence ne peut pas tourner : utilisez Vue depuis
+342|L'image n'est pas affichée dans cette vue : Aller à la vue dans Propriétés
+343|Un point ne peut pas être redimensionné : sélectionnez un anneau (clic).
+344|Une seule section ne peut pas tourner : quittez-la (Alt+clic) pour tourner la pièce.
+345|Les anneaux n'ont pas d'angle à tourner.
+346|{0}{1} plan {2} : {3} {4} : {5}
+347|({0} pièce{1} en miroir : les deux moitiés s'écartent)
+348|seulement
+349|tout sauf
+350|· aile : Z ne change que la taille de la bosse
+351|· anneau : Z ne fait rien
+352|· rien à redimensionner sur cet axe
+353|{0} {1}{2} (X / Y / Z : un axe · Shift+X / Y / Z : tout sauf cet axe · tapez un nombre · Entrée / clic : valider · Échap : annuler)
+360|Sélectionnez d'abord un anneau
+361|Sélectionnez d'abord des anneaux
+362|Ce vaisseau n'a aucun canon
+363|(Aimant désactivé : Shift+Tab l'active)
+364|Pas d'aimant {0}{1}
+368|Sélection par boîte : tirez un rectangle (Shift ajoute, Échap annule)
+369|Sélectionnez d'abord des anneaux (la pièce reste : quittez le mode édition avec Tab pour la supprimer)
+371|Home
+373|La planche de textures n'est pas encore prête.
+374|Impossible d'enregistrer la planche de textures.
+375|Une image tournante est déjà en cours.
+376|L'image tournante nécessite WebGL.
+377|Création de l'image tournante… 0%
+378|Création de l'image tournante… {0}%
+379|Création de l'image tournante… écriture du fichier
+380|Image tournante enregistrée (GIF).
+381|Ce navigateur ne peut pas filmer la vue 3D. Utilisez le GIF.
+382|Ce navigateur ne peut pas créer de vidéo WebM. Utilisez le GIF.
+383|Création de la vidéo tournante… 0%
+384|Création de la vidéo tournante… {0}%
+385|Vidéo tournante enregistrée (WebM).
+388|L'image nécessite WebGL.
+389|3 fichiers enregistrés : l'OBJ, son MTL et le PNG de texture. Gardez-les dans le même dossier ; les UV pointent vers la planche 8 × 8.
+390|Touchez une pièce pour choisir une section
+391|De nouveau les pièces entières
+392|Aimant activé : déplacement {0} unités, rotation 5°, échelle 0,1 (Ctrl pour basculer)
+393|Aimant désactivé (Ctrl pour aimanter)
+394|Alt
+395|Largeur
+396|Hauteur
+397|Pos X
+398|Pos Y
+399|Pos Z
+400|Texture
+401|Position
+402|Longueur
+403|Angle
+404|Sélectionnez une aile.
+405|{0} a moins de deux anneaux (listes length, width, angle et position trop courtes) : rien à transformer en corps. Ajoutez un segment.
+406|Sélectionnez un corps.
+407|{0} porte un canon (laser) : une aile ne peut pas tirer. Déplacez le canon sur un autre corps ou retirez-le.
+408|{0} porte un propulseur (propeller) : une aile ne peut pas. Désactivez-le d'abord.
+409|{0} est vertical : une aile ne peut pas l'être. Désactivez Vertical d'abord.
+410|{0} a moins de deux sections : une aile en a besoin de deux.
+411|Sélectionnez deux corps ou plus à joindre (ailes et anneaux ne se joignent pas : groupez-les, Ctrl+G).
+412|{0} est mis en miroir par le jeu : utilisez d'abord Séparer le miroir (P).
+413|{0} n'a pas de sections à joindre.
+414|{0} a un nombre de faces (Sides) différent : les corps doivent correspondre.
+415|{0} est orienté autrement (angle / vertical).
+416|{0} a un canon ou un propulseur qui serait perdu. Retirez-le d'abord ou joignez dans l'autre sens.
+417|{0} corps joints en {1}{2}
+418|Il n'y a pas de vaisseau.
+419|Le vaisseau n'a aucune pièce.
+420|Le vaisseau a {0} pièces : autant de pièces alourdissent le dessin.
+421|Aucune pièce n'a de canon (laser) : le vaisseau ne peut pas tirer. (Un vaisseau de collision a un dash : réglez Attaque sur Collision dans Général.)
+422|Le vaisseau n'a pas de taille.
+423|Le vaisseau n'a pas de masse.
+424|L'aile {0} a "mirror": false. Le jeu l'ignore et la construit des deux côtés, comme l'aperçu. Pour un seul côté, utilisez un corps.
+425|{0} : un corps a besoin d'au moins deux sections (listes Pos Y, Width et Height).
+426|{0} : Pos Y, Width et Height ont des longueurs différentes ({1}, {2}, {3}) : la plus courte compte.
+427|{0} : Pos X est plus courte que les autres listes.
+428|{0} : Sides doit valoir au moins 3.
+429|{0} : une largeur ou hauteur négative retourne la surface.
+430|{0} : toutes les largeurs sont 0 : rien n'est visible.
+431|{0} : une aile a besoin de deux largeurs et d'une longueur.
+432|{0} : le rayon est 0 ou moins.
+433|{0} : la texture {1} n'existe pas (0 à 63).
+434|{0} : son parent {1} n'existe pas.
+435|Rotation
+436|Forme
+437|Faces
+438|Vertical
+439|Propulseur
+440|Hélice
+441|Canon
+442|Cadence
+443|Type
+444|Vitesse
+445|Nombre
+446|Recul
+447|Double face
+448|Bosse
+449|Étapes
+450|Rayon
+451|Nom
+452|Palier
+453|Modèle
+454|Bouclier
+455|Capacité
+456|Recharge
+457|Générateur
+458|Mouvement
+459|Masse
+460|Virage
+461|Accélération
+462|Vitesse de pointe
+463|Vitesse du dash
+464|Accélération du dash
+465|Énergie initiale
+466|Énergie par dash
+467|Régén. du bouclier
+468|Énergie
+469|Régén. d'énergie
+470|Des nombres ou un calcul comme 20 + 60 * 2 (les virgules font une liste)
+471|Un nombre
+514|Espace de travail
+515|Modèle 3D
+516|Propriétés
+517|Code
+519|Tirez pour déplacer cette fenêtre : sur un autre cadre pour l'ajouter en onglet ou le diviser, hors de la page pour la détacher
+520|Remettre ce cadre dans la page (ou double-clic sur la barre d'onglets)
+521|Ancrer
+522|Laisser ce cadre flotter sur la page (ou tirez sa barre d'onglets)
+523|Détacher ce cadre
+525|Tirer pour redimensionner (double-clic : tailles égales)
+526|Toutes les fenêtres flottent. Tirez-en une ici pour l'ancrer.
+528|Vaisseau collé
+533|Vide
+534|Un corps avec un propulseur et un canon : le plus petit vaisseau qui marche.
+535|Mon vaisseau
+538|Chasseur
+539|Ailes en flèche, petites ailes avant, verrière, deux moteurs et deux canons d'aile.
+540|Mon chasseur
+542|Intercepteur
+543|Fin et rapide : coque mince, long nez, ailes en flèche à ailettes, canon léger rapide.
+544|Mon intercepteur
+545|Canonnière
+546|Large coque blindée, canon de nez, deux gros canons latéraux, gros moteurs, ailes courtes et larges.
+547|Ma canonnière
+548|Vaisseau de collision
+549|Coque pointue et solide à éperon blindé, grandes ailes en flèche, moteurs puissants (réglez Attaque sur Collision).
+550|Mon éperon
+552|Menus
+553|Chercher les vaisseaux du jeu et charger leur code (Ctrl+K)
+554|Enregistrer le vaisseau en code de l'éditeur (.txt), prêt pour Load ship (Ctrl+S)
+555|Créer un vaisseau à partir de l'exemple (Fly) ou d'un petit vaisseau de départ
+556|Enregistrer en code de mod, image ou fichier 3D
+557|Le Studio en programme pour Windows et Linux : bibliothèque, hors ligne, vraies fenêtres de fichiers
+558|Aide rapide : les commandes principales
+559|Signaler un bug ou une idée : ouvre une page GitHub avec la version et le navigateur déjà remplis
+560|Le guide complet : tous les outils et raccourcis
+561|Voir et comparer tous les vaisseaux : Starblast Ship Index
+562|Secteurs ouverts en ce moment : Starblast Sector Index
+563|Aperçu ou code
+564|Ajouter une pièce
+565|Un cube (corps à sections carrées)
+566|Une sphère (un corps)
+567|Un cylindre (un corps)
+568|Un plan (corps très plat)
+569|Ajouter un corps
+570|Ajouter une aile
+571|Ajouter un anneau
+572|Ajouter une image de référence (derrière ou sur le vaisseau en vue de face, côté ou dessus)
+573|Dupliquer la sélection (Shift+D)
+574|Supprimer la sélection (X)
+575|Lier des pièces : parent / enfants et groupes
+576|Sélectionnez les enfants puis le parent : les enfants le suivent
+577|Libérer les pièces sélectionnées
+578|Un clic sur l'une les sélectionne toutes
+579|Retirer les pièces choisies de leur groupe
+580|Plus d'outils pour la sélection
+581|Aligner les pièces sur la dernière choisie (Shift+Alt+X / Y / Z)
+582|Répartir trois pièces ou plus (Shift+Alt+1 / 2 / 3 pour X / Y / Z)
+583|Joindre les corps choisis (même nombre de faces requis)
+584|Faire d'une pièce en miroir et de son image deux pièces
+585|Transformer les ailes en corps (le jeu ne fait pas d'aile d'un seul côté, mais un corps oui)
+586|Transformer en ailes les corps couchés sur le côté (angle 90)
+587|Répéter les pièces choisies
+588|Tout masquer sauf la sélection
+589|Réafficher toutes les pièces
+590|Filtrer les pièces
+591|Toutes les pièces du vaisseau
+592|Outils
+593|Mode
+594|Mode objet : choisir et déplacer des pièces entières. Mode édition (Tab) : anneaux et points de la pièce
+595|Sélectionner (Q)
+596|Déplacer (W). Ou G
+597|Pivoter (E). Ou R
+598|Échelle (T). Ou S
+599|Niveau d'amélioration des canons dans l'aperçu
+600|Tirs sans amélioration
+601|Tirs entièrement améliorés
+602|Entre aucune et maximum
+603|Tactile : les prochains touchers ajoutent à la sélection (comme Shift+clic)
+604|Tactile : le prochain toucher choisit une section (comme Alt+clic)
+605|Tirer (Ctrl+F)
+606|Annuler (Ctrl+Z)
+607|Rétablir (Ctrl+Shift+Z)
+608|Édition, affichage et caméra
+609|Édition
+610|Édition proportionnelle (O) : déplacer ou redimensionner des anneaux entraîne ceux dans le cercle (tirez son bord ou molette pendant G / S)
+611|Mode édition (Tab) : déplacer ou redimensionner sections et points ; les autres pièces deviennent translucides
+612|Aimanter déplacements, rotations et échelles (Shift+Tab ; Ctrl bascule pendant le glissement)
+613|Pas d'aimant en unités
+614|Pas d'aimant (unités)
+615|Pivot
+616|Centre de rotation et d'échelle (la touche , passe au suivant)
+617|Affichage
+618|Afficher la grille au sol (avec l'aimant, les cases sont le pas)
+619|Afficher les axes X, Y et Z (rouge, vert, bleu)
+620|Voir à travers la coque (Alt+Z)
+621|Pivot, cible d'aimant, édition proportionnelle et miroir
+622|Cible de l'aimant
+623|Portée de l'édition proportionnelle autour des anneaux, en unités du code. Tirez le bord du cercle dans la vue 3D ou utilisez la molette pendant G / S
+624|Auto dessine moins de pixels si la page est lente ; Net les dessine tous
+625|Chercher ce qui risque de mal marcher dans le jeu
+626|Masquer un moment des types de pièces ou les flammes, et le champ de vision
+627|Revenir à 35°
+628|Caméra
+629|Vues dessus, côté, face... et sens du glissement
+630|Inverser le glissement haut / bas (gauche / droite inchangé)
+631|Apparence
+632|Matériau, style de laser et couleur du vaisseau dans l'aperçu
+633|Matériau du vaisseau
+634|Matériau comme avec l'Elite Commander Pass (aperçu seulement : hors du code, approximatif)
+635|Style de laser
+636|Style de laser comme avec l'Elite Commander Pass (aperçu seulement : hors du code, approximatif)
+637|Rouge
+638|Orange
+639|Jaune
+640|Vert
+641|Cyan
+642|Bleu
+643|Violet
+644|Rose
+645|Aperçu 3D du vaisseau ; cliquez pour sélectionner, tirez pour tourner, molette ou pincement pour zoomer
+646|Code du vaisseau
+647|Replier les pièces : chaque pièce de Bodies, Wings et Rings se réduit à sa ligne de nom (▾ dans la marge pour un bloc)
+648|Ouvrir tous les blocs repliés
+649|Chercher et remplacer dans le code (Ctrl+F)
+650|Enregistrer le code en .txt (pour Load ship de l'éditeur)
+651|Chercher
+652|Remplacer par
+653|Respecter la casse
+654|Précédent (Shift+Entrée)
+655|Précédent
+656|Suivant (Entrée)
+657|Suivant
+658|Fermer chercher / remplacer
+659|Fermer (Échap)
+660|Code de l'éditeur de vaisseaux
+661|Dépôt GitHub
+662|Fermer
+663|Nom du vaisseau ou du mod, p. ex. Fly, Odyssey, MCST
+664|Chercher des vaisseaux
+665|Vaisseaux
+666|Code de l'éditeur ou script de mod
+667|return model = ...
+668|Vaisseau dans le script
+669|Fichier
+670|Ajouter
+671|Affichage
+672|Aide
+673|Chercher un vaisseau
+674|Ouvrir du code
+675|Nouveau vaisseau ▾
+676|Exporter ▾
+677|Code de mod (.js)
+678|Image (PNG)
+679|Image transparente (PNG)
+680|Modèle 3D avec textures (OBJ + MTL + PNG)
+681|Planche de textures (PNG)
+682|Modèle 3D (OBJ)
+683|Modèle 3D (FBX)
+684|Image tournante (GIF)
+685|Vidéo tournante (WebM)
+686|Code de l'éditeur (.txt)
+687|Installer le programme
+688|Ship Index
+689|Sector Index
+690|Sélectionner
+691|Cliquez une pièce dans la vue 3D ou l'espace de travail.
+701|Déplacer, tourner, redimensionner
+719|Lier des pièces
+720|Parent :
+745|+ Ajouter ▾
+746|Cube
+747|Sphère
+748|Cylindre
+749|Plan
+750|Corps
+751|Aile
+752|Anneau
+753|Image de référence…
+754|Lier ▾
+755|Plus ▾
+756|Clic sélectionne · Shift+clic ajoute · Ctrl+clic bascule · Ctrl+A tout · Alt+A rien · H masquer · F2 renommer
+757|Objet
+758|Amélioration
+759|Plage
+760|Multi
+761|Section
+762|Tirer
+763|Prop.
+764|Milieu
+765|Chaque pièce
+766|Origine
+767|Options ▾
+768|Aimanter à
+769|Pas de grille
+770|Points d'autres pièces
+771|Boucler le pointeur au bord de la vue
+772|(le navigateur affiche sa note « appuyez sur Échap »)
+773|Animer les flammes
+774|(occupe la carte graphique en permanence ; désactivé par défaut)
+775|Auto (rapide, net sur petits écrans)
+776|Rapide (charge minimale)
+777|Toujours net (pixels de l'écran)
+778|Édition en miroir
+779|(les anneaux d'une pièce et de sa copie _L / _mirror bougent ensemble)
+780|Vérifier
+781|Affichage ▾
+782|Flammes
+783|Tout afficher
+784|Surbrillance de sélection
+785|Contour
+786|Toutes les arêtes
+787|Elle se masque aussi pendant l'édition d'une texture.
+788|Champ de vision
+789|Réinitialiser
+790|Le zoom déplace la caméra ; il ne change pas ceci.
+791|Caméra ▾
+792|Inverser haut/bas
+793|Apparence ▾
+794|Matériau
+795|Zinc
+796|Alliage
+797|Carbone
+798|Titane
+799|Or
+800|Laser
+801|Simple
+802|Double
+803|Numérique
+804|Foudre
+805|Couleur du vaisseau
+806|Aperçu approximatif : la forme suit l'éditeur ; les textures sont de nouveaux dessins du même style, pas ceux du jeu.
+807|Aucune donnée 3D dans ce code
+808|Replier les pièces
+809|Déplier
+810|Chercher / Remplacer
+811|Télécharger
+812|Copier le code
+814|Remplacer
+815|Tout remplacer
+816|Outil Starblast.io non officiel · Créé par
+818|Programme pour Windows et Linux
+821|Réseau
+822|Répète les pièces choisies. Chaque copie est décalée par rapport à la précédente (unités du vaisseau). Les copies sont des pièces normales modifiables.
+823|Nombre
+824|Y (longueur)
+825|Le nombre inclut l'original.
+826|Annuler
+827|Créer le réseau
+828|Chercher un vaisseau
+829|Cherche dans tous les vaisseaux du Ship Index (originaux et mods). Le code est lu en direct à la source (dépôt de modding Starblast ou script du mod) et ouvert ici ; les modèles appartiennent à leurs auteurs.
+830|Collez un code de l'éditeur ou un script de mod (avec des codes de vaisseaux). La page détecte lequel. Le code est lu seulement dans votre navigateur : rien n'est envoyé.
+831|Afficher le vaisseau
+832|chargement impossible
+834|Aperçu du matériau :
+835|Aperçu du laser :
+836|Glissement haut / bas inversé
+837|Glissement haut / bas normal
+838|Vitesse de zoom ×{0} (Ctrl + molette)
+839|{0} · orthographique (tournez la caméra pour la perspective, Pavé num. 5 bascule)
+840|Orthographique
+841|Perspective
+844|Tirer (F)
+845|Ce vaisseau n'a pas de canon : ajoutez-en un à un corps (Propriétés, Canon)
+846|{0} canon{1} · dégâts {2} · {3} tirs/s · vitesse {4}
+847|· tir multiple
+848|· le mouvement est illustratif
+850|Space
+851|… {0} ligne{1} repliées {2}
+852|Ouvrir ce bloc
+853|Replier ce bloc
+855|{0} sur {1}
+856|{0} remplacés
+857|le code a mis trop de temps
+858|impossible d'exécuter le code
+859|Collez d'abord du code.
+860|Le code s'est exécuté mais n'a pas donné de vaisseau (ni corps ni ailes).
+861|Cela ressemble à un script de mod, mais il ne contient aucun code de vaisseau.
+862|Ni code de l'éditeur ni script de mod.
+863|un objet vaisseau (JSON)
+864|un script de mod
+865|code de l'éditeur
+866|Lecture…
+867|{0} sommets · {1} faces ·
+868|{0} lignes de code
+869|Non appliqué :
+870|Modification…
+871|{0} sommets · {1} faces
+873|Copié
+875|Créer un nouveau vaisseau ({0}) ? Le code actuel sera perdu.
+876|Vaisseau d'exemple (Fly)
+877|Le vaisseau du jeu, lu en direct à sa source
+878|le Fly
+879|: {0} vaisseaux
+880|Reconnu comme {0}{1}.
+881|Afficher le vaisseau choisi
+883|aucun vaisseau dans le script
+884|le dépôt de modding Starblast (pmgl)
+885|l'archive des mods a répondu HTTP
+886|aucun code lisible pour ce vaisseau
+887|le vaisseau n'est plus dans le script du mod
+888|le script du mod
+889|Fly
+890|Ship Index a répondu HTTP
+891|Aucun vaisseau ne correspond.
+892|(120 premiers affichés ; précisez)
+893|{0} vaisseau{1}{2}
+894|Chargement de la liste…
+895|Impossible de charger la liste :
+896|Remplacer le code par {0} ? Le code actuel sera perdu.
+897|Chargement de {0}…
+898|{0} ({1}) lu en direct depuis {2}. Le modèle appartient à ses auteurs.
+899|Chargement impossible
+900|Cliquez une pièce dans la vue 3D ou l'espace de travail. <kbd>Shift</kbd>+clic ajoute, <kbd>Ctrl</kbd>+clic bascule, <kbd>Ctrl+A</kbd> tout, <kbd>Alt+A</kbd> rien. <kbd>Alt</kbd>+clic choisit une section d'une pièce.
+901|<kbd>G</kbd> <kbd>R</kbd> <kbd>S</kbd> comme Blender, ou <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> pour Sélection / Déplacer / Pivoter / Échelle avec poignées. <kbd>X</kbd> <kbd>Y</kbd> <kbd>Z</kbd> verrouille un axe, <kbd>Shift</kbd>+axe l'exclut, tapez un nombre, <kbd>Enter</kbd> valide, <kbd>Esc</kbd> annule. <kbd>Shift+Tab</kbd> aimant, <kbd>[</kbd> <kbd>]</kbd> changent le pas.
+902|Glisser droit tourne, <kbd>Shift</kbd>+glisser droit déplace, glisser gauche sélectionne par boîte, la molette zoome (<kbd>Ctrl</kbd>+molette règle la vitesse). Cliquez une boule de la boussole ou le pavé numérique (<kbd>1</kbd> face, <kbd>3</kbd> droite, <kbd>7</kbd> dessus, <kbd>Ctrl</kbd> côté opposé, <kbd>5</kbd> perspective oui / non).
+903|<b>Parent :</b> sélectionnez les enfants puis le parent, <kbd>Ctrl+P</kbd> (ou glissez une pièce sur une autre dans l'espace de travail). Les enfants suivent le parent. <kbd>Alt+P</kbd> les libère. <b>Groupe :</b> <kbd>Ctrl+G</kbd> lie des pièces pour qu'un clic les prenne toutes ; <kbd>Ctrl+Shift+G</kbd> annule.
+904|<kbd>Ctrl+R</kbd> coupe en boucle (molette : plus de coupes, clic : couper). <kbd>Shift+D</kbd> copier, <kbd>Alt+D</kbd> réseau, <kbd>P</kbd> séparer une pièce en miroir, <kbd>H</kbd> masquer, <kbd>Shift+H</kbd> isoler, <kbd>X</kbd> supprimer, <kbd>F2</kbd> renommer, <kbd>Ctrl+Z</kbd> annuler.
+905|<b>Enregistrer</b> (<kbd>Ctrl+S</kbd>) télécharge le code pour Load ship. <b>Exporter</b> crée code de mod, PNG, OBJ ou FBX. Votre travail reste aussi dans ce navigateur ; rien n'est envoyé. L'aperçu est approximatif (sans les textures du jeu).
+906|<a href="guide.html" target="_blank" rel="noopener">Ouvrir le guide complet ↗</a> · Code : <kbd>Ctrl+F</kbd> cherche et remplace, <kbd>Tab</kbd> indente, <kbd>Ctrl+Space</kbd> complète.
+1000|{0} : X / Y / Z un axe
+1001|Shift+X / Y / Z tous sauf un
+1002|tapez un nombre
+1003|Ctrl aimant
+1004|clic ou Entrée valider
+1005|clic droit ou Échap annuler
+1006|molette : rayon proportionnel
+1007|Coupe en boucle : molette plus / moins de coupes
+1008|clic couper
+1009|Échap quitter
+1010|G déplacer
+1011|S échelle
+1012|Shift+clic ajouter un anneau
+1013|Alt+clic un point
+1014|A tous les anneaux
+1015|O proportionnel
+1016|Ctrl+R coupe en boucle
+1017|Ctrl+B biseau
+1018|X supprimer des anneaux
+1019|cliquez un anneau
+1020|Shift+clic ajoute
+1021|Tab mode objet
+1022|R pivoter
+1023|Shift+D dupliquer
+1024|X supprimer
+1025|H masquer
+1026|Tab mode édition
+1027|F cadrer
+1028|Ctrl+P parent
+1029|Cliquez une pièce pour la sélectionner
+1030|glisser gauche sélection par boîte
+1031|Shift+A ajouter
+1032|glisser droit tourne la vue
+1033|Shift+glisser droit la déplace
+1034|molette zoom
+1035|Clic sélectionne
+1036|Ctrl+clic bascule
+1037|Ctrl+A tout
+1038|Alt+A rien
+1039|F2 renommer
+1040|Corps ({0})
+1041|Ailes ({0})
+1042|Anneaux ({0})
+1043|le mouvement est illustratif
+1044|tir multiple
+1045|{0} sommets
+1046|{0} faces
