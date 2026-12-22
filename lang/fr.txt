@@ -805,3 +805,44 @@
 1050|{0} sélectionné
 1051|Angle (°)
 1052|Masquer (H)
+1053|Taille réelle
+1054|Vol d'essai
+1055|Dans le jeu
+1056|Jeu
+1057|Taille réelle (U) : tous les vaisseaux à la même échelle, avec longueur et largeur, pour pouvoir les comparer
+1058|Vol d'essai (V) : pilotez le vaisseau avec la vitesse, la rotation et les canons de ses statistiques
+1059|Montre tous les vaisseaux à la même échelle, avec longueur et largeur
+1060|Pilotez le vaisseau avec la vitesse, la rotation et les canons de ses statistiques
+1061|Comparer avec un vaisseau…
+1062|Comparer avec un vaisseau
+1063|Place un second vaisseau à côté de celui-ci
+1064|Place un second vaisseau à côté du départ
+1065|Retire le second vaisseau
+1066|Unités de carte
+1067|Choisissez un vaisseau à placer à côté du vôtre, tous deux à leur taille réelle. Votre code ne change pas. Le vaisseau est lu en direct depuis sa source d'origine ; les modèles appartiennent à leurs auteurs.
+1068|Taille réelle : tous les vaisseaux à la même échelle
+1069|Chaque vaisseau ajusté à la vue
+1070|Le vaisseau sans amélioration
+1071|Le vaisseau avec toutes les améliorations
+1072|Les parties Team et Survival rendent tous les vaisseaux 1,2 fois plus rapides
+1073|Mode de jeu
+1074|Vitesse normale
+1075|Astéroïdes
+1076|Terminer le vol
+1077|Retour à l'éditeur (Esc)
+1078|Vitesse max (u/s)
+1079|Jusqu'à 90 % (s)
+1080|Temps de l'arrêt à 90 % de la vitesse maximale
+1081|Demi-tour (s)
+1082|Temps pour se retourner à l'arrêt
+1083|Début de charge (u/s)
+1084|Charge tenue (u/s)
+1085|Le RCS freine le vaisseau quand il n'accélère pas ; sans lui, il continue de glisser (Ctrl)
+1086|Le vol d'essai a besoin de WebGL, que ce navigateur n'offre pas
+1087|Il n'y a pas encore de vaisseau à piloter
+1088|le pointeur dirige
+1089|bouton droit ou Haut : accélérer
+1090|bouton gauche ou Espace : tirer
+1091|Bas : reculer
+1092|Ctrl : RCS activé / désactivé
+1093|Esc : terminer
