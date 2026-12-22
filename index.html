@@ -123,7 +123,7 @@
             <label class="chk"><input type="checkbox" id="fRocks"> Asteroids</label>
             <button type="button" id="fCmp" title="Put a second ship beside the start">Compare with a ship…</button><button type="button" id="fNoCmp" title="Take the second ship away" hidden>Remove</button><button type="button" id="fEnd" title="Back to the editor (Esc)">End flight</button></div>
           <dl class="fhfig"><div><dt>Top speed (units/s)</dt><dd id="fTop"></dd></div><div title="Time from a standstill to 90 % of the top speed"><dt>To 90 % speed (s)</dt><dd id="f90"></dd></div><div title="Time to turn round, from a standstill"><dt>Half turn (s)</dt><dd id="fHalf"></dd></div><div class="dashrow" hidden><dt>Dash start (units/s)</dt><dd id="fBurst"></dd></div><div class="dashrow" hidden><dt>Dash held (units/s)</dt><dd id="fDash"></dd></div>
-            <div class="fhbar"><dt>Speed</dt><dd id="fNow"></dd><i id="fNowBar"></i></div><div class="fhbar"><dt>Energy</dt><dd id="fEn"></dd><i id="fEnBar"></i></div><div title="RCS brakes the ship when it does not thrust; without it the ship glides on (Ctrl)"><dt>RCS</dt><dd id="fRcs"></dd></div></dl>
+            <div class="fhbar"><dt>Speed</dt><dd id="fNow"></dd><i id="fNowBar"></i></div><div class="fhbar"><dt>Energy</dt><dd id="fEn"></dd><i id="fEnBar"></i></div><div id="fPulseRow" title="The pulse (cannon type 2) is ready when it is loaded and there is energy for it; the energy bar lights up then" hidden><dt>Pulse</dt><dd id="fPulse"></dd></div><div class="massrow" title="A light ship bounces off asteroids and is pushed back more by its guns; a heavy one digs into the rock"><dt>Mass</dt><dd id="fMass"></dd></div><div title="RCS brakes the ship when it does not thrust; without it the ship glides on (Ctrl)"><dt>RCS</dt><dd id="fRcs"></dd></div></dl>
           <div class="fhtouch"><button type="button" id="tRcs" aria-pressed="true">RCS</button><button type="button" id="tFire">Fire</button></div>
         </div></div>
             
@@ -1055,7 +1055,7 @@ function setGuns(m, keep = false) {
   info.hidden = !g.length; if (!g.length) return;
   const r = (a, f = x => x) => { const lo = Math.min(...a), hi = Math.max(...a); return lo === hi ? String(f(lo)) : f(lo) + '–' + f(hi); };
   info.textContent = `${g.length} cannon${g.length > 1 ? 's' : ''} · damage ${r(g.flatMap(x => x.damage))} · ${r(g.map(x => x.rate))} shots/s · speed ${r(g.flatMap(x => x.speed))}` +
-    (g.some(x => x.number > 1) ? ' · multi-shot' : '') + ' · the motion is illustrative';
+    (g.some(x => x.type !== 2) ? ' · stream' : '') + (g.some(x => x.type === 2) ? ' · pulse' : '') + (g.some(x => x.number > 1) ? ' · multi-shot' : '') + ' · the motion is illustrative';
 }
 $('fireBtn').onclick = () => { const on = $('fireBtn').getAttribute('aria-pressed') !== 'true'; $('fireBtn').setAttribute('aria-pressed', String(on)); viewer.fire(on); };
 
