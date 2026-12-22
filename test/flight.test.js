@@ -47,9 +47,9 @@ test('a volley: shots without a spread are one, a burst leaves one after the oth
   near(C.flown(150, C.lifeOf(150)), 63); assert.equal(C.lifeOf(90), 2); assert.equal(C.fade(150, 0, 2), 1); near(C.fade(150, 2, 2), 0);
 });
 test('recoil pushes against the shot, more on a light ship, and can pass the top speed', () => {
-  const g = { d: [-1, 0, 0], number: 1, recoil: 200 }, p = C.params(SHIP), s = C.start(p); C.recoil(g, s, 100); near(s.vx, 0); near(s.vy, -.4);
-  const h = C.start(p); C.recoil(g, h, 200); near(h.vy, -.2); C.recoil({ ...g, recoil: 0 }, h, 200); near(h.vy, -.2);
-  for (let i = 0; i < 2; i++) C.recoil(g, s, 100); assert.ok(-s.vy > p.speed); fly(p, s, {}, 25); near(s.vy, -.6, 1e-6);
+  const g = { d: [-1, 0, 0], number: 1, recoil: 200 }, p = C.params(SHIP), s = C.start(p); C.recoil(g, s, 100); near(s.vx, 0); near(s.vy, -.8);
+  const h = C.start(p); C.recoil(g, h, 200); near(h.vy, -.4); C.recoil({ ...g, recoil: 0 }, h, 200); near(h.vy, -.4);
+  for (let i = 0; i < 2; i++) C.recoil(g, s, 100); assert.ok(-s.vy > p.speed); fly(p, s, {}, 25); near(s.vy, -1.2, 1e-6);
   assert.equal(C.params({}).mass, 100);
 });
 test('a shot stops at the first asteroid on its way, however fast it is, and throws sparks off it', () => {
@@ -75,6 +75,16 @@ test('mass against an asteroid: a light ship bounces off, a heavy one digs in an
     for (let t = 0; t < 400; t++) { C.step(p, s, { aim: Math.PI / 2, thrust: true, rcs: true }); const h = C.bump(hull, s, mass, rock, rnd); if (h) deep = Math.max(deep, h.depth); if (h && !was) hits++; was = !!h; back = Math.min(back, s.vy); } return { deep, back: -back / p.speed, hits, y: s.y }; };
   const a = ram(60), b = ram(200), c = ram(500); assert.ok(a.deep < b.deep && b.deep < c.deep, [a.deep, b.deep, c.deep].join()); assert.ok(a.back > .4 && a.hits >= 3 && c.back < .1 && c.hits === 1, JSON.stringify([a, b, c])); assert.ok(a.deep < 1.2 && c.deep > 2);
   assert.equal(C.bump(hull, { x: 0, y: 0, vx: 0, vy: 0, r: 0 }, 100, rock), null);
+});
+test('the ship rears up with the recoil and comes to rest again; side guns lift their side', () => {
+  const run = (g, push) => { const o = { x: 0, y: 0, vx: 0, vy: 0 }; let top = 0; C.kickLean(o, g, push); for (let i = 0; i < 60; i++) { C.swing(o); top = Math.max(top, Math.hypot(o.x, o.y)); } return { top, end: Math.hypot(o.x, o.y), o }; }, nose = { d: [-1, 0, 0] };
+  const a = run(nose, .05), b = run(nose, .8); assert.ok(a.top > .02 && a.top < .1 && b.top > .4 && b.top <= .65, a.top + ' ' + b.top); assert.ok(a.end < .01 && b.end < .02);
+  const o = { x: 0, y: 0, vx: 0, vy: 0 }; C.kickLean(o, nose, .5); C.swing(o); assert.ok(o.x > 0); near(o.y, 0); const l = { x: 0, y: 0, vx: 0, vy: 0 }; C.kickLean(l, { d: [0, 1, 0] }, .5); C.swing(l); near(l.x, 0); assert.ok(l.y !== 0);
+  const w = { x: 0, y: 0, vx: 0, vy: 0 }; for (let i = 0; i < 200; i++) { C.kickLean(w, nose, .8); C.swing(w); } assert.ok(Math.hypot(w.x, w.y) <= .65 + 1e-9);
+});
+test('asteroids take more damage the larger they are; heavy ships break them faster', () => {
+  assert.equal(C.health(1), 12); assert.equal(C.health(5), 300); const h = { speed: .4, depth: 2, grind: 1 };
+  near(C.ramDamage(h, 500, true, true), 83); near(C.ramDamage({ ...h, grind: 0 }, 70, false, true), 0); near(C.ramDamage(h, 500, false, false), 0);
 });
 test('asteroids stay inside their square of the map, and the start is free of them', () => {
   let n = 0;
