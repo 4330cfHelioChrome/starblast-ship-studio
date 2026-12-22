@@ -799,3 +799,9 @@
 1044|disparo múltiplo
 1045|{0} vértices
 1046|{0} faces
+1047|corpo
+1048|asa
+1049|anel
+1050|{0} selecionado
+1051|Ângulo (°)
+1052|Ocultar (H)
