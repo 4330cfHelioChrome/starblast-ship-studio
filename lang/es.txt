@@ -854,3 +854,5 @@
 1099|El pulso (cañón de tipo 2) está listo cuando está cargado y hay energía para él; entonces se ilumina la barra de energía
 1100|Una nave ligera rebota en los asteroides y sus cañones la empujan más; una pesada se clava en la roca
 1101|El tipo 1 es un stream: disparos ligeros, uno tras otro. El tipo 2 es un pulse: un solo disparo potente, y la barra de energía del juego se ilumina cuando está listo.
+1102|Estadísticas
+1103|Las naves de nivel 7 no tienen mejoras: un número por valor.
