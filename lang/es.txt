@@ -799,3 +799,9 @@
 1044|multidisparo
 1045|{0} vértices
 1046|{0} caras
+1047|cuerpo
+1048|ala
+1049|anillo
+1050|{0} seleccionado
+1051|Ángulo (°)
+1052|Ocultar (H)
