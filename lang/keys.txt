@@ -805,3 +805,44 @@
 1050|{0} selected
 1051|Angle (°)
 1052|Hide (H)
+1053|Real size
+1054|Test flight
+1055|In the game
+1056|Game
+1057|Real size (U): every ship on the same scale, with its length and width, so ships can be compared
+1058|Test flight (V): fly the ship with the speed, turning and guns of its stats
+1059|Show every ship on the same scale, with its length and width
+1060|Fly the ship with the speed, turning and guns of its stats
+1061|Compare with a ship…
+1062|Compare with a ship
+1063|Put a second ship beside this one
+1064|Put a second ship beside the start
+1065|Take the second ship away
+1066|Map units
+1067|Pick a ship to put beside yours, both at their real size. Your code is not changed. The ship is read live from its original source; the models belong to their authors.
+1068|Real size: every ship on the same scale
+1069|Each ship fitted to the view
+1070|The ship without upgrades
+1071|The ship with all upgrades
+1072|Team and Survival games make every ship 1.2 times as fast
+1073|Game mode
+1074|Normal speed
+1075|Asteroids
+1076|End flight
+1077|Back to the editor (Esc)
+1078|Top speed (units/s)
+1079|To 90 % speed (s)
+1080|Time from a standstill to 90 % of the top speed
+1081|Half turn (s)
+1082|Time to turn round, from a standstill
+1083|Dash start (units/s)
+1084|Dash held (units/s)
+1085|RCS brakes the ship when it does not thrust; without it the ship glides on (Ctrl)
+1086|The test flight needs WebGL, which this browser does not offer
+1087|There is no ship to fly yet
+1088|pointer steers
+1089|right button or Up thrust
+1090|left button or Space fire
+1091|Down reverse
+1092|Ctrl RCS on / off
+1093|Esc end
