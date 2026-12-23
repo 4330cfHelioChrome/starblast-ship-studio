@@ -917,3 +917,23 @@
 1162|Both ships were destroyed
 1163|Round {0}
 1164|Go
+1165|Duel test
+1166|Duel test: the computer fights 200 rounds with your ship at once, and again after every edit
+1167|Your ship as it is now becomes the opponent, so you can test every later edit against it
+1168|Keep this version
+1169|Fly the duel
+1170|Fly your ship against this opponent yourself
+1171|Close the duel test
+1172|Before
+1173|Your ship before the last edit
+1174|Rounds won
+1175|Time to win (s)
+1176|The mean time of the rounds this ship wins
+1177|Damage per second
+1178|What really arrives at the other ship
+1179|Shots that hit
+1180|Shield left
+1181|What this ship has left of its shield when it wins
+1182|Testing…
+1183|{0} rounds, {1} s each
+1184|Show the duel test
