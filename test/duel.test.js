@@ -1,0 +1,40 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const C = require('../flight.js');
+const D = require('../duel.js');
+
+let seed = 1; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+const code = (o = {}) => ({ specs: { shield: { capacity: [100, 100], reload: [3, 3] }, generator: { capacity: [60, 60], reload: [20, 20] }, ship: { mass: 100, speed: [120, 120], rotation: [110, 110], acceleration: [110, 110], ...o } } });
+const gun = (o = {}) => ({ p: [0, 0, 0], d: [-1, 0, 0], damage: [10, 10], speed: [180, 180], rate: 4, number: 1, recoil: 0, error: 0, spread: 0, type: 1, ...o });
+const round = (r = 2) => ({ reach: r, radii: Array(100).fill(r), pts: Array.from({ length: 40 }, (_, k) => [r * Math.cos(k * Math.PI / 20), r * Math.sin(k * Math.PI / 20)]) });
+const side = (s, o = {}, guns = [gun()]) => { const p = C.params(code(o), 1, 1); return { s: { ...C.start(p), ...s }, p, reach: 2, share: 1, gun: D.mainGun(guns.map(g => ({ g }))) }; };
+
+test('the main gun is the direction most of the damage goes', () => {
+  const g = D.mainGun([{ g: gun() }, { g: gun({ d: [1, 0, 0], damage: [2, 2] }) }]); assert.ok(Math.abs(g.off) < 1e-6); assert.equal(g.big, 10); assert.ok(Math.abs(g.range - 63) < 1);
+  assert.ok(Math.abs(Math.abs(D.mainGun([{ g: gun({ d: [0, 1, 0] }) }]).off) - Math.PI / 2) < 1e-6); assert.equal(D.mainGun([]), null);
+});
+test('the pilot aims ahead of a moving ship so that the shot meets it, also from a moving ship', () => {
+  for (const [vx, vy, mx, my] of [[0, .4, 0, 0], [-.3, .2, .3, .1], [.2, -.4, 0, -.4]]) {
+    const s = { x: 0, y: 0, vx: mx, vy: my }, f = { x: 22, y: 6, vx, vy }, q = D.lead(s, f, 180), [x, y] = C.shotAt({ x: 0, y: 0, vx: mx, vy: my, a: q.a, speed: 180, lag: 0, age: q.t });
+    assert.ok(Math.hypot(x - (f.x + vx * 60 * q.t), y - (f.y + vy * 60 * q.t)) < .3);
+  }
+});
+test('the pilot turns to the other ship, closes in and fires; it holds its fire while it looks away', () => {
+  const me = side({ x: 0, y: 0, r: Math.PI }), foe = side({ x: 45, y: 0 }), b = D.brain('hard', rnd); let first = null; assert.equal(D.pilot(b, me, foe, 1, undefined, rnd).fire, false);
+  for (let t = 2; t < 400; t++) { const u = D.pilot(b, me, foe, t, undefined, rnd); if (u.fire && first === null) { first = t; assert.ok(Math.abs(C.wrap(me.s.r - Math.atan2(-me.s.y, 45 - me.s.x))) < .3); } C.step(me.p, me.s, u); }
+  assert.ok(first !== null && first < 200, String(first)); assert.ok(Math.hypot(me.s.x - 45, me.s.y) < 40);
+});
+test('a ship that only rams dashes at the other one', () => {
+  const me = side({ r: 0 }, { dash: { rate: 2, burst_speed: [200, 200], speed: [150, 150], acceleration: [70, 70], initial_energy: [30, 30], energy: [10, 10] } }, []), foe = side({ x: 25, y: 4 }), b = D.brain('hard', rnd); let near = 99, dashed = false;
+  for (let t = 1; t < 300; t++) { C.step(me.p, me.s, D.pilot(b, me, foe, t, undefined, rnd)); dashed = dashed || me.s.dash; near = Math.min(near, Math.hypot(me.s.x - 25, me.s.y - 4)); } assert.ok(dashed); assert.ok(near < 3, String(near));
+});
+test('the pilot flies round an asteroid on its way', () => {
+  const at = (i, j) => (i === 2 && j === 0 ? { x: 25, y: .5, r: 4 } : null), me = side({ r: 0 }), foe = side({ x: 60, y: 0 }), b = D.brain('normal', rnd); let gap = 99;
+  for (let t = 1; t < 240; t++) { C.step(me.p, me.s, D.pilot(b, me, foe, t, at, rnd)); gap = Math.min(gap, Math.hypot(me.s.x - 25, me.s.y - .5) - 4); } assert.ok(gap > 0, String(gap)); assert.ok(me.s.x > 25);
+});
+test('ships push each other apart; the lighter one is hurt more, a dash hurts more than it costs, and one crash counts once', () => {
+  const ship = (x, v, mass, dash) => ({ s: { x, y: 0, vx: v, vy: 0, r: 0, dash }, hull: round(), mass, held: 0 });
+  assert.equal(D.clash(ship(0, 0, 100), ship(9, 0, 100)), null);
+  const a = ship(0, .5, 400), b = ship(3.5, -.5, 100), h = D.clash(a, b); assert.ok(a.s.vx < .5 && b.s.vx > 0); assert.ok(h.b > 3 * h.a && h.a > 0); assert.ok(Math.abs(h.out) - Math.PI < 1e-6); a.s.vx = .5; b.s.vx = -.5; assert.equal(D.clash(a, b).a, 0);
+  const p = ship(0, .9, 300, true), q = ship(3.5, 0, 300), k = D.clash(p, q); assert.ok(Math.abs(k.b - 4 * k.a) < 1e-6);
+});
