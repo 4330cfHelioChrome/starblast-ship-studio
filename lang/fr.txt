@@ -891,3 +891,29 @@
 1136|Améliorations, mode de jeu, astéroïdes et un second vaisseau
 1137|Étend le vol à toute la fenêtre ou le remet dans son panneau
 1138|Remplir la fenêtre
+1139|Duel…
+1140|Duel
+1141|Affronte un vaisseau piloté par l'ordinateur
+1142|Toi
+1143|Premier à
+1144|Adversaire
+1145|Choisir un vaisseau…
+1146|Même vaisseau
+1147|L'adversaire pilote le même vaisseau que toi
+1148|Facile
+1149|Normal
+1150|Difficile
+1151|Sans fin
+1152|Lancer le duel
+1153|Recommencer
+1154|Arrêter le duel
+1155|Le bouclier de l'adversaire
+1156|Choisis l'adversaire
+1157|Les deux vaisseaux doivent avoir une vitesse pour un duel
+1158|Tu gagnes le duel
+1159|L'adversaire gagne le duel
+1160|Tu gagnes la manche
+1161|L'adversaire gagne la manche
+1162|Les deux vaisseaux ont été détruits
+1163|Manche {0}
+1164|Partez
