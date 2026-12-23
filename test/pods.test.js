@@ -26,6 +26,11 @@ test('an attack pod shoots twice a second at an alien and never without one; its
 test('a mining pod shoots ahead once a second while the ship fires, and cannot hurt aliens', () => {
   const s = ship(), [p] = settle('mining', 1, s, null); assert.equal(P.shoot(p, null, false, 900), null); let n = 0; for (let t = 900; t < 1500; t++) { P.step(p, 0, 1, s, 2, t, null); const q = P.shoot(p, null, true, t); if (q) { n++; assert.ok(q.mine && q.damage === 10 && Math.abs(q.a) < .5); } } assert.equal(n, 10);
 });
+test('pods of one kind fire one after the other: the time between two shots is the time of one pod divided by their number', () => {
+  const run = (type, n, f, ticks = 600) => { const L = settle(type, n, ship(), f), clock = { next: 0 }, at = []; for (let t = 900; t < 900 + ticks; t++) for (const q of P.volley(L, f, true, t, clock)) at.push(t); return at; };
+  for (const [type, n, gap] of [['mining', 1, 60], ['mining', 2, 30], ['mining', 4, 15], ['mining', 7, 60 / 7], ['attack', 1, 30], ['attack', 3, 10]]) { const at = run(type, n, type === 'attack' ? foe(18, 6) : null); assert.ok(Math.abs(at.length - 600 / gap) <= 1, type + n + ': ' + at.length); at.forEach((t, k) => assert.ok(Math.abs(t - 900 - k * gap) <= 1, type + n + ' shot ' + k)); }
+  assert.ok(Math.abs(run('mining', 200, null, 60).length - 200) <= 4, 'more pods than ticks'); const L = settle('mining', 4, ship(), null), c = { next: 0 }; assert.equal(P.volley(L, null, false, 950, c).length, 0); assert.equal(P.volley(L, null, true, 2000, c).length, 1, 'no burst after a pause');
+});
 test('the nearest alien in reach is the target', () => {
   const a = foe(30, 0), b = foe(0, 12); assert.equal(P.nearest([a, b], ship(), 2, P.GUARD), b); assert.equal(P.nearest([a], ship(), 2, P.GUARD), null); assert.equal(P.nearest([a], ship(), 2, P.SEE), a);
 });
