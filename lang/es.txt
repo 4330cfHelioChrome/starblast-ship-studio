@@ -917,3 +917,23 @@
 1162|Las dos naves han sido destruidas
 1163|Ronda {0}
 1164|Ya
+1165|Prueba de duelo
+1166|Prueba de duelo: el ordenador pelea 200 rondas con tu nave al momento, y otra vez tras cada cambio
+1167|Tu nave tal como está ahora pasa a ser el rival, para probar contra ella cada cambio posterior
+1168|Guardar esta versión
+1169|Pilotar el duelo
+1170|Pilota tú mismo tu nave contra este rival
+1171|Cerrar la prueba de duelo
+1172|Antes
+1173|Tu nave antes del último cambio
+1174|Rondas ganadas
+1175|Tiempo hasta ganar (s)
+1176|La duración media de las rondas que gana esta nave
+1177|Daño por segundo
+1178|Lo que de verdad llega a la otra nave
+1179|Disparos acertados
+1180|Escudo restante
+1181|El escudo que le queda a esta nave cuando gana
+1182|Probando…
+1183|{0} rondas de {1} s
+1184|Mostrar la prueba de duelo
