@@ -886,3 +886,8 @@
 1131|Shoots ahead while the ship fires: 10 damage a second to asteroids, none to aliens
 1132|Take all pods away
 1133|The pod models could not be read from the game: plain shapes stand in
+1134|Settings…
+1135|Settings of the flight
+1136|Upgrades, game mode, asteroids and a second ship
+1137|Let the flight fill the window, or put it back into its panel
+1138|Fill the window
