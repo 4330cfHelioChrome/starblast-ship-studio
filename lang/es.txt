@@ -854,20 +854,22 @@
 1099|El pulso (cañón de tipo 2) está listo cuando está cargado y hay energía para él; entonces se ilumina la barra de energía
 1100|Una nave ligera rebota en los asteroides y sus cañones la empujan más; una pesada se clava en la roca
 1101|El tipo 1 es un stream: disparos ligeros, uno tras otro. El tipo 2 es un pulse: un solo disparo potente, y la barra de energía del juego se ilumina cuando está listo.
-1102|Aliens…
-1103|Aliens
-1104|Alien
-1105|Nivel
-1106|Invocar
-1107|Quitar
-1108|Destruidos
-1109|Naves perdidas
-1110|escudo {0}
-1111|Llama a los aliens del juego y lucha contra ellos
-1112|El color indica el nivel, como en el juego
-1113|Quita todos los aliens
-1114|Lo que la nave aún puede aguantar de los aliens
-1115|No se pudieron leer los modelos de los aliens del juego: los sustituye una forma simple
-1116|Como máximo 40 aliens a la vez
-1117|Todos los aliens están destruidos
-1118|Tu nave fue destruida; vuelve en 3 segundos
+1102|Estadísticas
+1103|Las naves de nivel 7 no tienen mejoras: un número por valor.
+1104|Aliens…
+1105|Aliens
+1106|Alien
+1107|Nivel
+1108|Invocar
+1109|Quitar
+1110|Destruidos
+1111|Naves perdidas
+1112|escudo {0}
+1113|Llama a los aliens del juego y lucha contra ellos
+1114|El color indica el nivel, como en el juego
+1115|Quita todos los aliens
+1116|Lo que la nave aún puede aguantar de los aliens
+1117|No se pudieron leer los modelos de los aliens del juego: los sustituye una forma simple
+1118|Como máximo 40 aliens a la vez
+1119|Todos los aliens están destruidos
+1120|Tu nave fue destruida; vuelve en 3 segundos

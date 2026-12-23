@@ -854,20 +854,22 @@
 1099|The pulse (cannon type 2) is ready when it is loaded and there is energy for it; the energy bar lights up then
 1100|A light ship bounces off asteroids and is pushed back more by its guns; a heavy one digs into the rock
 1101|Type 1 is a stream: light shots, one after the other. Type 2 is a pulse: a single heavy shot, and the energy bar of the game lights up when it is ready.
-1102|Aliens…
-1103|Aliens
-1104|Alien
-1105|Level
-1106|Summon
-1107|Clear
-1108|Destroyed
-1109|Ships lost
-1110|shield {0}
-1111|Call aliens of the game and fight them
-1112|The color tells the level, as in the game
-1113|Take all aliens away
-1114|What the ship can still take from the aliens
-1115|The alien models could not be read from the game: a plain shape stands in
-1116|At most 40 aliens at once
-1117|All aliens are destroyed
-1118|Your ship was destroyed; it is back in 3 seconds
+1102|Stats
+1103|Tier 7 ships have no upgrades: one number per stat.
+1104|Aliens…
+1105|Aliens
+1106|Alien
+1107|Level
+1108|Summon
+1109|Clear
+1110|Destroyed
+1111|Ships lost
+1112|shield {0}
+1113|Call aliens of the game and fight them
+1114|The color tells the level, as in the game
+1115|Take all aliens away
+1116|What the ship can still take from the aliens
+1117|The alien models could not be read from the game: a plain shape stands in
+1118|At most 40 aliens at once
+1119|All aliens are destroyed
+1120|Your ship was destroyed; it is back in 3 seconds
