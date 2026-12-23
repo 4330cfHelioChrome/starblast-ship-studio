@@ -43,6 +43,12 @@ function main() {
   copyDir('vendor', 'dist/vendor');
   copyDir('images', 'dist/images');
   if (fs.existsSync('guide-img')) copyDir('guide-img', 'dist/guide-img');                // the pictures of the guide
+  // the preview (/preview/, the dev branch) has a yellow tab icon, to tell its tabs from the released site's
+  const icon = '<link rel="icon" href="images/favicon.svg" type="image/svg+xml">';
+  for (const f of fs.readdirSync('dist').filter(f => f.endsWith('.html'))) {
+    const p = path.join('dist', f);
+    fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace(icon, icon + "<script>if (location.pathname.includes('/preview/')) document.querySelector('link[rel=icon]').href = 'images/favicon-preview.svg';</script>"));
+  }
   console.log('Wrote dist/ (version ' + version + ')');
 }
 
