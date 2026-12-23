@@ -873,3 +873,16 @@
 1118|Como máximo 40 aliens a la vez
 1119|Todos los aliens están destruidos
 1120|Tu nave fue destruida; vuelve en 3 segundos
+1121|Pods…
+1122|Pods
+1123|Pod de ataque
+1124|Pod de defensa
+1125|Pod minero
+1126|{0}: uno menos
+1127|{0}: uno más
+1128|Añade pods que vuelan con la nave: ataque, defensa y minería
+1129|Dispara solo a los aliens a su alcance: 5 de daño, dos veces por segundo
+1130|Se pone entre la nave y el alien más cercano y recibe sus disparos: escudo 150
+1131|Dispara hacia delante mientras la nave dispara: 10 de daño por segundo a los asteroides, nada a los aliens
+1132|Quita todos los pods
+1133|No se pudieron leer los modelos de los pods del juego: los sustituyen formas simples
