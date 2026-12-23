@@ -27,6 +27,9 @@ every ship) and the [Starblast Sector Index](https://github.com/4330cfHelioChrom
   (`bump`, `strike`), along the ship's real outline (`outline`, a radius for each direction as in the game). The camera follows the ship smoothly and more quickly the faster it flies (`follow`), and the ship turns towards the pointer from its own place (`headingTo`). Energy comes back during a dash too, but only half as fast: the dash takes its share first. Asteroids have health (`health`, by their volume), explode (the larger the rock, the larger the blast) under shots and ramming, and come back after a minute. The view widens less for large ships than in the game. An estimate: the game works out
   recoil, collisions and the health of asteroids on its server, so these are guesses; no network delay; a crash costs no shield, and the ship flies through
   other ships. The start of a dash and the energy use follow the wiki.
+- **Aliens** (in the test flight): summon any of the 11 alien types of the game, at every level (told by its color), 1 to 10 at a time and 40 at most, and fight them. The ship has its real shield (capacity and regeneration of its stats), explodes at
+  zero and returns after 3 seconds; shots and rams wear the aliens down, their glow fades with their shield, some split and the yellow Fortress lets out Crabs. The stats are the ones in the game's public page; the models and textures are read live from the
+  game's own server (`starblast.data.neuronality.com`) and never stored here (a plain shape stands in without a connection). Their tactics (circle, attack run, ram, face), salvos, ramming damage and splits are estimates, partly from the wiki, because the game decides them on its server. No gems, no secondary weapons.
 - **Find ship** (Ctrl+K): search every ship of the Ship Index (vanilla and mods) and load its code. The code is read live from the original source (pmgl's Starblast modding repository, or the mod's own script) and is never stored here; the models belong to their authors.
 - **Starts from the Fly**, read live the same way (a small built-in example ship is used if it cannot be read). **New ship** goes back to it.
 - **One screen**: on a wide, tall window the whole Studio fits without page scrolling; each panel scrolls inside itself.
@@ -115,7 +118,7 @@ every ship) and the [Starblast Sector Index](https://github.com/4330cfHelioChrom
 The page reads the code on every change: CoffeeScript is compiled in the page (CoffeeScript, MIT), then the result is run in a Web Worker, which has no
 access to the page or its storage and is stopped after 3 seconds. The ship object it returns goes to `model.js`, a port of the ship editor's
 geometry (bodies, wings, tori, mirrored parts, booster flames and cannons) drawn with WebGL, with a 2D canvas fallback.
-`flight.js` holds Real size and the test flight; its physics core has no page in it and is tested on its own.
+`flight.js` holds Real size and the test flight; its physics core has no page in it and is tested on its own. `aliens.js` holds the aliens in the same way: the stats and rules (`AlienCore`), and the reader of the live models (`StudioAliens`).
 
 The model is an approximation: the shape follows the ship editor, but the textures are new drawings in the same style (cut out of the wiki's
 texture chart at run time where the browser can read it), not the game's own files. To use a ship in the game, load it in the
@@ -135,7 +138,7 @@ from being switched off. In the repository settings, set Pages to deploy from **
 ## Credits and licenses
 
 Unofficial; not affiliated with Neuronality. Starblast is a game by Neuronality; the ship editor's file format and the texture chart belong to
-their authors. This project is MIT licensed (see `LICENSE`). Bundled in `vendor/`: [JSON5](https://github.com/json5/json5),
+their authors, and so do the alien models and textures (Neuronality), which are only read live. This project is MIT licensed (see `LICENSE`). Bundled in `vendor/`: [JSON5](https://github.com/json5/json5),
 [js2coffee](https://github.com/js2coffee/js2coffee) and [CoffeeScript](https://coffeescript.org) (all MIT), and IBM Plex Sans (SIL Open Font
 License). Pages use no cookies and no analytics.
 
