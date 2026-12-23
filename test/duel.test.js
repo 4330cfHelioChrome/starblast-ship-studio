@@ -38,3 +38,15 @@ test('ships push each other apart; the lighter one is hurt more, a dash hurts mo
   const a = ship(0, .5, 400), b = ship(3.5, -.5, 100), h = D.clash(a, b); assert.ok(a.s.vx < .5 && b.s.vx > 0); assert.ok(h.b > 3 * h.a && h.a > 0); assert.ok(Math.abs(h.out) - Math.PI < 1e-6); a.s.vx = .5; b.s.vx = -.5; assert.equal(D.clash(a, b).a, 0);
   const p = ship(0, .9, 300, true), q = ship(3.5, 0, 300), k = D.clash(p, q); assert.ok(Math.abs(k.b - 4 * k.a) < 1e-6);
 });
+const ship = (o = {}, guns = [gun()], shield = 100) => ({ p: C.params(code(o), 1, 1), arm: { full: shield, back: .05 }, hull: round(), model: { unit: .2 }, guns: guns.map(g => ({ g, v: C.volley(g, .2) })) });
+const test60 = (a, b) => D.tally(Array.from({ length: 60 }, (_, k) => D.trial(a, b, k, 1, 'normal')));
+test('the duel test: two equal ships win equally often, and the same ships always give the same figures', () => {
+  const a = ship(), r = test60(a, a); assert.equal(r.rounds, 60); assert.equal(r.ships[0].won, r.ships[1].won); assert.ok(Math.abs(r.ships[0].dps - r.ships[1].dps) < 1e-9); assert.ok(r.open < .2 && r.ships[0].aim > .1 && r.ships[0].aim <= 1); assert.deepEqual(test60(a, a), r);
+});
+test('the duel test: a better shield, stronger guns or both show in the figures, on either side', () => {
+  const a = ship(), base = test60(a, a), tough = test60(ship({}, [gun()], 150), a), strong = test60(ship({}, [gun({ damage: [15, 15], rate: 3 })]), a), other = test60(a, ship({}, [gun()], 150));
+  assert.ok(tough.ships[0].won > .7, String(tough.ships[0].won)); assert.equal(other.ships[1].won, tough.ships[0].won); assert.ok(strong.ships[0].dps > base.ships[0].dps); assert.ok(tough.ships[0].kill > 0 && tough.ships[0].left > 0);
+});
+test('the duel test ends when nobody can win', () => {
+  const none = ship({ speed: [30, 30] }, []), r = D.trial(none, none, 0, 1, 'normal'); assert.equal(r.won, null); assert.equal(r.time, 60); const q = D.tally([r]); assert.equal(q.open, 1); assert.equal(q.ships[0].aim, null); assert.equal(q.ships[0].kill, null);
+});
