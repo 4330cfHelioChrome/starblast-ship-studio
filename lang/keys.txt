@@ -891,3 +891,29 @@
 1136|Upgrades, game mode, asteroids and a second ship
 1137|Let the flight fill the window, or put it back into its panel
 1138|Fill the window
+1139|Duel…
+1140|Duel
+1141|Fight one ship that the computer flies
+1142|You
+1143|First to
+1144|Opponent
+1145|Choose a ship…
+1146|Same ship
+1147|The opponent flies the same ship as you
+1148|Easy
+1149|Normal
+1150|Hard
+1151|No end
+1152|Start the duel
+1153|Start again
+1154|End the duel
+1155|The shield of the opponent
+1156|Choose the opponent
+1157|Both ships need a speed for a duel
+1158|You win the duel
+1159|The opponent wins the duel
+1160|You win the round
+1161|The opponent wins the round
+1162|Both ships were destroyed
+1163|Round {0}
+1164|Go
