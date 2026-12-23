@@ -786,7 +786,7 @@ const viewer = (() => {
     gl.useProgram(alienProg); gl.uniform3f(loc(alienProg, 'uLight'), LIGHT[0] / LL, LIGHT[1] / LL, LIGHT[2] / LL); gl.uniform1i(loc(alienProg, 'uSkin'), 0); gl.uniform1i(loc(alienProg, 'uLit'), 1);
     const at = ['aPos', 'aNor', 'aUv'].map(n => gl.getAttribLocation(alienProg, n)); at.forEach(l => gl.enableVertexAttribArray(l));
     list.forEach((o, i) => {
-      const b = B[i], c = hsv(o.hue / 360, 1, 1); setView(alienProg, view(o)); gl.uniform3f(loc(alienProg, 'uTone'), c[0] / 255, c[1] / 255, c[2] / 255); gl.uniform1f(loc(alienProg, 'uGlow'), .15 + .85 * o.glow);
+      const b = B[i], c = hsv(o.hue / 360, 1, 1); setView(alienProg, view(o)); gl.uniform3f(loc(alienProg, 'uTone'), c[0] / 255, c[1] / 255, c[2] / 255); gl.uniform1f(loc(alienProg, 'uGlow'), o.glow);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, b.light); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, b.skin);
       [b.pos, b.nor, b.uv].forEach((x, k) => { gl.bindBuffer(gl.ARRAY_BUFFER, x); gl.vertexAttribPointer(at[k], k < 2 ? 3 : 2, gl.FLOAT, false, 0, 0); }); gl.drawArrays(gl.TRIANGLES, 0, b.n);
     });
