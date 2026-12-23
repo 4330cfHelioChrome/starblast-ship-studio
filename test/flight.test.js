@@ -131,8 +131,8 @@ test('asteroids stay inside their square of the map, and the start is free of th
 test('a ship without stats does not break the flight', () => {
   const p = C.params({}), s = fly(p, C.start(p), { thrust: true, fire: true }, 50); assert.ok([s.x, s.y, s.r].every(Number.isFinite)); assert.equal(C.figures(p).t90, Infinity);
 });
-test('the highlight of a hit shield stays on for half a second, goes out twice, ends within a second and starts again', () => {
-  const o = { glint: C.GLINT }, lit = Array.from({ length: 70 }, () => C.glint(o)); assert.ok(lit.slice(0, 30).every(v => v === 1)); assert.equal(lit.filter((v, k) => k && !v && lit[k - 1]).length, 3); assert.ok(lit.slice(60).every(v => v === 0));
+test('the highlight of a hit shield stays on for a moment, goes out twice, ends within a second and starts again', () => {
+  const o = { glint: C.GLINT }, lit = Array.from({ length: 70 }, () => C.glint(o)); assert.ok(lit.slice(0, 18).every(v => v === 1)); assert.equal(lit.filter((v, k) => k && !v && lit[k - 1]).length, 3); assert.ok(lit.slice(40).every(v => v === 0));
   assert.equal(C.glint({}), 0); const s = { glint: C.GLINT }; for (let t = 0; t < 300; t++) { if (t % 15 === 0) s.glint = C.GLINT; assert.equal(C.glint(s), 1); }       // under steady fire: no flicker
   const c = { glint: C.GLINT }; let last = 2; while (c.glint > 0) { const v = C.glint(c, true); assert.ok(v < last && v > 0); last = v; }
 });
