@@ -917,3 +917,23 @@
 1162|As duas naves foram destruídas
 1163|Rodada {0}
 1164|Já
+1165|Teste de duelo
+1166|Teste de duelo: o computador luta 200 rodadas com a sua nave na hora, e de novo após cada edição
+1167|A sua nave como está agora vira o rival, para testar contra ela cada edição seguinte
+1168|Guardar esta versão
+1169|Pilotar o duelo
+1170|Pilote você mesmo a sua nave contra este rival
+1171|Fechar o teste de duelo
+1172|Antes
+1173|A sua nave antes da última edição
+1174|Rodadas ganhas
+1175|Tempo até vencer (s)
+1176|A duração média das rodadas que esta nave vence
+1177|Dano por segundo
+1178|O que realmente chega à outra nave
+1179|Tiros certeiros
+1180|Escudo restante
+1181|O escudo que resta a esta nave quando vence
+1182|Testando…
+1183|{0} rodadas de {1} s
+1184|Mostrar o teste de duelo
