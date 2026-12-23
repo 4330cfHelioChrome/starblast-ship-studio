@@ -873,3 +873,16 @@
 1118|40 aliens au plus à la fois
 1119|Tous les aliens sont détruits
 1120|Ton vaisseau est détruit ; il revient dans 3 secondes
+1121|Pods…
+1122|Pods
+1123|Pod d'attaque
+1124|Pod de défense
+1125|Pod de minage
+1126|{0} : un de moins
+1127|{0} : un de plus
+1128|Ajoute des pods qui volent avec le vaisseau : attaque, défense et minage
+1129|Tire seul sur les aliens à portée : 5 de dégâts, deux fois par seconde
+1130|Se place entre le vaisseau et l'alien le plus proche et prend ses tirs : bouclier 150
+1131|Tire devant quand le vaisseau tire : 10 de dégâts par seconde aux astéroïdes, aucun aux aliens
+1132|Retire tous les pods
+1133|Les modèles des pods n'ont pas pu être lus depuis le jeu : des formes simples les remplacent
