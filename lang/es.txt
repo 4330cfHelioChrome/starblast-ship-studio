@@ -891,3 +891,29 @@
 1136|Mejoras, modo de juego, asteroides y una segunda nave
 1137|Amplía el vuelo a toda la ventana o lo devuelve a su panel
 1138|Ocupar toda la ventana
+1139|Duelo…
+1140|Duelo
+1141|Lucha contra una nave que maneja el ordenador
+1142|Tú
+1143|Gana con
+1144|Rival
+1145|Elegir una nave…
+1146|La misma nave
+1147|El rival usa la misma nave que tú
+1148|Fácil
+1149|Normal
+1150|Difícil
+1151|Sin fin
+1152|Empezar el duelo
+1153|Empezar de nuevo
+1154|Terminar el duelo
+1155|El escudo del rival
+1156|Elige al rival
+1157|Las dos naves necesitan velocidad para un duelo
+1158|Ganas el duelo
+1159|El rival gana el duelo
+1160|Ganas la ronda
+1161|El rival gana la ronda
+1162|Las dos naves han sido destruidas
+1163|Ronda {0}
+1164|Ya
