@@ -854,3 +854,20 @@
 1099|O pulso (canhão tipo 2) fica pronto quando está carregado e há energia para ele; a barra de energia então se acende
 1100|Uma nave leve ricocheteia nos asteroides e é mais empurrada pelos seus canhões; uma pesada entra na rocha
 1101|O tipo 1 é um stream: tiros leves, um após o outro. O tipo 2 é um pulse: um único tiro pesado, e a barra de energia do jogo se acende quando ele está pronto.
+1102|Aliens…
+1103|Aliens
+1104|Alien
+1105|Nível
+1106|Invocar
+1107|Remover
+1108|Destruídos
+1109|Naves perdidas
+1110|escudo {0}
+1111|Chama os aliens do jogo para lutar contra eles
+1112|A cor indica o nível, como no jogo
+1113|Remove todos os aliens
+1114|O que a nave ainda aguenta dos aliens
+1115|Não foi possível ler os modelos dos aliens do jogo: uma forma simples os substitui
+1116|No máximo 40 aliens ao mesmo tempo
+1117|Todos os aliens foram destruídos
+1118|Sua nave foi destruída; ela volta em 3 segundos
