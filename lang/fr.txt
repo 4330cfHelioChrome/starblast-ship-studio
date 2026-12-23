@@ -886,3 +886,8 @@
 1131|Tire devant quand le vaisseau tire : 10 de dégâts par seconde aux astéroïdes, aucun aux aliens
 1132|Retire tous les pods
 1133|Les modèles des pods n'ont pas pu être lus depuis le jeu : des formes simples les remplacent
+1134|Réglages…
+1135|Réglages du vol
+1136|Améliorations, mode de jeu, astéroïdes et un second vaisseau
+1137|Étend le vol à toute la fenêtre ou le remet dans son panneau
+1138|Remplir la fenêtre
