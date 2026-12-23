@@ -20,7 +20,7 @@ test('a defense pod goes between the ship and the alien', () => {
   for (const p of settle('defense', 4, ship(), foe(0, 15))) { assert.ok(p.y > 2 && Math.abs(p.x) < 2, p.x + ' ' + p.y); assert.equal(P.shoot(p, foe(0, 15), true, 1e6), null); }
 });
 test('an attack pod shoots twice a second at an alien and never without one; its shot meets the alien', () => {
-  const f = foe(18, 6), s = ship(), [p] = settle('attack', 1, s, f); let n = 0, q; for (let t = 900; t < 1500; t++) { P.step(p, 0, 1, s, 2, t, f); const o = P.shoot(p, f, false, t); if (o) { n++; q = o; } } assert.equal(n, 20); assert.equal(q.damage, 5); assert.ok(!q.mine);
+  const f = foe(18, 6), s = ship(), [p] = settle('attack', 1, s, f); let n = 0, q; for (let t = 900; t < 1500; t++) { P.step(p, 0, 1, s, 2, t, f); const o = P.shoot(p, f, false, t); if (o) { n++; q = o; } } assert.equal(n, 20); assert.equal(q.damage, 5); assert.equal(q.speed, 100, 'slower than the shot of a mining pod'); assert.ok(!q.mine);
   assert.ok(Math.abs(C.wrap(Math.atan2(f.y - q.y, f.x - q.x) - q.a)) < .02); assert.equal(P.shoot(p, null, true, 1e6), null);
 });
 test('a mining pod shoots ahead once a second while the ship fires, and cannot hurt aliens', () => {
