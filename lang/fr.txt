@@ -854,3 +854,20 @@
 1099|L'impulsion (canon de type 2) est prête quand elle est chargée et qu'il y a assez d'énergie ; la barre d'énergie s'allume alors
 1100|Un vaisseau léger rebondit sur les astéroïdes et ses canons le repoussent davantage ; un lourd s'enfonce dans la roche
 1101|Le type 1 est un stream : des tirs légers, l'un après l'autre. Le type 2 est un pulse : un seul tir puissant, et la barre d'énergie du jeu s'allume quand il est prêt.
+1102|Aliens…
+1103|Aliens
+1104|Alien
+1105|Niveau
+1106|Invoquer
+1107|Retirer
+1108|Détruits
+1109|Vaisseaux perdus
+1110|bouclier {0}
+1111|Appelle les aliens du jeu pour les combattre
+1112|La couleur indique le niveau, comme dans le jeu
+1113|Retire tous les aliens
+1114|Ce que le vaisseau peut encore encaisser des aliens
+1115|Les modèles des aliens n'ont pas pu être lus depuis le jeu : une forme simple les remplace
+1116|40 aliens au plus à la fois
+1117|Tous les aliens sont détruits
+1118|Ton vaisseau est détruit ; il revient dans 3 secondes
