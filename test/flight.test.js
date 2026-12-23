@@ -131,3 +131,9 @@ test('asteroids stay inside their square of the map, and the start is free of th
 test('a ship without stats does not break the flight', () => {
   const p = C.params({}), s = fly(p, C.start(p), { thrust: true, fire: true }, 50); assert.ok([s.x, s.y, s.r].every(Number.isFinite)); assert.equal(C.figures(p).t90, Infinity);
 });
+test('the highlight of a hit shield is there at once, drops out more and more, ends within a second and starts again', () => {
+  let n = 7; const rnd = () => (n = n * 16807 % 2147483647) / 2147483647, o = { glint: 1 }; assert.equal(C.glint(o, false, rnd), 1);
+  const lit = []; for (let t = 0; t < 60; t++) lit.push(C.glint(o, false, rnd)); const sum = a => a.reduce((x, y) => x + y, 0);
+  assert.ok(sum(lit.slice(0, 15)) > sum(lit.slice(15, 30)) && sum(lit.slice(15, 30)) > 0); assert.equal(sum(lit.slice(48)), 0); assert.equal(C.glint({}), 0); o.glint = 1; assert.equal(C.glint(o, false, rnd), 1);
+  const c = { glint: 1 }; let last = 2; while (c.glint > 0) { const v = C.glint(c, true); assert.ok(v < last && v > 0); last = v; }
+});
