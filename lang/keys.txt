@@ -873,3 +873,16 @@
 1118|At most 40 aliens at once
 1119|All aliens are destroyed
 1120|Your ship was destroyed; it is back in 3 seconds
+1121|Pods…
+1122|Pods
+1123|Attack pod
+1124|Defense pod
+1125|Mining pod
+1126|{0}: one less
+1127|{0}: one more
+1128|Add pods that fly with the ship: attack, defense and mining
+1129|Shoots at aliens in reach by itself: 5 damage, twice a second
+1130|Goes between the ship and the nearest alien and takes its shots: shield 150
+1131|Shoots ahead while the ship fires: 10 damage a second to asteroids, none to aliens
+1132|Take all pods away
+1133|The pod models could not be read from the game: plain shapes stand in
