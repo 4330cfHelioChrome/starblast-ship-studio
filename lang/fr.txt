@@ -917,3 +917,23 @@
 1162|Les deux vaisseaux ont été détruits
 1163|Manche {0}
 1164|Partez
+1165|Test de duel
+1166|Test de duel : l'ordinateur joue aussitôt 200 manches avec ton vaisseau, et recommence après chaque modification
+1167|Ton vaisseau tel qu'il est devient l'adversaire, pour tester contre lui chaque modification suivante
+1168|Garder cette version
+1169|Piloter le duel
+1170|Pilote toi-même ton vaisseau contre cet adversaire
+1171|Fermer le test de duel
+1172|Avant
+1173|Ton vaisseau avant la dernière modification
+1174|Manches gagnées
+1175|Temps pour gagner (s)
+1176|La durée moyenne des manches gagnées par ce vaisseau
+1177|Dégâts par seconde
+1178|Ce qui atteint vraiment l'autre vaisseau
+1179|Tirs au but
+1180|Bouclier restant
+1181|Le bouclier qui reste à ce vaisseau quand il gagne
+1182|Test en cours…
+1183|{0} manches de {1} s
+1184|Afficher le test de duel
