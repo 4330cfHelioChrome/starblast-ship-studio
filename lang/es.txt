@@ -886,3 +886,8 @@
 1131|Dispara hacia delante mientras la nave dispara: 10 de daño por segundo a los asteroides, nada a los aliens
 1132|Quita todos los pods
 1133|No se pudieron leer los modelos de los pods del juego: los sustituyen formas simples
+1134|Ajustes…
+1135|Ajustes del vuelo
+1136|Mejoras, modo de juego, asteroides y una segunda nave
+1137|Amplía el vuelo a toda la ventana o lo devuelve a su panel
+1138|Ocupar toda la ventana
