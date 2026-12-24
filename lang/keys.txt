@@ -937,3 +937,21 @@
 1182|Testing…
 1183|{0} rounds, {1} s each
 1184|Show the duel test
+1185|Weapons…
+1186|Weapons
+1187|Rockets, missiles, torpedoes and mines: choose one, then launch it with Alt or E
+1188|Rocket
+1189|Missile
+1190|Torpedo
+1191|Light mine
+1192|Heavy mine
+1193|Fast, turns to a target ahead: 50 damage, blast radius 20, one every 2 seconds
+1194|Turns to a target ahead, armed after 1 second: 150 damage, blast radius 30, one every 5 seconds
+1195|Slow and straight ahead, armed after 2 seconds: 500 damage, blast radius 35, one a second
+1196|Stays behind the ship, armed after 2 seconds: 50 damage, blast radius 15, four a second
+1197|Stays behind the ship, armed after 4 seconds: 200 damage, blast radius 30, one a second
+1198|Take away all weapons that are out
+1199|The chosen weapon (Shift or the wheel changes it) and the seconds until the next one can be launched
+1200|The weapon models could not be read from the game: plain shapes stand in
+1201|Alt or E weapon
+1202|Shift next weapon
