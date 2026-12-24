@@ -937,3 +937,21 @@
 1182|Probando…
 1183|{0} rondas de {1} s
 1184|Mostrar la prueba de duelo
+1185|Armas…
+1186|Armas
+1187|Cohetes, misiles, torpedos y minas: elige uno y lánzalo con Alt o E
+1188|Cohete
+1189|Misil
+1190|Torpedo
+1191|Mina ligera
+1192|Mina pesada
+1193|Rápido, gira hacia un blanco delante: 50 de daño, radio de explosión 20, uno cada 2 segundos
+1194|Gira hacia un blanco delante, se arma tras 1 segundo: 150 de daño, radio de explosión 30, uno cada 5 segundos
+1195|Lento y en línea recta, se arma tras 2 segundos: 500 de daño, radio de explosión 35, uno por segundo
+1196|Se queda detrás de la nave, se arma tras 2 segundos: 50 de daño, radio de explosión 15, cuatro por segundo
+1197|Se queda detrás de la nave, se arma tras 4 segundos: 200 de daño, radio de explosión 30, una por segundo
+1198|Quita todas las armas lanzadas
+1199|El arma elegida (Mayús o la rueda la cambia) y los segundos hasta poder lanzar la siguiente
+1200|No se pudieron leer del juego los modelos de las armas: se usan formas simples
+1201|Alt o E arma
+1202|Mayús arma siguiente
