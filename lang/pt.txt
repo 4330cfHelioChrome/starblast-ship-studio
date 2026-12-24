@@ -937,3 +937,21 @@
 1182|Testando…
 1183|{0} rodadas de {1} s
 1184|Mostrar o teste de duelo
+1185|Armas…
+1186|Armas
+1187|Foguetes, mísseis, torpedos e minas: escolha um e lance com Alt ou E
+1188|Foguete
+1189|Míssil
+1190|Torpedo
+1191|Mina leve
+1192|Mina pesada
+1193|Rápido, vira para um alvo à frente: 50 de dano, raio de explosão 20, um a cada 2 segundos
+1194|Vira para um alvo à frente, arma após 1 segundo: 150 de dano, raio de explosão 30, um a cada 5 segundos
+1195|Lento e em linha reta, arma após 2 segundos: 500 de dano, raio de explosão 35, um por segundo
+1196|Fica atrás da nave, arma após 2 segundos: 50 de dano, raio de explosão 15, quatro por segundo
+1197|Fica atrás da nave, arma após 4 segundos: 200 de dano, raio de explosão 30, uma por segundo
+1198|Remove todas as armas lançadas
+1199|A arma escolhida (Shift ou a roda troca) e os segundos até poder lançar a próxima
+1200|Não foi possível ler do jogo os modelos das armas: formas simples no lugar
+1201|Alt ou E arma
+1202|Shift próxima arma
