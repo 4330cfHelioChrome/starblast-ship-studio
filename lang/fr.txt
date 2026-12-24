@@ -937,3 +937,21 @@
 1182|Test en cours…
 1183|{0} manches de {1} s
 1184|Afficher le test de duel
+1185|Armes…
+1186|Armes
+1187|Roquettes, missiles, torpilles et mines : choisissez, puis lancez avec Alt ou E
+1188|Roquette
+1189|Missile
+1190|Torpille
+1191|Mine légère
+1192|Mine lourde
+1193|Rapide, tourne vers une cible devant : 50 dégâts, rayon de souffle 20, une toutes les 2 secondes
+1194|Tourne vers une cible devant, armé après 1 seconde : 150 dégâts, rayon de souffle 30, un toutes les 5 secondes
+1195|Lente et tout droit, armée après 2 secondes : 500 dégâts, rayon de souffle 35, une par seconde
+1196|Reste derrière le vaisseau, armée après 2 secondes : 50 dégâts, rayon de souffle 15, quatre par seconde
+1197|Reste derrière le vaisseau, armée après 4 secondes : 200 dégâts, rayon de souffle 30, une par seconde
+1198|Retire toutes les armes lancées
+1199|L'arme choisie (Maj ou la molette la change) et les secondes avant de pouvoir lancer la suivante
+1200|Les modèles des armes n'ont pas pu être lus dans le jeu : des formes simples les remplacent
+1201|Alt ou E : arme
+1202|Maj : arme suivante
