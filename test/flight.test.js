@@ -58,6 +58,10 @@ test('recoil pushes against the shot, by the gun alone, and can pass the top spe
   const s = C.start(p); assert.ok(of(g) > .2 && of(g) < .35); for (let i = 0; i < 8; i++) C.recoil(g, s); assert.ok(-s.vy > p.speed); const v = s.vy; fly(p, s, {}, 25); near(s.vy, v / 2, 1e-6);
   assert.equal(C.params({}).mass, 100);
 });
+test('a shot on a bare hull bursts into sparks and a small fireball that grow with the damage', () => {
+  const h = { x: 3, y: 4, out: 0 }, n = d => C.burn(h, d, () => .5).length, wide = d => Math.max(...C.burn(h, d, () => .5).map(q => q.size)); assert.ok(n(5) > C.sparks(h, 5).length); assert.ok(n(40) > n(5) && wide(40) > wide(5)); assert.ok(n(5000) < 150);
+  for (const q of C.burn(h, 30)) { assert.ok(Math.hypot(q.x - 3, q.y - 4) < 1 && q.life > 0 && q.life < 2 && q.size > 0); q.age = q.life; assert.ok(C.sparkAt(q).every(Number.isFinite)); }
+});
 test('a shot stops at the first asteroid on its way, however fast it is, and throws sparks off it', () => {
   const at = (i, j) => (i === 1 && j === 0 ? { x: 15, y: 5, r: 2 } : null), h = C.hit([0, 5], [40, 5], at);
   assert.ok(h.x > 13 && h.x < 13.5); near(Math.abs(h.out), Math.PI, 1e-6); assert.equal(C.hit([0, 9], [40, 9], at), null);
