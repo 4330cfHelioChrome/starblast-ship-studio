@@ -868,7 +868,7 @@
 1113|Appelle les aliens du jeu pour les combattre
 1114|La couleur indique le niveau, comme dans le jeu
 1115|Retire tous les aliens
-1116|Ce que le vaisseau peut encore encaisser des aliens
+1116|Ce que le vaisseau peut encore encaisser
 1117|Les modèles des aliens n'ont pas pu être lus depuis le jeu : une forme simple les remplace
 1118|40 aliens au plus à la fois
 1119|Tous les aliens sont détruits
