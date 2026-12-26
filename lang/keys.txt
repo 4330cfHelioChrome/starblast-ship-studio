@@ -907,7 +907,6 @@
 1152|Start the duel
 1153|Start again
 1154|End the duel
-1155|The shield of the opponent
 1156|Choose the opponent
 1157|Both ships need a speed for a duel
 1158|You win the duel
