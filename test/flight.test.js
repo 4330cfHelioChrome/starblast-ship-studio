@@ -136,3 +136,10 @@ test('the highlight of a hit shield stays on for a moment, goes out twice, ends 
   assert.equal(C.glint({}), 0); const s = { glint: C.GLINT }; for (let t = 0; t < 300; t++) { if (t % 15 === 0) s.glint = C.GLINT; assert.equal(C.glint(s), 1); }       // under steady fire: no flicker
   const c = { glint: C.GLINT }; let last = 2; while (c.glint > 0) { const v = C.glint(c, true); assert.ok(v < last && v > 0); last = v; }
 });
+test('the steering circle turns the ship with a small push, thrusts past the ring and keeps the knob inside', () => {
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, a + ' ' + b), S = 60;
+  assert.equal(C.stick(3, -4, S).aim, null); assert.equal(C.stick(3, -4, S).thrust, false);
+  near(C.stick(0, 20, S).aim, Math.PI / 2); near(C.stick(-20, 0, S).aim, Math.PI); assert.equal(C.stick(20, 0, S).thrust, false); assert.equal(C.stick(40, 0, S).thrust, true);
+  assert.equal(C.stick(33, 0, S, true).thrust, true); assert.equal(C.stick(33, 0, S, false).thrust, false); assert.equal(C.stick(29, 0, S, true).thrust, false);
+  const far = C.stick(300, 400, S); near(far.aim, Math.atan2(4, 3)); assert.ok(far.thrust && Math.hypot(far.x, far.y) < S); near(C.stick(10, 5, S).x, 10);
+});
