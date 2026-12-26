@@ -955,3 +955,4 @@
 1200|The weapon models could not be read from the game: plain shapes stand in
 1201|Alt or E weapon
 1202|Shift next weapon
+1203|Steering circle: the ship turns to where you push the knob; pushed past the inner ring it also thrusts
