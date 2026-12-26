@@ -956,3 +956,7 @@
 1201|Alt ou E : arme
 1202|Maj : arme suivante
 1203|Cercle de direction : le vaisseau tourne vers l'endroit où vous poussez le bouton ; poussé au-delà de l'anneau intérieur, il accélère aussi
+1204|Voler avec la soute pleine de gemmes : sans bouclier, les dégâts coûtent des gemmes au lieu du vaisseau. Elles tombent autour de lui et se ramassent après une demi-seconde
+1205|Gemmes au max
+1206|Les gemmes en soute : elles encaissent les dégâts quand il n'y a plus de bouclier
+1207|Gemmes
