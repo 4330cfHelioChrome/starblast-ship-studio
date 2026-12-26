@@ -955,3 +955,4 @@
 1200|Não foi possível ler do jogo os modelos das armas: formas simples no lugar
 1201|Alt ou E arma
 1202|Shift próxima arma
+1203|Círculo de direção: a nave gira para onde você empurra o botão; empurrado além do anel interno, ela também acelera
