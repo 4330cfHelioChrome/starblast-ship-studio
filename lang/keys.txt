@@ -956,3 +956,7 @@
 1201|Alt or E weapon
 1202|Shift next weapon
 1203|Steering circle: the ship turns to where you push the knob; pushed past the inner ring it also thrusts
+1204|Fly with a full cargo of gems: when the shield is gone, damage costs gems instead of the ship. They fall out around it and can be picked up again after half a second
+1205|Full gems
+1206|The gems in the cargo: they take the damage when the shield is gone
+1207|Gems
