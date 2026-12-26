@@ -955,3 +955,4 @@
 1200|Les modèles des armes n'ont pas pu être lus dans le jeu : des formes simples les remplacent
 1201|Alt ou E : arme
 1202|Maj : arme suivante
+1203|Cercle de direction : le vaisseau tourne vers l'endroit où vous poussez le bouton ; poussé au-delà de l'anneau intérieur, il accélère aussi
