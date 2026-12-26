@@ -32,11 +32,22 @@ test('the pilot flies round an asteroid on its way', () => {
   const at = (i, j) => (i === 2 && j === 0 ? { x: 25, y: .5, r: 4 } : null), me = side({ r: 0 }), foe = side({ x: 60, y: 0 }), b = D.brain('normal', rnd); let gap = 99;
   for (let t = 1; t < 240; t++) { C.step(me.p, me.s, D.pilot(b, me, foe, t, at, rnd)); gap = Math.min(gap, Math.hypot(me.s.x - 25, me.s.y - .5) - 4); } assert.ok(gap > 0, String(gap)); assert.ok(me.s.x > 25);
 });
-test('ships push each other apart; the lighter one is hurt more, a dash hurts more than it costs, and one crash counts once', () => {
-  const ship = (x, v, mass, dash) => ({ s: { x, y: 0, vx: v, vy: 0, r: 0, dash }, hull: round(), mass, held: 0 });
+test('ships push each other apart; the lighter one is hurt more, and a dash hurts more than it costs', () => {
+  const ship = (x, v, mass, dash) => ({ s: { x, y: 0, vx: v, vy: 0, r: 0, dash }, hull: round(), p: { mass, speed: .5 }, u: {}, held: 0, on: 0 });
   assert.equal(D.clash(ship(0, 0, 100), ship(9, 0, 100)), null);
-  const a = ship(0, .5, 400), b = ship(3.5, -.5, 100), h = D.clash(a, b); assert.ok(a.s.vx < .5 && b.s.vx > 0); assert.ok(h.b > 3 * h.a && h.a > 0); assert.ok(Math.abs(h.out) - Math.PI < 1e-6); a.s.vx = .5; b.s.vx = -.5; assert.equal(D.clash(a, b).a, 0);
+  const a = ship(0, .5, 400), b = ship(3.5, -.5, 100), h = D.clash(a, b); assert.ok(a.s.vx < .5 && b.s.vx > 0); assert.ok(h.b > 3 * h.a && h.a > 0); assert.ok(Math.abs(h.out) - Math.PI < 1e-6); assert.ok(h.blow && h.face.length > 1); a.s.vx = .5; b.s.vx = -.5; const g = D.clash(a, b); assert.ok(!g.blow && g.a < h.a / 10);       // the next blow only after a while
   const p = ship(0, .9, 300, true), q = ship(3.5, 0, 300), k = D.clash(p, q); assert.ok(Math.abs(k.b - 4 * k.a) < 1e-6);
+});
+test('ships that press on stay together and keep wearing each other down; ships that only drift past each other do not', () => {
+  const run = thrust => {
+    const S = [0, 1].map(k => ({ ...side({ x: k ? 3.6 : 0, r: k ? Math.PI : 0 }, { mass: 200 }), hull: round(), held: 0, on: 0, lost: 0 })), out = { blows: 0, late: 0, apart: 0 };
+    for (let t = 0; t < 600; t++) {
+      for (const [k, o] of S.entries()) { const w = S[1 - k].s; o.u = { aim: Math.atan2(w.y - o.s.y, w.x - o.s.x), thrust, rcs: true }; C.step(o.p, o.s, o.u); D.count(o); } const h = D.clash(S[0], S[1]); out.apart = Math.max(out.apart, Math.hypot(S[0].s.x - S[1].s.x, S[0].s.y - S[1].s.y));
+      if (h) { if (h.blow) out.blows++; S[0].lost += h.a; S[1].lost += h.b; if (t >= 300) out.late += h.a; }
+    }
+    return { ...out, lost: S.map(o => o.lost) };
+  };
+  const on = run(true), off = run(false); assert.ok(on.blows >= 15 && on.apart < 5, JSON.stringify(on)); assert.ok(on.late > 30 && on.late < 150, JSON.stringify(on)); assert.ok(Math.abs(on.lost[0] - on.lost[1]) < 1e-6); assert.ok(off.lost[0] < 5, JSON.stringify(off));
 });
 const ship = (o = {}, guns = [gun()], shield = 100) => ({ p: C.params(code(o), 1, 1), arm: { full: shield, back: .05 }, hull: round(), model: { unit: .2 }, guns: guns.map(g => ({ g, v: C.volley(g, .2) })) });
 const test60 = (a, b) => D.tally(Array.from({ length: 60 }, (_, k) => D.trial(a, b, k, 1, 'normal')));
