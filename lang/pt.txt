@@ -868,7 +868,7 @@
 1113|Chama os aliens do jogo para lutar contra eles
 1114|A cor indica o nível, como no jogo
 1115|Remove todos os aliens
-1116|O que a nave ainda aguenta dos aliens
+1116|O que a nave ainda aguenta
 1117|Não foi possível ler os modelos dos aliens do jogo: uma forma simples os substitui
 1118|No máximo 40 aliens ao mesmo tempo
 1119|Todos os aliens foram destruídos
