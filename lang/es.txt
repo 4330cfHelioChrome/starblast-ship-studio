@@ -956,3 +956,7 @@
 1201|Alt o E arma
 1202|Mayús arma siguiente
 1203|Círculo de dirección: la nave gira hacia donde empujas el mando; si lo empujas más allá del anillo interior, también acelera
+1204|Vuela con la bodega llena de gemas: sin escudo, el daño cuesta gemas en lugar de la nave. Caen a su alrededor y se pueden recoger tras medio segundo
+1205|Gemas al máximo
+1206|Las gemas a bordo: reciben el daño cuando no queda escudo
+1207|Gemas
