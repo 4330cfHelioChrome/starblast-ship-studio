@@ -868,7 +868,7 @@
 1113|Call aliens of the game and fight them
 1114|The color tells the level, as in the game
 1115|Take all aliens away
-1116|What the ship can still take from the aliens
+1116|What the ship can still take
 1117|The alien models could not be read from the game: a plain shape stands in
 1118|At most 40 aliens at once
 1119|All aliens are destroyed
