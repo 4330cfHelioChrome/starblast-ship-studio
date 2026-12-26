@@ -955,3 +955,4 @@
 1200|No se pudieron leer del juego los modelos de las armas: se usan formas simples
 1201|Alt o E arma
 1202|Mayús arma siguiente
+1203|Círculo de dirección: la nave gira hacia donde empujas el mando; si lo empujas más allá del anillo interior, también acelera
