@@ -907,7 +907,6 @@
 1152|Empezar el duelo
 1153|Empezar de nuevo
 1154|Terminar el duelo
-1155|El escudo del rival
 1156|Elige al rival
 1157|Las dos naves necesitan velocidad para un duelo
 1158|Ganas el duelo
