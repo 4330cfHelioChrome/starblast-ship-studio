@@ -907,7 +907,6 @@
 1152|Lancer le duel
 1153|Recommencer
 1154|Arrêter le duel
-1155|Le bouclier de l'adversaire
 1156|Choisis l'adversaire
 1157|Les deux vaisseaux doivent avoir une vitesse pour un duel
 1158|Tu gagnes le duel
