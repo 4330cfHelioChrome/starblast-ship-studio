@@ -40,3 +40,11 @@ test('the ship that lost a gem gets it back once the gem has been clear of it, o
 test('the number of a pick-up rises, fades and is gone after two seconds', () => {
   const L = [0, 30, 60, 90, 120].map(G.note); assert.deepEqual(L[0], { rise: 0, fade: 1, size: 1 }); for (let i = 1; i < 5; i++) assert.ok(L[i].rise > L[i - 1].rise && L[i].fade < L[i - 1].fade); assert.equal(L[4].fade, 0); assert.equal(G.NOTE, 120);
 });
+test('a broken asteroid drops gems: more for a large one, also for the damage it takes, in larger pieces that drift apart to about its edge', () => {
+  const C = require('../flight.js'), rnd = seeded(5), n = [1, 2, 3, 4, 5].map(G.ore); assert.deepEqual(n, [1, 2, 8, 26, 63]); for (let r = 2.5; r < 5; r += .5) assert.ok(G.ore(r + .5) / C.health(r + .5) > G.ore(r) / C.health(r));
+  for (const r of [1, 2, 3.3, 5]) for (let k = 0; k < 20; k++) {
+    const L = G.mine({ x: 7, y: -4, r }, undefined, rnd); assert.equal(sum(L.map(g => g.value)), G.ore(r));
+    for (const g of L) { assert.ok(Math.hypot(g.x - 7, g.y + 4) < .5 * r); g.age = 400; const [x, y] = G.at(g), d = Math.hypot(x - 7, y + 4); assert.ok(d > .3 && d < r + 1, String(d)); }
+  }
+  const ship = { s: { x: 7, y: -4 }, gems: 0, cargo: 80, touch: () => true }; let L = G.mine({ x: 7, y: -4, r: 5 }, undefined, rnd); for (let t = 0; t < 100; t++) L = G.step(L, [ship]); assert.equal(ship.gems, 63); assert.equal(L.length, 0);
+});
