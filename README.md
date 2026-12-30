@@ -127,6 +127,25 @@ every ship) and the [Starblast Sector Index](https://github.com/4330cfHelioChrom
 - **Autosave**: your code is kept in this browser (local storage) and comes back on the next visit. It never leaves the browser.
 - Works on phones: pinch to zoom, double tap to reset the view, larger touch targets.
 
+## MCP server (build ships with an AI)
+
+`mcp/` is an [MCP](https://modelcontextprotocol.io) server: a program on your own computer that gives an AI such as Claude tools to write a ship, look at it, edit it, test fly it and open it in the Studio. It needs Node.js 20 or newer and no packages.
+
+- **Claude Desktop**: install `ship-studio.mcpb` ([download](https://4330cfheliochrome.github.io/starblast-ship-studio/ship-studio.mcpb), made by `node build.js`) under Settings → Desktop app → Extensions → Manage → Advanced settings → Install Extension… (Node.js is built in there).
+- **Claude Code**: `claude mcp add --scope user ship-studio -- node /path/to/starblast-ship-studio/mcp/server.js`
+- **Other programs**: command `node`, argument the path of `mcp/server.js`. Settings: `SHIP_STUDIO_DIR` (folder of the ships, default `Starblast Ships` in the home folder), `SHIP_STUDIO_URL` (the Studio to open).
+
+| Tools | |
+| --- | --- |
+| `how_to_build`, `find_ships`, `list_ships` | The ship format with the usual stats of a tier; the ships of the Ship Index; the saved ships |
+| `start_ship`, `write_ship`, `edit_ship`, `undo_ship`, `read_ship`, `check_ship` | Build: from a template, a copy or code; edits by path (`bodies.main.width.2`), all or none |
+| `view_ship` | A picture from any side (every change returns one too) |
+| `test_flight`, `fly_ship` | Speed, turning, energy, sustained damage, time to break asteroids; a flight by steps or in search of gems, with a map |
+| `fight_aliens`, `duel` | Fights with any alien; 200 rounds against a ship of the Ship Index, a saved ship or the version before |
+| `open_in_studio` | Opens the ship in the browser: `index.html#ship=` + JSON (deflate, base64url). The part after `#` is not sent to the site; the Studio asks before it replaces other code |
+
+`mcp/code.js` reads ship code without running it: it is parsed, and only plain data, arithmetic, `Math` and `arrayMult` count. `mcp/picture.js` is a small software renderer that uses `model.js` and `textures.js`; `mcp/flight.js` flies with the same cores as the page (`FlightCore`, `AlienCore`, `GemCore`, `DuelCore`), so the same estimates apply, and chance comes from a seed: the same ship always gives the same figures. Pods and secondary weapons are not part of it. Ships of the game and alien models are read live and not stored, except for a copy of a ship that you ask for.
+
 ## How it works
 
 The page reads the code on every change: CoffeeScript is compiled in the page (CoffeeScript, MIT), then the result is run in a Web Worker, which has no
