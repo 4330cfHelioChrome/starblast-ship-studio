@@ -1,0 +1,67 @@
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), os = require('os'), path = require('path'), zlib = require('zlib'), { spawn } = require('child_process');
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ships-')); process.env.SHIP_STUDIO_DIR = dir; test.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+const Code = require('../mcp/code'), Fly = require('../mcp/flight'), Pic = require('../mcp/picture'), Ships = require('../mcp/ships'), Server = require('../mcp/server');
+const { TEMPLATES } = require('../templates'), A = require('../aliens'), C = require('../flight'), D = require('../duel');
+const ship = id => Code.read(TEMPLATES.find(t => t.id === id).code), run = async (name, args) => { const r = await Server.call(name, args); assert.ok(!r.isError, name + ': ' + r.content[0].text); return JSON.parse(r.content[0].text); };
+const fails = async (name, args, why) => { const r = await Server.call(name, args); assert.ok(r.isError, name + ' must fail'); assert.match(r.content[0].text, why); };
+
+test('ship code is read without running it, and written code reads back as the same ship', () => {
+  for (const t of TEMPLATES) { const s = Code.read(t.code); assert.deepEqual(Code.read(Code.write(s)), s, t.id); assert.deepEqual(Code.read(JSON.stringify(s)), s); }
+  const s = Code.read("a = 3\nreturn model =\n  name: 'x'\n  size: a * 2 - 1\n  bodies:\n    b:\n      width: arrayMult([1, 2], a)\n      height: [Math.sqrt(9), -1]"); assert.equal(s.size, 5); assert.deepEqual(s.bodies.b, { width: [3, 6], height: [3, -1] });
+  assert.equal(Code.read('var model = { name: "js", bodies: { b: {} } };').name, 'js');
+  for (const bad of ['return model = {name: process.exit()}', 'model = {a: (-> 3)()}', 'model = [].constructor', 'model = {"__proto__": {x: 1}}', 'model = require("fs")', 'while true\n  model = 1', 'model = {name: "x"}', '{bad', '', 'hello']) assert.throws(() => Code.read(bad), Error, bad);
+  assert.throws(() => Code.read({ bodies: { a: { section_segments: 1e9 } } }), /section_segments/);
+});
+test('edits: all of them or none, and no way out of the ship', () => {
+  const s = ship('fighter'), before = JSON.stringify(s), e = Code.edit(s, [{ do: 'set', path: 'specs.ship.speed', value: [100, 120] }, { do: 'set', path: 'bodies.main.width.3', value: 30 }, { do: 'move', path: 'bodies.engine', by: { x: 5, y: -10 } }, { do: 'duplicate', path: 'wings.canard', name: 'tail' }, { do: 'remove', path: 'bodies.cockpit' }]);
+  assert.deepEqual([e.specs.ship.speed, e.bodies.main.width[3], e.bodies.engine.offset.x - s.bodies.engine.offset.x, e.bodies.engine.offset.y - s.bodies.engine.offset.y, !!e.wings.tail, e.bodies.cockpit], [[100, 120], 30, 5, -10, true, undefined]); assert.equal(JSON.stringify(s), before);
+  for (const c of [{ do: 'set', path: '__proto__.x', value: 1 }, { do: 'set', path: 'bodies.constructor.x', value: 1 }, { do: 'set', path: 'bodies.main.width.99', value: 1 }, { do: 'move', path: 'bodies.no', by: { x: 1 } }, { do: 'scale', path: 'bodies.main', by: 0 }, { do: 'remove', path: 'specs.no' }, { do: 'set', path: 'size' }]) assert.throws(() => Code.edit(s, [{ do: 'set', path: 'size', value: 9 }, c]), /Change 2.*Nothing was changed/s, JSON.stringify(c));
+  assert.equal({}.x, undefined);
+});
+test('the picture is a PNG that shows the ship: the same on both sides, in its colour', () => {
+  const { data } = Pic.picture(ship('fighter'), ['top'], 0, 200); assert.deepEqual([...data.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+  const w = data.readUInt32BE(16), h = data.readUInt32BE(20), raw = zlib.inflateSync(data.subarray(41, 41 + data.readUInt32BE(33))), at = (x, y) => [...raw.subarray(y * (3 * w + 1) + 1 + 3 * x, y * (3 * w + 1) + 4 + 3 * x)]; let n = 0, same = 0, red = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w / 2; x++) { const p = at(x, y), q = at(w - 1 - x, y), off = c => Math.abs(c[0] - 16) + Math.abs(c[1] - 18) + Math.abs(c[2] - 23) < 4, on = !off(p), on2 = !off(q); if (on || on2) { n++; if (on === on2) same++; if (p[0] > 120 && p[1] < 40) red++; } }
+  assert.ok(n > .05 * w * h && same > .97 * n && red > 50, `${n} ${same} ${red}`);
+});
+test('the figures of a flight are those of the Studio', () => {
+  const s = ship('fighter'), m = Fly.measure(s), f = C.figures(C.params(s, 1, 1.2));
+  assert.ok(Math.abs(m.speed.top - f.top) < .06 && Math.abs(m.speed.seconds_for_half_turn - f.half) < .01); assert.equal(m.guns.length, 2); assert.equal(m.fire.burst_damage_per_second, 48);
+  assert.ok(Math.abs(m.fire.sustained_damage_per_second - 15) < 1, 'energy in = damage out'); assert.ok(m.asteroids[0].seconds_to_break < m.asteroids[1].seconds_to_break && m.asteroids[1].seconds_to_break < m.asteroids[2].seconds_to_break);
+  assert.ok(Fly.measure(s, 0).speed.top < m.speed.top && Fly.measure(s, 1, 'other').speed.top < m.speed.top);
+});
+test('a flight follows its steps, digs for gems and is the same every time', () => {
+  const s = ship('gunship'), a = Fly.fly(s, [{ seconds: 1.8, heading: 90, thrust: true }]), last = a.rows[a.rows.length - 1]; assert.equal(last.heading, 90); assert.ok(last.x > 30 && Math.abs(last.y) < 8, JSON.stringify(last));
+  const go = Fly.fly(s, [{ seconds: 6, go_to: [-15, 12] }]).world.s; assert.ok(Math.hypot(go.x + 15, go.y - 12) < 6, `${go.x} ${go.y}`);
+  const m = () => Fly.fly(s, [{ seconds: 60, do: 'mine' }]), x = m(), y = m(); assert.ok(x.world.sum.rocks > 3 && x.world.gems > 3); assert.deepEqual(x.rows, y.rows);
+  assert.throws(() => Fly.fly(s, [{ seconds: 1000 }]), /at most/);
+});
+test('aliens and duels: more aliens are harder, equal ships are equal, a better ship wins', () => {
+  const s = ship('fighter'), hull = C.outline(A.plain(6)), few = Fly.battle(s, { type: 10, level: 1, count: 1, hull }), many = Fly.battle(s, { type: 10, level: 3, count: 20, hull }); assert.equal(few.won, few.rounds); assert.ok(many.won < few.won && many.damage_taken_per_round > few.damage_taken_per_round);
+  const even = Fly.duel(s, s, { rounds: 60 }); assert.equal(even.ship.rounds_won, even.opponent.rounds_won);
+  const strong = Code.edit(s, [{ do: 'set', path: 'specs.shield.capacity', value: [200, 300] }]); assert.ok(parseInt(Fly.duel(strong, s, { rounds: 60 }).ship.rounds_won) > 80);
+  assert.ok(Fly.measure(ship('ram')).asteroids[0].seconds_to_break, 'the ramming ship can dash');
+});
+test('the tools: start, edit, undo, look, open; mistakes come back as sentences', async () => {
+  await run('start_ship', { name: 'Raptor', template: 'fighter' }); await fails('start_ship', { name: 'Raptor', template: 'ram' }, /already/);
+  await run('edit_ship', { name: 'Raptor', changes: [{ do: 'set', path: 'size', value: 2 }] }); assert.equal(Server.shelf.load('Raptor').size, 2); await run('undo_ship', { name: 'Raptor' }); assert.equal(Server.shelf.load('Raptor').size, 1.2);
+  await fails('edit_ship', { name: 'Raptor', changes: [{ do: 'paint', path: 'size' }] }, /one of/); await fails('view_ship', { nme: 'Raptor' }, /needs "name"/); await fails('view_ship', { name: 'Nobody' }, /no ship/); await fails('fight_aliens', { name: 'Raptor', alien: 'Chicken', level: 9 }, /levels/);
+  assert.equal(path.dirname(Server.shelf.file('../../etc/passwd')), dir); assert.throws(() => Server.shelf.file('..'), /name/);
+  const page = fs.readFileSync((await run('open_in_studio', { name: 'Raptor', open: false })).page, 'utf8'), packed = /#ship=([\w-]+)"/.exec(page)[1]; assert.deepEqual(JSON.parse(zlib.inflateRawSync(Buffer.from(packed, 'base64url'))), Server.shelf.load('Raptor'));
+  assert.ok(fs.readFileSync('index.html', 'utf8').includes('/^#ship=([\\w-]+)$/'), 'the Studio reads such links');
+});
+test('it speaks the protocol over stdin and stdout', async () => {
+  const p = spawn(process.execPath, ['mcp/server.js'], { env: { ...process.env, SHIP_STUDIO_DIR: dir } }), ask = [{ id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '1' } } }, { method: 'notifications/initialized' }, { id: 2, method: 'tools/list' }, { id: 3, method: 'tools/call', params: { name: 'list_ships' } }, { id: 4, method: 'nope' }];
+  let out = ''; p.stdout.on('data', d => { out += d; }); p.stdin.end(ask.map(m => JSON.stringify({ jsonrpc: '2.0', ...m })).join('\n') + '\nnot json\n'); assert.equal(await new Promise(ok => p.on('close', ok)), 0);
+  const R = out.trim().split('\n').map(l => JSON.parse(l)), by = id => R.find(r => r.id === id); assert.equal(R.length, 5); assert.equal(by(1).result.protocolVersion, '2025-06-18'); assert.equal(by(2).result.tools.length, Server.TOOLS.length); assert.ok(by(3).result.content[0].text.includes('folder')); assert.equal(by(4).error.code, -32601); assert.equal(by(null).error.code, -32700);
+  for (const t of by(2).result.tools) assert.ok(/^[a-z_]{1,64}$/.test(t.name) && t.description && t.inputSchema.type === 'object' && t.annotations, t.name);
+});
+test('the packed server holds every file it needs, and its manifest lists the tools', () => {
+  const { bundle } = require('../build'), zip = bundle(), names = []; let at = 0; while (zip.readUInt32LE(at) === 0x04034b50) { const n = zip.readUInt16LE(at + 26); names.push(zip.toString('utf8', at + 30, at + 30 + n)); at += 30 + n + zip.readUInt32LE(at + 18); }
+  const seen = new Set(), walk = f => { if (seen.has(f)) return; seen.add(f); assert.ok(names.includes(f), f); if (!f.startsWith('vendor/')) for (const m of fs.readFileSync(f, 'utf8').matchAll(/require\('(\.[^']+)'\)/g)) walk(path.posix.join(path.posix.dirname(f), m[1].replace(/(\.js)?$/, '.js'))); }; walk('mcp/server.js');
+  for (const f of ['vendor/coffeescript.js', 'vendor/js2coffee.js', 'vendor/json5.min.js', 'mcp/how-to.md', 'mcp/site.json', 'manifest.json']) assert.ok(names.includes(f), f);
+  assert.deepEqual(JSON.parse(fs.readFileSync('mcp/manifest.json', 'utf8')).tools.map(t => t.name), Server.TOOLS.map(t => t.name));
+});
+test('the ships of the game are read from the same places as in the Studio', () => {
+  const html = fs.readFileSync('index.html', 'utf8'); for (const u of [Ships.INDEX_URL, Ships.PMGL_URL, Ships.ARCHIVE_URL, ...Object.entries(Ships.PMGL_FILE).map(([k, f]) => `${k}: '${f}'`)]) assert.ok(html.includes(u), u);
+});
