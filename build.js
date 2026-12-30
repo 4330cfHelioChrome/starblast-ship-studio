@@ -23,6 +23,28 @@ function langScript() {
   return 'window.I18N_DICTS = ' + JSON.stringify(dicts) + ';\n';
 }
 
+// The MCP server as one file for Claude Desktop (.mcpb: a zip with manifest.json) or for anyone who wants it without the repository: mcp/ and the files of the Studio it uses.
+// The preview is built in a folder of this name (.github/workflows/pages.yml); its server opens ships in the preview.
+const SITE = 'https://4330cfheliochrome.github.io/starblast-ship-studio/' + (path.basename(process.cwd()) === 'preview-src' ? 'preview/' : '');
+function bundle() {
+  const manifest = JSON.parse(fs.readFileSync('mcp/manifest.json', 'utf8')), files = { 'manifest.json': JSON.stringify(manifest, null, 2), 'mcp/site.json': JSON.stringify({ url: SITE, version: manifest.version }) };
+  for (const f of [...fs.readdirSync('mcp').filter(f => /\.(js|md)$/.test(f)).map(f => 'mcp/' + f), 'model.js', 'parse.js', 'textures.js', 'ship-edit.js', 'templates.js', 'flight.js', 'aliens.js', 'gems.js', 'duel.js',
+    'vendor/coffeescript.js', 'vendor/js2coffee.js', 'vendor/json5.min.js', 'vendor/LICENSE-coffeescript.txt', 'vendor/LICENSE-js2coffee.txt', 'vendor/LICENSE-json5.md', 'LICENSE']) files[f] = fs.readFileSync(f);
+  return zip(files);
+}
+// a zip file of { name: content }, with a fixed date so that the same files give the same zip
+function zip(files) {
+  const zlib = require('zlib'), T = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; }), crc = b => { let c = 0xffffffff; for (const x of b) c = T[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const out = [], list = []; let at = 0;
+  for (const [name, content] of Object.entries(files)) {
+    const raw = Buffer.from(content), data = zlib.deflateRawSync(raw, { level: 9 }), n = Buffer.from(name), h = Buffer.alloc(26);       // version, flags, method, time, date, crc, sizes, length of the name
+    h.writeUInt16LE(20, 0); h.writeUInt16LE(0x800, 2); h.writeUInt16LE(8, 4); h.writeUInt16LE(0x5c21, 8); h.writeUInt32LE(crc(raw), 10); h.writeUInt32LE(data.length, 14); h.writeUInt32LE(raw.length, 18); h.writeUInt16LE(n.length, 22);
+    const tail = Buffer.alloc(14); tail.writeUInt32LE(at, 10); out.push(Buffer.from('PK\x03\x04'), h, n, data); list.push(Buffer.from('PK\x01\x02\x14\x00', 'latin1'), h, tail, n); at += 30 + n.length + data.length;
+  }
+  const dir = Buffer.concat(list), end = Buffer.alloc(22), count = Object.keys(files).length; end.write('PK\x05\x06', 'latin1'); end.writeUInt16LE(count, 8); end.writeUInt16LE(count, 10); end.writeUInt32LE(dir.length, 12); end.writeUInt32LE(at, 16);
+  return Buffer.concat([...out, dir, end]);
+}
+
 function main() {
   fs.rmSync('dist', { recursive: true, force: true });
   fs.mkdirSync('dist', { recursive: true });
@@ -43,6 +65,7 @@ function main() {
   copyDir('vendor', 'dist/vendor');
   copyDir('images', 'dist/images');
   if (fs.existsSync('guide-img')) copyDir('guide-img', 'dist/guide-img');                // the pictures of the guide
+  fs.writeFileSync('dist/ship-studio.mcpb', bundle());                                  // the MCP server as one file (see mcp/)
   // the preview (/preview/, the dev branch) has a yellow tab icon, to tell its tabs from the released site's
   const icon = '<link rel="icon" href="images/favicon.svg" type="image/svg+xml">';
   for (const f of fs.readdirSync('dist').filter(f => f.endsWith('.html'))) {
@@ -53,4 +76,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { main, table };
+module.exports = { main, table, bundle, zip };
