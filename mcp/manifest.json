@@ -1,0 +1,119 @@
+{
+  "manifest_version": "0.3",
+  "name": "starblast-ship-studio",
+  "display_name": "Starblast Ship Studio",
+  "version": "1.0.0",
+  "description": "Build Starblast.io ships with Claude and test fly them.",
+  "long_description": "Claude writes a ship, looks at pictures of it, edits it, measures it in a test flight, lets it fight aliens and other ships, and opens it in Starblast Ship Studio in your browser. Unofficial tool, not affiliated with Neuronality.",
+  "author": {
+    "name": "4330cfHelioChrome",
+    "url": "https://github.com/4330cfHelioChrome"
+  },
+  "homepage": "https://4330cfheliochrome.github.io/starblast-ship-studio/",
+  "documentation": "https://4330cfheliochrome.github.io/starblast-ship-studio/guide.html#mcp",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/4330cfHelioChrome/starblast-ship-studio"
+  },
+  "license": "MIT",
+  "keywords": [
+    "starblast",
+    "ship",
+    "game",
+    "3d"
+  ],
+  "server": {
+    "type": "node",
+    "entry_point": "mcp/server.js",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/mcp/server.js"
+      ],
+      "env": {
+        "SHIP_STUDIO_DIR": "${user_config.folder}"
+      }
+    }
+  },
+  "user_config": {
+    "folder": {
+      "type": "directory",
+      "title": "Folder for the ships",
+      "description": "Every ship is saved here as a .txt file of ship editor code.",
+      "default": "${HOME}/Starblast Ships",
+      "required": true
+    }
+  },
+  "compatibility": {
+    "platforms": [
+      "win32",
+      "darwin",
+      "linux"
+    ],
+    "runtimes": {
+      "node": ">=20"
+    }
+  },
+  "tools": [
+    {
+      "name": "how_to_build",
+      "description": "How to build a ship"
+    },
+    {
+      "name": "list_ships",
+      "description": "List my ships"
+    },
+    {
+      "name": "find_ships",
+      "description": "Search the ships of the game"
+    },
+    {
+      "name": "start_ship",
+      "description": "Start a ship from a template or a ship of the game"
+    },
+    {
+      "name": "write_ship",
+      "description": "Write a whole ship"
+    },
+    {
+      "name": "edit_ship",
+      "description": "Edit parts of a ship"
+    },
+    {
+      "name": "undo_ship",
+      "description": "Undo the last change"
+    },
+    {
+      "name": "read_ship",
+      "description": "Read the code of a ship"
+    },
+    {
+      "name": "view_ship",
+      "description": "Look at a ship"
+    },
+    {
+      "name": "check_ship",
+      "description": "Check a ship for problems"
+    },
+    {
+      "name": "test_flight",
+      "description": "Measure a ship in flight"
+    },
+    {
+      "name": "fly_ship",
+      "description": "Fly a ship through asteroids"
+    },
+    {
+      "name": "fight_aliens",
+      "description": "Fight aliens"
+    },
+    {
+      "name": "duel",
+      "description": "Duel two ships"
+    },
+    {
+      "name": "open_in_studio",
+      "description": "Open a ship in the Studio"
+    }
+  ]
+}
