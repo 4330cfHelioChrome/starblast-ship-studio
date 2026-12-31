@@ -1260,3 +1260,87 @@
 1515|Copiado. Pégalo en starblast.io/modding.html y ejecútalo allí.
 1516|No se pudo copiar: guárdalo como archivo
 1517|Guardado. Abre el archivo, copia todo y pégalo en starblast.io/modding.html.
+1518|0 = la carrera empieza de inmediato
+1519|0: las naves del mod.
+1520|Empate
+1521|Una nave nodriza no debe quedarse en su propia base: allí recibe daño
+1522|Una nave normal
+1523|Control absoluto
+1524|Aguamarina
+1525|Volver a la pista
+1526|Mejor vuelta
+1527|Curación instantánea
+1528|Elige otra nave del mod cuando sus reglas lo permiten (0)
+1529|Destruye naves del otro equipo: gana el primero que llegue a {0} puntos
+1530|Destruye la nave nodriza del otro equipo y protege la tuya
+1531|Naves destruidas en Rumble, banderas en Capture the Flag
+1532|Cada una en otra pista
+1533|Toma la bandera del otro equipo y llévala a tu propia base
+1534|Has terminado: puesto {0}
+1535|Bandera perdida
+1536|Bandera robada
+1537|Fuego amigo
+1538|¡Ya!
+1539|Meta: {0}
+1540|Hipervelocidad
+1541|Vuelta {0} de {1}
+1542|Vueltas
+1543|Sala de espera: aguardando una arena libre
+1544|Mapa
+1545|Mapa de {0}
+1546|Enjambre de misiles
+1547|Nadie gana esta ronda
+1548|Números: elegir una nave o usar una habilidad, Ctrl: RCS, Tab: tabla siguiente.
+1549|De la partida o de cada ronda
+1550|Sobrecarga
+1551|La sobrecarga consume 1500 de tu escudo cada segundo
+1552|Puntos para ganar
+1553|Prepárate para la carrera
+1554|Devuelve tu nave al centro de la pista (R)
+1555|Clasificación
+1556|Clasificación (s)
+1557|Clasificación: tu vuelta más rápida decide tu puesto de salida
+1558|R: volver a la pista.
+1559|Carreras
+1560|Al azar: lo sortea el mod
+1561|Recarga de las habilidades (s)
+1562|Rondas para ganar
+1563|Reglas del mod
+1564|Escudo de las naves nodrizas
+1565|Naves en los puestos del mod
+1566|Los disparos también alcanzan a las naves del propio equipo
+1567|Tamaño de las arenas
+1568|Casillas de 10 unidades del centro al borde
+1569|Estadísticas de tus naves
+1570|Las zonas DRS están abiertas: llenan tu energía
+1571|La arena se encoge
+1572|La bandera del equipo {0} ha vuelto
+1573|La nave nodriza
+1574|La nave nodriza del equipo {0} ha sido destruida
+1575|Los próximos duelos empiezan pronto
+1576|Las reglas de un mod del juego con tus naves, contra naves que pilota el ordenador. Los mapas, las pistas y las naves del mod se leen en directo de sus autores y les pertenecen.
+1577|Las naves del mod
+1578|Las naves del mod tienen impulso y no llevan cañones; casi todas las demás no tienen impulso
+1579|El equipo {0} gana la ronda
+1580|Las suyas
+1581|Las del mod
+1582|Nivel de las naves
+1583|Tiempo (min)
+1584|Se acabó el tiempo: empate
+1585|Tiempo de un duelo (min)
+1586|Pista
+1587|Quién pilota la nave nodriza de tu equipo
+1588|Ganados - empatados - perdidos
+1589|Estás en la base del otro equipo: daña tu nave
+1590|Eres la nave nodriza: las teclas 1 a 5 usan sus habilidades
+1591|Tu duelo contra {0}
+1592|Tu nave
+1593|se necesita al menos una nave
+1594|el script de este mod ha cambiado
+1595|{0} trajo la bandera: un punto para el equipo {1}
+1596|{0} termina en el puesto {1}
+1597|{0} tiene la vuelta más rápida: {1}
+1598|{0} tiene la bandera del equipo {1}
+1599|{0} tuvo la bandera demasiado tiempo: ha vuelto a su sitio
+1600|{0} devolvió la bandera del equipo {1}
+1601|{0} gana el duelo contra {1}
