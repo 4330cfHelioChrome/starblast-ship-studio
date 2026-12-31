@@ -142,7 +142,9 @@ every ship) and the [Starblast Sector Index](https://github.com/4330cfHelioChrom
 | `view_ship` | A picture from any side (every change returns one too) |
 | `test_flight`, `fly_ship` | Speed, turning, energy, sustained damage, time to break asteroids; a flight by steps or in search of gems, with a map |
 | `fight_aliens`, `duel` | Fights with any alien; 200 rounds against a ship of the Ship Index, a saved ship or the version before |
-| `open_in_studio` | Opens the ship in the browser: `index.html#ship=` + JSON (deflate, base64url). The part after `#` is not sent to the site; the Studio asks before it replaces other code |
+| `open_in_studio` | Brings the ship to the front in the Studio program, or, if that is not running, opens it in the browser: `index.html#ship=` + JSON (deflate, base64url). The part after `#` is not sent to the site; the Studio asks before it replaces other code |
+
+**Watching the AI build**: while the [desktop program](https://github.com/4330cfHelioChrome/starblast-ship-studio-desktop) (1.7.0 or newer) runs, every change goes there at once and no browser opens. `mcp/desktop.js` hands the path of the ship file to the program through a named pipe (Windows) or a socket file in the home folder (Linux), nothing goes over the network; the program gives the code to `aibuild.js`, which lets new parts grow one after another and changed ones move into shape (a click or key shows the finished ship at once). Unsaved changes of the user are never replaced.
 
 `mcp/code.js` reads ship code without running it: it is parsed, and only plain data, arithmetic, `Math` and `arrayMult` count. `mcp/picture.js` is a small software renderer that uses `model.js` and `textures.js`; `mcp/flight.js` flies with the same cores as the page (`FlightCore`, `AlienCore`, `GemCore`, `DuelCore`), so the same estimates apply, and chance comes from a seed: the same ship always gives the same figures. Pods and secondary weapons are not part of it. Ships of the game and alien models are read live and not stored, except for a copy of a ship that you ask for.
 
