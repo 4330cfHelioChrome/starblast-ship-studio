@@ -1187,3 +1187,4 @@
 1438|1 to 8: stats, 9 and 0: next ship, Alt or E: launch, Shift: next weapon, Ctrl: RCS, Tab: next board, Enter: leave the depot.
 1439|Fill stations to unlock new tiers
 1440|Warning: shield disabled
+1441|On board
