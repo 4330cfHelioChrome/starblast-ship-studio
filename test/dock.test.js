@@ -24,3 +24,9 @@ test('tidying: empty frames go, a split of one becomes its child, a split inside
   assert.equal(t.t, 'row'); assert.deepEqual(plain(t.c.map(c => c.p[0])), ['model', 'props', 'code']); assert.deepEqual(plain(t.s), [2, 0.5, 1.5]);
   assert.equal(norm({ t: 'col', c: [{ t: 'stack', p: [], a: null }], s: [1] }), null);
 });
+test('in the desktop program Series is a fifth window, and a layout from before it gets it beside the Workspace', () => {
+  const d = { window: { SeriesBridge: {} }, localStorage: sb.localStorage, document: sb.document, matchMedia: sb.matchMedia }; vm.createContext(d); vm.runInContext(fs.readFileSync('dock.js', 'utf8'), d); const t = d.window.StudioDock._test;
+  assert.deepEqual(plain(t.DEFAULT().root.c.map(c => c.p)), [['work', 'series'], ['model'], ['props', 'code']]);
+  const old = { root: { t: 'row', c: [st('model'), st('props', 'code')], s: [1, 1] }, floats: [{ x: 1, y: 2, w: 300, h: 300, n: st('work') }] }; assert.equal(t.valid(old), false); assert.ok(t.valid(t.complete(old))); assert.deepEqual(old.floats[0].n, { t: 'stack', p: ['work', 'series'], a: 'work' });
+  assert.equal(t.valid(t.complete({ root: { t: 'row', c: [st('model')], s: [1] }, floats: [] })), false);
+});
