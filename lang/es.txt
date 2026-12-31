@@ -1130,7 +1130,6 @@
 1377|Agilidad
 1378|Cada una cuesta {0} gemas
 1380|Una vida más
-1381|Tu estación debe crecer antes de que puedas mejorar: llévale gemas
 1382|Este es tu nivel máximo
 1383|Fuera
 1385|Naves restantes: {0}
@@ -1186,3 +1185,5 @@
 1436|Tu equipo ataca la estación: {0}
 1437|Tu equipo se retira
 1438|1 a 8: estadísticas, 9 y 0: nave siguiente, Alt o E: lanzar, Shift: arma siguiente, Ctrl: RCS, Tab: tablero siguiente, Enter: salir del depósito.
+1439|Llena las estaciones para desbloquear nuevos niveles
+1440|Advertencia: escudo desactivado
