@@ -1200,3 +1200,5 @@
 1455|Carte {0}
 1456|Régén.
 1457|Crédits
+1458|Donner des gemmes
+1459|Arrêter le don
