@@ -37,8 +37,8 @@ test('shots can bring a weapon down, and it goes off by itself after its time', 
   const w = W.make('missile', ship(), 2), h = A.struck([5, 0], [-5, 0], [W.body(w)]); assert.equal(h.body.arm, w); assert.ok(!W.spent(w)); w.shield -= 80; assert.ok(W.spent(w));
   const m = W.make('mine', ship(), 2); m.age = 300 * C.TICK - 1; assert.ok(!W.spent(m)); m.age++; assert.ok(W.spent(m));
 });
-test('the light of a mine blinks once it is armed', () => {
-  const m = W.make('mine', ship(), 2); assert.equal(W.light(m), 0); const L = Array.from({ length: 120 }, (_, k) => W.light({ ...m, age: 120 + k })); assert.equal(L.filter(x => x).length, 60); assert.equal(W.light({ ...m, age: 150 }, true), .5); assert.equal(W.light({ ...W.make('rocket', ship(), 2), age: 200 }), 0);
+test('a mine lies there without a highlight, armed or not', () => {
+  assert.equal(W.light, undefined); const lines = require('fs').readFileSync('flight.js', 'utf8').split('\n').filter(l => l.includes('W.rock(w)')); assert.equal(lines.length, 1); assert.ok(!/\blit\b/.test(lines[0]));
 });
 test('the models: found in the text of a page, and plain shapes of our own', () => {
   const part = n => `${n}={name:"x",bodies:{main:{a:1}}}`, spikes = (n, v) => `,i=0;i<=1;i++)${n}.bodies["${v}"+i]={angle:i}`;
