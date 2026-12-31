@@ -1136,14 +1136,10 @@
 1386|Last phase in {0}
 1387|Depot
 1388|Leave the depot
-1389|Credits: {0}
-1390|You can stay {0} s
 1391|My shots heal friends and the station
 1392|Pilot
 1393|Lost
-1394|Paused
 1395|Mouse: aim, left button fires, right button thrusts. Arrow keys, Space: turn, thrust, fire.
-1397|Go on
 1398|New settings
 1399|Leave the match
 1400|You are out
@@ -1189,3 +1185,18 @@
 1440|Warning: shield disabled
 1441|On board
 1442|A ship has room for as many pods as its tier
+1443|Options
+1444|Resume
+1445|Fullscreen
+1446|Leave fullscreen
+1447|Controls
+1448|Kills
+1449|Deaths
+1450|Gems donated
+1451|Weapon store
+1452|Lasers operation
+1453|Offensive
+1454|Exit
+1455|Map {0}
+1456|Regen
+1457|Credits
