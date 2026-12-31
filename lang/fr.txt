@@ -960,3 +960,89 @@
 1206|Les gemmes en soute : elles encaissent les dégâts quand il n'y a plus de bouclier
 1207|Gemmes
 1208|L'IA construit : {0} ({1} sur {2})
+1209|Série
+1210|Série…
+1211|Piloter n'importe quel vaisseau de la série
+1212|La soute est pleine : passez à un vaisseau du palier suivant (touches 9 et 0). Cela coûte toutes les gemmes
+1213|Amélioration du vaisseau
+1214|Nouvelle série…
+1215|Créer un dossier de série, avec un dossier par palier
+1216|Depuis un dossier…
+1217|Faire d'un dossier de votre bibliothèque une série
+1218|Une série est un dossier de votre bibliothèque avec un dossier par palier. Ses vaisseaux s'ouvrent ici d'un clic, s'exportent ensemble et, dans le vol d'essai, vous passez de l'un au suivant.
+1219|Ajouter ▾
+1220|Mettre des vaisseaux dans cette série
+1221|Le vaisseau ouvert
+1222|Depuis des fichiers…
+1223|Exporter…
+1224|Tous les vaisseaux d'un coup : un mod avec toute la série, code, modèles 3D, images
+1225|Vol d'essai
+1226|Vol d'essai depuis le premier vaisseau ; avec la soute pleine de gemmes, vous passez au palier suivant
+1227|Plus pour cette série
+1228|Plus
+1229|Copier le mod avec tous les vaisseaux
+1230|Écrire les numéros dans les vaisseaux
+1231|Afficher dans l'explorateur de fichiers
+1232|Ne plus en faire une série
+1233|Palier {0}
+1234|# Le code indique un autre numéro que la place dans la série. L'export et le vol utilisent la place ; « Écrire les numéros dans les vaisseaux » (⋯) la met dans les fichiers.
+1235|Nouvelle série
+1236|Créer
+1237|Un dossier dans votre bibliothèque, avec un dossier par palier.
+1238|Nom de la série
+1239|Il n'y a pas d'autre dossier dans votre bibliothèque
+1240|Faire d'un dossier une série
+1241|En faire une série
+1242|Dossier
+1243|Ranger ses vaisseaux dans des dossiers de palier (selon le palier de leur code)
+1244|Améliorations de ce vaisseau
+1245|Comme le jeu les choisit (les deux à la même place au palier suivant)
+1246|Le palier suivant n'a pas encore de vaisseau.
+1247|Le jeu ne montre que deux améliorations
+1248|Exporter la série
+1249|Un mod avec tous les vaisseaux (.js)
+1250|Code d'éditeur de chaque vaisseau (.txt)
+1251|Code de modding de chaque vaisseau (.js)
+1252|Modèles 3D (.obj + .mtl)
+1253|Modèles 3D (.fbx)
+1254|Images (.png)
+1255|Vaisseaux : {0}
+1256|Tout mettre dans un seul fichier .zip
+1257|Chaque vaisseau reçoit le numéro de sa place dans la série et ses améliorations. Vos fichiers restent tels quels.
+1258|Cochez au moins un format
+1259|Export en cours…
+1260|Export en cours… {0} sur {1}
+1261|{0} vaisseaux sur {1} exportés
+1262|Illisibles : {0}
+1263|Afficher le fichier
+1264|Ouvrir
+1265|Voler à partir de ce vaisseau
+1266|Améliorations…
+1267|Plus tôt dans le palier
+1268|Plus tard dans le palier
+1269|Déplacer vers un palier…
+1270|Ce vaisseau est ouvert
+1271|Ouvrir ce vaisseau
+1272|Illisible
+1273|Le code de ce vaisseau indique un autre palier ou numéro de modèle
+1274|Ouvrir, voler, améliorations, ordre, palier
+1275|{0} ne peut pas être lu comme un vaisseau
+1276|Le palier {0} n'a pas de vaisseau : les améliorations s'arrêtent avant
+1277|Le palier {0} a plus de 99 vaisseaux
+1278|Aucune amélioration ne mène à {0}
+1279|{0} a plus de deux améliorations : le jeu n'en montre que deux
+1280|Vaisseaux ajoutés : {0}
+1281|Vaisseaux ajoutés : {0}. Illisibles : {1}
+1282|Vaisseaux modifiés : {0}
+1283|Vaisseaux modifiés : {0}. Non modifiés : {1}
+1284|Le dossier et ses vaisseaux restent dans votre bibliothèque.
+1285|Le mod est dans le presse-papiers : collez-le sur starblast.io/modding.html
+1286|Cette série n'existe plus.
+1287|Ce vaisseau n'existe plus.
+1288|Le vaisseau n'a pas été enregistré.
+1289|Utilisez un nom simple (sans / \ : * ? " < > |).
+1290|Ce dossier existe déjà.
+1291|Ce dossier appartient déjà à une série.
+1292|Cette série n'a pas encore de vaisseau.
+1293|Aucun vaisseau de la série n'a pu être lu.
+1294|Un export est déjà en cours.
