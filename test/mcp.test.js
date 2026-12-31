@@ -1,5 +1,5 @@
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), os = require('os'), path = require('path'), zlib = require('zlib'), { spawn } = require('child_process');
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ships-')); process.env.SHIP_STUDIO_DIR = dir; test.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ships-')); process.env.SHIP_STUDIO_DIR = dir; process.env.SHIP_STUDIO_LINK = process.platform === 'win32' ? '\\\\.\\pipe\\ship-studio-mcp-' + process.pid : path.join(dir, 'studio.sock'); test.after(() => fs.rmSync(dir, { recursive: true, force: true }));
 const Code = require('../mcp/code'), Fly = require('../mcp/flight'), Pic = require('../mcp/picture'), Ships = require('../mcp/ships'), Server = require('../mcp/server');
 const { TEMPLATES } = require('../templates'), A = require('../aliens'), C = require('../flight'), D = require('../duel');
 const ship = id => Code.read(TEMPLATES.find(t => t.id === id).code), run = async (name, args) => { const r = await Server.call(name, args); assert.ok(!r.isError, name + ': ' + r.content[0].text); return JSON.parse(r.content[0].text); };
@@ -49,6 +49,17 @@ test('the tools: start, edit, undo, look, open; mistakes come back as sentences'
   assert.equal(path.dirname(Server.shelf.file('../../etc/passwd')), dir); assert.throws(() => Server.shelf.file('..'), /name/);
   const page = fs.readFileSync((await run('open_in_studio', { name: 'Raptor', open: false })).page, 'utf8'), packed = /#ship=([\w-]+)"/.exec(page)[1]; assert.deepEqual(JSON.parse(zlib.inflateRawSync(Buffer.from(packed, 'base64url'))), Server.shelf.load('Raptor'));
   assert.ok(fs.readFileSync('index.html', 'utf8').includes('/^#ship=([\\w-]+)$/'), 'the Studio reads such links');
+});
+test('a running Studio program shows every change, and nothing opens in the browser', async () => {
+  const net = require('net'), Desktop = require('../mcp/desktop'), link = process.env.SHIP_STUDIO_LINK, got = []; let answer = { shown: true };
+  assert.equal((await run('edit_ship', { name: 'Raptor', changes: [{ do: 'set', path: 'size', value: 1.3 }] })).studio_program, undefined, 'not running');
+  const app = net.createServer(c => c.on('data', d => { got.push(JSON.parse(d)); c.end(answer ? JSON.stringify(answer) + '\n' : ''); })); await new Promise(ok => app.listen(link, ok));
+  const file = Server.shelf.file('Raptor'); assert.match((await run('edit_ship', { name: 'Raptor', changes: [{ do: 'set', path: 'size', value: 1.4 }] })).studio_program, /on the screen/); await run('undo_ship', { name: 'Raptor' });
+  fs.rmSync(file.replace('.txt', '.html'), { force: true }); const r = await run('open_in_studio', { name: 'Raptor' }); assert.equal(r.opened, true); assert.equal(r.page, undefined); assert.ok(!fs.existsSync(file.replace('.txt', '.html')));
+  assert.deepEqual(got, [{ show: file, front: false }, { show: file, front: false }, { show: file, front: true }]);
+  answer = { shown: false, why: 'The user has unsaved changes.' }; assert.match((await run('edit_ship', { name: 'Raptor', changes: [{ do: 'set', path: 'size', value: 1.2 }] })).studio_program, /unsaved/); answer = null; assert.equal((await run('open_in_studio', { name: 'Raptor' })).opened, false);
+  await new Promise(ok => app.close(ok)); delete process.env.SHIP_STUDIO_LINK;
+  assert.equal(Desktop.address('C:\\Users\\Ann', 'win32'), '\\\\.\\pipe\\starblast-ship-studio-a3bcdca9e45b'); assert.equal(Desktop.address('/home/ann', 'linux').replace(/\\/g, '/'), '/home/ann/.starblast-ship-studio.sock'); process.env.SHIP_STUDIO_LINK = link;
 });
 test('it speaks the protocol over stdin and stdout', async () => {
   const p = spawn(process.execPath, ['mcp/server.js'], { env: { ...process.env, SHIP_STUDIO_DIR: dir } }), ask = [{ id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '1' } } }, { method: 'notifications/initialized' }, { id: 2, method: 'tools/list' }, { id: 3, method: 'tools/call', params: { name: 'list_ships' } }, { id: 4, method: 'nope' }];
