@@ -1046,3 +1046,135 @@
 1292|Cette série n'a pas encore de vaisseau.
 1293|Aucun vaisseau de la série n'a pu être lu.
 1294|Un export est déjà en cours.
+1295|Match
+1296|Match…
+1297|Match : jouez une partie en équipes ou en survie avec une série de vaisseaux contre des vaisseaux pilotés par l'ordinateur
+1298|Une partie comme les modes équipe ou survie de Starblast.io, contre des vaisseaux pilotés par l'ordinateur. Les vaisseaux des séries existantes sont lus en direct dans les scripts de leurs auteurs et leur appartiennent.
+1299|Équipes
+1300|Survie
+1301|Série de vaisseaux
+1302|Classe
+1303|Toutes les classes
+1304|Premier vaisseau
+1305|Niveau des bots
+1306|Joueurs et carte
+1307|Équipes
+1308|Nombre d'équipes. 0 en survie : chacun pour soi
+1309|Bots
+1310|Vaisseaux pilotés par l'ordinateur, répartis entre toutes les équipes
+1311|Taille de la carte
+1312|Cases de 10 unités par côté. La carte n'a pas de bord : ce qui sort d'un côté revient de l'autre
+1313|Motif de la carte
+1314|Le numéro du champ d'astéroïdes : le même numéro donne le même champ
+1315|Au hasard
+1316|Vies
+1317|Détruit autant de fois, un vaisseau revient au précédent
+1318|Palier maximal
+1319|Les vaisseaux ne peuvent pas dépasser ce palier
+1320|Phase finale après (min)
+1321|Chacun n'a alors qu'une vie, personne ne revient et la gravité courbe la route de tous les vaisseaux
+1322|Phase finale au palier
+1323|Elle commence aussi quand un vaisseau atteint ce palier ; 8 = jamais
+1324|Facteurs
+1325|Nombre de gemmes dans un astéroïde
+1326|Résistance des astéroïdes
+1327|Ce qu'un astéroïde peut encaisser
+1328|Vitesse des vaisseaux
+1329|1,2 dans les modes équipe et survie
+1330|Frottement
+1331|Rapidité avec laquelle un vaisseau perd sa vitesse ; 0 = il continue de glisser
+1332|Des tirs, des armes et des collisions entre vaisseaux
+1333|Régénération du bouclier
+1334|Régénération de l'énergie
+1335|Coût d'une amélioration
+1336|1 = cinq gemmes par palier du vaisseau
+1337|Coût du vaisseau suivant
+1338|C'est aussi la taille de la soute : 1 = 20 × palier × palier gemmes
+1339|Stations
+1340|Nombre de dépôts, de modules d'apparition et d'éléments de structure d'une station
+1341|Petite
+1342|Moyenne
+1343|Grande
+1344|Énorme
+1345|Coût d'amélioration
+1346|1 = 800 gemmes pour le niveau 2, et deux fois plus pour chaque niveau suivant
+1347|Ce que chaque partie d'une station peut encaisser
+1348|Coût de réparation
+1349|Gemmes qui rétablissent une partie détruite, en part du coût d'amélioration
+1350|Au dépôt, un vaisseau peut passer ses canons en mode soin : ses tirs réparent alors les alliés et la station
+1351|Soin
+1352|Valeurs standard
+1353|Commencer
+1354|Votre série : {0}
+1355|Seulement le vaisseau de l'éditeur
+1356|Chargement de la liste des séries…
+1357|Chargement des vaisseaux…
+1358|Chargement des vaisseaux… {0} sur {1}
+1359|Impossible de charger la liste : {0}
+1360|Impossible de charger la série : {0}
+1361|Un match nécessite WebGL, que ce navigateur n'offre pas
+1362|Le match n'a pas pu commencer : {0}
+1363|Les modèles des stations n'ont pas pu être lus dans le jeu : des formes simples les remplacent
+1364|Extrayez des gemmes, apportez-les au dépôt de votre station et détruisez les stations des autres équipes
+1365|Extrayez des gemmes, améliorez votre vaisseau et soyez le dernier
+1366|Les huit caractéristiques du vaisseau (touches 1 à 8)
+1367|Scores
+1368|Tous les vaisseaux du match (Tab)
+1369|Menu
+1370|Pause, nouveaux réglages, quitter (Échap)
+1371|Radar
+1372|Score
+1373|Capacité du bouclier
+1374|Capacité d'énergie
+1375|Dégâts du laser
+1376|Vitesse du laser
+1377|Agilité
+1378|Chacune coûte {0} gemmes
+1379|Vies : {0}
+1380|Une vie de plus
+1381|Votre station doit grandir avant votre prochaine amélioration : apportez-lui des gemmes
+1382|C'est votre palier maximal
+1383|Éliminée
+1384|Gemmes de la station : {0} sur {1}
+1385|Vaisseaux restants : {0}
+1386|Phase finale dans {0}
+1387|Dépôt
+1388|Quitter le dépôt
+1389|Crédits : {0}
+1390|Vous pouvez rester {0} s
+1391|Mes tirs réparent les alliés et la station
+1392|Pilote
+1393|Perdus
+1394|En pause
+1395|Souris : viser, bouton gauche pour tirer, bouton droit pour pousser. Flèches et Espace : tourner, pousser, tirer.
+1396|1 à 8 : caractéristiques, 9 et 0 : vaisseau suivant, Alt ou E : lancer, Maj : arme suivante, Ctrl : RCS, Tab : scores, Entrée : quitter le dépôt.
+1397|Continuer
+1398|Nouveaux réglages
+1399|Quitter le match
+1400|Vous êtes éliminé
+1401|Regarder
+1402|Vous avez gagné
+1403|L'équipe {0} gagne
+1404|{0} gagne
+1405|Il ne reste personne
+1406|Temps : {0}
+1407|La survie commence : une vie chacun, le dernier gagne
+1408|Une partie de votre station a été réparée
+1409|Votre station passe au niveau {0}
+1410|Votre station est attaquée
+1411|L'équipe {0} est éliminée
+1412|Vous avez détruit {0}
+1413|{0} vous a détruit
+1414|Votre vaisseau a été détruit
+1415|Plus de vies : retour à {0}
+1416|Depuis un mod existant
+1417|Depuis un mod existant…
+1418|Reprendre une série de vaisseaux du jeu ou d'un mod : Vanilla, Nautic, U-Series, MCST …
+1419|Créer la série
+1420|Chaque vaisseau est lu dans le script de son auteur et enregistré dans votre bibliothèque, pour l'essayer et le modifier. Les vaisseaux appartiennent à leurs auteurs : demandez-leur avant de publier quoi que ce soit qui en est tiré.
+1421|il n'y a pas de vaisseau
+1422|aucune série n'est ouverte
+1423|aucun vaisseau n'a les caractéristiques pour voler
+1424|La série n'a aucun vaisseau qui puisse voler
+1425|cette série n'est plus dans la liste
+1426|aucun vaisseau n'a pu être lu
