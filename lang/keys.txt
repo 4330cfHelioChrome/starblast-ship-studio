@@ -1200,3 +1200,5 @@
 1455|Map {0}
 1456|Regen
 1457|Credits
+1458|Donate gems
+1459|Stop donating
