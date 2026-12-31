@@ -38,7 +38,7 @@ test('team: the depot takes the gems, the station grows, loses its parts and wit
   const foe = M.stations[1]; for (const m of foe.modules) if (m.type !== 'structure') { m.shield = 1; M.shots.push({ x: m.px, y: m.py, vx: 0, vy: 0, a: 0, speed: 100, life: 1, damage: 50, lag: 0, body: .1, age: 0, o, wide: .3 }); } M.step(); assert.equal(foe.alive, false); assert.equal(M.over.team, 0);
 });
 test('a destroyed part comes back for a share of the upgrade cost, and friendly shots do nothing', () => {
-  const M = make('team', { bots: 1, teams: 2 }), h = M.stations[0], m = h.modules[0], shot = (o, at) => M.shots.push({ x: at.px, y: at.py, vx: 0, vy: 0, a: 0, speed: 100, life: 1, damage: 50, lag: 0, body: .1, age: 0, o, wide: .3 }); shot(M.me, m); M.step(); assert.equal(m.shield, m.full); m.shield = 1; shot(M.ships[1], m); M.step(); assert.equal(m.alive, false); M.give(h, 199); assert.equal(m.alive, false); M.give(h, 1); assert.equal(m.alive, true); assert.equal(h.gems, 0);
+  const M = make('team', { bots: 1, teams: 2, stationCapacity: 4 }), h = M.stations[0], m = h.modules[0], shot = (o, at) => M.shots.push({ x: at.px, y: at.py, vx: 0, vy: 0, a: 0, speed: 100, life: 1, damage: 50, lag: 0, body: .1, age: 0, o, wide: .3 }); shot(M.me, m); M.step(); assert.equal(m.shield, m.full); m.shield = 1; shot(M.ships[1], m); M.step(); assert.equal(m.alive, false); M.give(h, 199); assert.equal(m.alive, false); M.give(h, 1); assert.equal(m.alive, true); assert.equal(h.gems, 0);
 });
 test('the own station stops a ship from every side, and its depot opens only at the entrance', () => {
   for (let i = 0; i < 24; i++) {
@@ -89,8 +89,30 @@ test('every bot has a name of the game, a job and a ship tree that can be flown'
   for (const o of bots) { assert.ok(K.ROLES[o.role]); assert.equal(o.tree[0], o.code); o.tree.slice(1).forEach((c, i) => assert.ok(by.get(o.tree[i]).next.includes(c))); }
   for (const t of [0, 1, 2]) for (const r of ['miner', 'fighter', 'raider', 'support']) assert.ok(M.ships.some(o => o.team === t && o.role === r), t + r); const many = make('team', { bots: 60, teams: 2 }).ships.map(o => o.call); assert.ok(many.filter(n => n !== 'You').every(n => K.NAMES.includes(n)), 'plain names, without numbers'); assert.ok(new Set(many).size < many.length, 'several bots may have the same name'); assert.equal(new Set(M.stations.map(h => h.name)).size, 3);
 });
-test('a team attacks when it is strong enough or a station is weak, and not at the start', () => {
+test('a team attacks with ships of tier 6 and 7 when it is strong enough or a station is weak, and not at the start', () => {
   const go = (level, hurt, minutes) => { const M = make('team', { bots: 12, teams: 2, map: 60 }, { player: false }); M.tick = minutes * 3600; for (const o of M.ships) { const e = ships.find(q => q.level === (o.team ? 1 : level)); Object.assign(o, { entry: e, level: e.level, code: e.code }); } if (hurt) for (const m of M.stations[1].modules.slice(1)) m.alive = false; run(M, 400); return M.stations[0].raid; };
-  assert.ok(!go(1, false, 3)); assert.ok(go(4, true, 12)); const r = go(4, true, 30); assert.equal(r.target.team, 1); assert.ok(r.with.size >= 2);
+  assert.ok(!go(1, false, 3)); assert.ok(!go(4, true, 12)); assert.ok(go(6, true, 12)); const r = go(7, true, 30); assert.equal(r.target.team, 1); assert.ok(r.with.size >= 2);
 });
 test('the best of a team: destroyed ships, gems, healing', () => { const M = make('team', { bots: 5, teams: 2 }), [a, b] = M.ships.filter(o => o.team === 1); a.kills = 2; b.kills = 1; b.given = 50; assert.deepEqual(M.best(1), { killer: a, giver: b, healer: null }); assert.equal(M.best(0).killer, null); });
+const place = (M, L) => { M.rocks.fill(null); const x = M.stations[0] ? M.stations[0].x + 200 : 0, y = M.stations[0] ? M.stations[0].y : 0; L.forEach(([o, dx, vx = 0]) => { o.bot = false; o.dock = null; o.down = o.safe = o.loose = o.undock = 0; Object.assign(o.u, { thrust: false, back: false, fire: false, launch: false, aim: 0 }); Object.assign(o.s, { x: x + dx, y, r: 0, vx, vy: 0 }); o.shield = o.arm.full; }); };
+test('a ship that has just come back is solid, but takes no damage', () => {
+  const M = make('team', { bots: 2, teams: 2 }), a = M.ships[0], b = M.ships.find(o => o.team === 1); place(M, [[a, 0, .3], [b, a.hull.reach + b.hull.reach + 1, -.3]]); a.safe = 600; let low = 1, near = 9;
+  for (let i = 0; i < 90; i++) { M.step(); low = Math.min(low, b.shield / b.arm.full); near = Math.min(near, M.d1(b.s.x - a.s.x)); assert.equal(a.shield, a.arm.full); } assert.ok(near > 0 && low < 1);
+});
+test('a destroyed ship loses half of its points, and the more it had the more its destroyer gets', () => {
+  const won = score => { const M = make('team', { bots: 2, teams: 2 }), a = M.ships[0], b = M.ships.find(o => o.team === 1); place(M, [[a, 0], [b, 60]]); b.score = score; a.score = 0; b.gems = 0; M.wound(b, 1e6, a); assert.ok(b.down > 0); assert.equal(b.score, score / 2); assert.equal(M.fx.rips.length, 0); return a.score; }; assert.equal(won(0), 10); assert.equal(won(1000), 260);
+});
+test('the weapon store of Survival opens anywhere and turns gems into credits, that of Team only in the depot', () => {
+  const M = make('survival', { bots: 1 }), o = M.me; place(M, M.ships.map((q, i) => [q, 80 * i])); o.credits = 90; o.gems = 12; assert.ok(!M.buy(o, 'rocket')); assert.ok(M.market(o)); assert.ok(!M.buy(o, 'rocket')); assert.ok(M.donate(o)); run(M, 12 * 30 + 5); assert.equal(o.gems, 0); assert.equal(o.credits, 102); assert.equal(o.score, 0);
+  assert.ok(M.buy(o, 'rocket')); assert.equal(o.ammo.rocket, 4); M.market(o, false); assert.ok(!M.buy(o, 'mine')); const T = make('team'); assert.ok(!T.market(T.me));
+});
+test('signals: the bots of the team answer and do it', () => {
+  const M = make('team', { bots: 8, teams: 2 }), me = M.me, L = M.ships.filter(o => o.bot && o.team === 0); run(M, 60); for (const o of L) { o.s.x = me.s.x + 20; o.s.y = me.s.y; o.shield = o.arm.full; } assert.ok(!M.say(me, 'Z')); assert.ok(M.say(me, 'F')); assert.equal(L.filter(o => o.order && o.order.kind === 'follow').length, 3); run(M, 150); assert.ok(L.some(o => o.said === 'Y')); M.say(me, 'T'); assert.ok(L.every(o => !o.order)); assert.equal(me.said, 'FT');
+});
+test('teams in Survival: at most three, allies let each other be, and in the end only one can win', () => {
+  const M = make('survival', { bots: 4, map: 40 }), me = M.me, [a, b, c] = M.ships.filter(o => o.bot); a.mind = { ...a.mind, social: 1 }; a.s.x = me.s.x + 15; a.s.y = me.s.y; assert.ok(M.say(me, 'T')); assert.ok(M.allied(me, a)); M.wound(a, 1, me); assert.ok(M.allied(me, a), 'a stray shot is forgiven');
+  a.safe = 0; for (let i = 0; i < 8; i++) M.wound(a, .1 * a.arm.full, me); assert.ok(!M.allied(me, a), 'an attack is not'); const Q = make('survival', { bots: 6, finalTime: 1, map: 20 }, { player: false }); Q.ships.slice(0, 3).forEach(o => { o.mind.social = 1; }); run(Q, 60 * 60 * 12); assert.ok(Q.over && Q.ships.filter(o => !o.out).length <= 1);
+});
+test('bots keep clear of asteroids and shoot back', () => {
+  const M = make('survival', { bots: 12, map: 60 }, { player: false }); let n = 0, back = 0; const hit = new Map(); for (let i = 0; i < 60 * 60 * 8; i++) { M.step(); for (const o of M.ships) { if (o.hitAt === M.tick && !(hit.get(o) > M.tick - 600)) hit.set(o, M.tick); if (hit.get(o) === M.tick - 120 && !o.down) { n++; if (o.mind.goal === 'fight') back++; } } } assert.ok(n > 10 && back / n > .5, back + ' of ' + n); assert.ok(M.ships.reduce((a, o) => a + o.deaths, 0) < 40);
+});
