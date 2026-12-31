@@ -960,3 +960,89 @@
 1206|Las gemas a bordo: reciben el daño cuando no queda escudo
 1207|Gemas
 1208|La IA está construyendo: {0} ({1} de {2})
+1209|Serie
+1210|Serie…
+1211|Pilotar cualquier nave de la serie
+1212|La bodega está llena: mejora a una nave del siguiente nivel (teclas 9 y 0). Cuesta todas las gemas
+1213|Mejora de nave
+1214|Nueva serie…
+1215|Crea una carpeta para una serie, con una carpeta por nivel
+1216|Desde una carpeta…
+1217|Convierte una carpeta de tu biblioteca de naves en una serie
+1218|Una serie es una carpeta de tu biblioteca con una carpeta por nivel. Sus naves se abren desde aquí con un clic, se exportan juntas y en el vuelo de prueba mejoras de una a la siguiente.
+1219|Añadir ▾
+1220|Pon naves en esta serie
+1221|La nave abierta
+1222|Desde archivos…
+1223|Exportar…
+1224|Todas las naves a la vez: un mod con toda la serie, código, modelos 3D, imágenes
+1225|Probar en vuelo
+1226|Vuelo de prueba desde la primera nave; con la bodega llena de gemas mejoras al siguiente nivel
+1227|Más para esta serie
+1228|Más
+1229|Copiar el mod con todas las naves
+1230|Escribir los números en las naves
+1231|Mostrar en el explorador de archivos
+1232|Dejar de ser una serie
+1233|Nivel {0}
+1234|# El código dice otro número que el lugar en la serie. La exportación y el vuelo usan el lugar; “Escribir los números en las naves” (⋯) lo pone en los archivos.
+1235|Nueva serie
+1236|Crear
+1237|Una carpeta en tu biblioteca de naves, con una carpeta por nivel dentro.
+1238|Nombre de la serie
+1239|No hay otra carpeta en tu biblioteca de naves
+1240|Convertir una carpeta en serie
+1241|Convertir en serie
+1242|Carpeta
+1243|Poner sus naves en carpetas por nivel (según el nivel de su código)
+1244|Mejoras de esta nave
+1245|Como las elige el juego (las dos del mismo lugar en el siguiente nivel)
+1246|El siguiente nivel aún no tiene naves.
+1247|El juego solo muestra dos mejoras
+1248|Exportar la serie
+1249|Un mod con todas las naves (.js)
+1250|Código del editor de cada nave (.txt)
+1251|Código de modding de cada nave (.js)
+1252|Modelos 3D (.obj + .mtl)
+1253|Modelos 3D (.fbx)
+1254|Imágenes (.png)
+1255|Naves: {0}
+1256|Empaquetar todo en un archivo .zip
+1257|Cada nave recibe el número de su lugar en la serie y sus mejoras. Tus archivos quedan como están.
+1258|Marca al menos un formato
+1259|Exportando…
+1260|Exportando… {0} de {1}
+1261|{0} de {1} naves exportadas
+1262|No se pudieron leer: {0}
+1263|Mostrar el archivo
+1264|Abrir
+1265|Volar desde esta nave
+1266|Mejoras…
+1267|Antes en el nivel
+1268|Después en el nivel
+1269|Mover a un nivel…
+1270|Esta nave está abierta
+1271|Abrir esta nave
+1272|No se puede leer
+1273|El código de esta nave dice otro nivel o número de modelo
+1274|Abrir, volar, mejoras, orden, nivel
+1275|{0} no se puede leer como nave
+1276|El nivel {0} no tiene naves: las mejoras acaban antes
+1277|El nivel {0} tiene más de 99 naves
+1278|Ninguna mejora lleva a {0}
+1279|{0} tiene más de dos mejoras: el juego solo muestra dos
+1280|Naves añadidas: {0}
+1281|Naves añadidas: {0}. No se pudieron leer: {1}
+1282|Naves cambiadas: {0}
+1283|Naves cambiadas: {0}. Sin cambiar: {1}
+1284|La carpeta y sus naves siguen en tu biblioteca.
+1285|El mod está en el portapapeles: pégalo en starblast.io/modding.html
+1286|Esta serie ya no existe.
+1287|Esta nave ya no existe.
+1288|La nave no se guardó.
+1289|Usa un nombre sencillo (sin / \ : * ? " < > |).
+1290|Esa carpeta ya existe.
+1291|Esta carpeta ya pertenece a una serie.
+1292|Esta serie aún no tiene naves.
+1293|No se pudo leer ninguna nave de la serie.
+1294|Ya hay una exportación en curso.
