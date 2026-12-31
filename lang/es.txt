@@ -1188,3 +1188,4 @@
 1439|Llena las estaciones para desbloquear nuevos niveles
 1440|Advertencia: escudo desactivado
 1441|A bordo
+1442|Una nave tiene sitio para tantos pods como su nivel
