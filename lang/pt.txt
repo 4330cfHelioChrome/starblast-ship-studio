@@ -1158,9 +1158,9 @@
 1413|{0} destruiu você
 1414|A sua nave foi destruída
 1415|Sem vidas: volta a {0}
-1416|De um mod existente
-1417|De um mod existente…
-1418|Traz uma série de naves do jogo ou de um mod: Vanilla, Nautic, U-Series, MCST …
+1416|Copiar uma série
+1417|Copiar uma série…
+1418|Cria uma série nova a partir de uma sua, do jogo ou de um mod: Vanilla, Nautic, U-Series, MCST …
 1419|Criar a série
 1420|Cada nave é lida do script do seu autor e guardada na sua biblioteca, para experimentar e alterar. As naves pertencem aos seus autores: peça permissão a eles antes de publicar algo feito a partir delas.
 1421|não há nenhuma nave
@@ -1238,3 +1238,7 @@
 1493|{0} não está mais na sua equipe
 1494|{0} quer formar equipe: responda Sim com os sinais
 1495|A sua estação está cheia: o nível 7 está aberto
+1496|Suas séries
+1497|Jogo e mods
+1498|Todas as naves com sua ordem e suas melhorias. A série que você copia fica como está.
+1499|Copiada como foi salva pela última vez: as alterações não salvas não estão na cópia
