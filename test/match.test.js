@@ -47,6 +47,24 @@ test('the own station stops a ship from every side, and its depot opens only at 
     if (off < .35) assert.equal(o.dock, d, 'through the entrance ' + i); if (off > 1.2) { assert.equal(o.dock, null, 'not from the side ' + i); assert.ok(near > .8 * h.k, 'not through the wall ' + i + ' ' + near); } assert.equal(o.deaths, 0);
   }
 });
+test('friends push each other without damage, foes with it', () => {
+  for (const [team, hurt] of [[0, false], [1, true]]) {
+    const M = make('team', { bots: 2, teams: 2 }), a = M.ships[0], b = M.ships.find(o => o !== a && o.team === team) || M.ships.find(o => o !== a); b.team = team; a.team = 0; const x = M.stations[0].x + 200, y = M.stations[0].y; M.rocks.fill(null);
+    for (const [o, d, v] of [[a, 0, .3], [b, a.hull.reach + b.hull.reach + 1, -.3]]) { o.bot = false; o.dock = null; o.down = o.safe = o.loose = o.undock = 0; Object.assign(o.u, { thrust: false, back: false, fire: false, launch: false }); Object.assign(o.s, { x: x + d, y, r: 0, vx: v, vy: 0 }); o.u.aim = 0; o.shield = o.arm.full; }
+    let low = 1, near = Infinity; for (let i = 0; i < 90; i++) { M.step(); low = Math.min(low, a.shield / a.arm.full); near = Math.min(near, M.d1(b.s.x - a.s.x)); } assert.ok(near > 0, 'they went through each other'); assert.ok(b.s.vx > -.05 || M.d1(b.s.x - a.s.x) > near); assert.equal(low < 1, hurt);
+  }
+});
+test('without a spawn module the ships of a team come back somewhere else and without protection', () => {
+  const M = make('team', { bots: 2, teams: 2 }), o = M.ships[0], h = M.stations[o.team], back = () => { o.dock = null; o.down = 1; M.step(); }; back(); assert.ok(o.safe > 0 && Math.hypot(M.d1(o.s.x - h.x), M.d1(o.s.y - h.y)) < 3 * h.k * h.size);
+  for (const m of h.modules) if (m.type === 'spawning') m.alive = false; const at = new Set(); for (let i = 0; i < 5; i++) { back(); assert.equal(o.safe, 0); assert.equal(o.shield, o.arm.full); for (const q of M.stations) assert.ok(Math.hypot(M.d1(o.s.x - q.x), M.d1(o.s.y - q.y)) > 2 * q.k * q.size); at.add(Math.round(o.s.x)); } assert.ok(at.size > 3);
+});
+test('bots do not stand still', () => {
+  for (const mode of ['team', 'survival']) { const M = make(mode, { bots: 8 }), still = new Map(); let all = 0, idle = 0; for (let i = 0; i < 7200; i++) { M.step(); for (const o of M.ships.filter(o => o.bot)) { if (o.down || o.dock || o.out) { still.set(o, 0); continue; } all++; const n = Math.hypot(o.s.vx, o.s.vy) < .04 ? (still.get(o) || 0) + 1 : 0; still.set(o, n); if (n > 180) idle++; } } assert.ok(idle < .02 * all, mode + ': ' + (100 * idle / all).toFixed(1) + ' %'); }
+});
+test('the compiled size of a ship counts where only the scale differs from its code', () => {
+  const C = require('../flight.js'), s = ship(3, 1), R = C.outline(build(s)).radii, shape = k => Array.from({ length: 50 }, (_, i) => k * R[2 * i]); assert.equal(C.sized(s, build), s);
+  assert.equal(C.sized({ ...s, typespec: { shape: shape(1.03) } }, build).size, s.size); assert.ok(Math.abs(C.sized({ ...s, typespec: { shape: shape(1.2) } }, build).size - 1.2 * s.size) < .02); assert.equal(C.sized({ ...s, typespec: { shape: shape(0) } }, build).size, s.size);
+});
 test('pods: bought for 120 credits in the depot, at most as many as the tier; attack pods hurt ships, mining pods asteroids only, defense pods take shots, and a destroyed ship can leave some behind', () => {
   const M = make('team', { bots: 5, teams: 2 }), o = M.me, d = M.stations[0].modules.find(m => m.type === 'deposit'); assert.equal(M.buy(o, 'attack'), false); o.credits = 1000; o.level = 3; o.dock = d; o.docked = 0; o.stay = 1e9; for (const t of ['attack', 'mining', 'defense']) assert.ok(M.buy(o, t)); assert.equal(o.credits, 640); assert.equal(M.buy(o, 'mining'), false); run(M, 5); assert.equal(o.pods.length, 3);
   o.dock = null; const f = M.ships.find(q => q.team !== o.team); M.step = (g => () => { f.s.x = o.s.x + 14; f.s.y = o.s.y; f.s.vx = f.s.vy = 0; f.safe = o.safe = 0; f.down = 0; f.u.fire = false; o.shield = o.arm.full; o.u.fire = false; for (const p of o.pods) p.shield = p.t.shield; g(); })(M.step); for (const q of M.ships) if (q !== o && q !== f) { q.out = true; } o.s.x = M.half - 3; o.s.y = 0; o.undock = o.loose = 1e9; f.arm = { ...f.arm, back: 0 }; const b = f.shield = 60; run(M, 180); assert.ok(f.shield < b, 'the attack pod fires over the edge of the map');
