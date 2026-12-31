@@ -1200,3 +1200,5 @@
 1455|Mapa {0}
 1456|Regen.
 1457|Créditos
+1458|Donar gemas
+1459|Dejar de donar
