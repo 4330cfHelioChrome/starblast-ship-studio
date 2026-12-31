@@ -1158,9 +1158,9 @@
 1413|{0} destroyed you
 1414|Your ship was destroyed
 1415|No lives left: back to {0}
-1416|From an existing mod
-1417|From an existing mod…
-1418|Take over a ship series of the game or a mod: Vanilla, Nautic, U-Series, MCST …
+1416|Copy a series
+1417|Copy a series…
+1418|Make a new series from one of yours, or of the game or a mod: Vanilla, Nautic, U-Series, MCST …
 1419|Make the series
 1420|Every ship is read from the script of its author and saved in your ship library, to try and to change. The ships belong to their authors: ask them before you publish anything made from them.
 1421|there is no ship
@@ -1238,3 +1238,7 @@
 1493|{0} is no longer in your team
 1494|{0} wants to team up: answer Yes with the signals
 1495|Your station is full: tier 7 is open
+1496|Your series
+1497|Game and mods
+1498|All ships with their order and upgrades. The series you copy stays as it is.
+1499|Copied as last saved: changes that are not saved are not in the copy
