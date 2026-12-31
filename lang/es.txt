@@ -1187,3 +1187,4 @@
 1438|1 a 8: estadísticas, 9 y 0: nave siguiente, Alt o E: lanzar, Shift: arma siguiente, Ctrl: RCS, Tab: tablero siguiente, Enter: salir del depósito.
 1439|Llena las estaciones para desbloquear nuevos niveles
 1440|Advertencia: escudo desactivado
+1441|A bordo
