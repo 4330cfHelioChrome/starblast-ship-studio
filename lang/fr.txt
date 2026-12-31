@@ -1242,3 +1242,21 @@
 1497|Jeu et mods
 1498|Tous les vaisseaux avec leur ordre et leurs améliorations. La série que vous copiez reste telle quelle.
 1499|Copiée dans son dernier état enregistré : les modifications non enregistrées n'y sont pas
+1500|Dans un mod du jeu (Rumble, SDC …)…
+1501|Vos vaisseaux dans un mod du jeu
+1502|Les règles du mod ne changent pas, seulement ses vaisseaux. Le script est lu en direct chez ses auteurs ; vous obtenez un script à coller sur starblast.io/modding.html.
+1503|Mod
+1504|Fichiers de vaisseaux…
+1505|Garder les statistiques du mod (vitesse, bouclier, énergie)
+1506|Copier le script
+1507|Enregistrer en .js
+1508|Mod de {0}. Les vaisseaux d'une série appartiennent à leurs auteurs.
+1509|Le vaisseau du mod
+1510|Laisser vide
+1511|Chargement du mod…
+1512|Impossible de charger le mod : {0}
+1513|Création du script…
+1514|Le script n'a pas pu être créé : {0}
+1515|Copié. Collez-le sur starblast.io/modding.html et lancez-le.
+1516|La copie n'a pas fonctionné : enregistrez-le comme fichier
+1517|Enregistré. Ouvrez le fichier, copiez tout et collez-le sur starblast.io/modding.html.
