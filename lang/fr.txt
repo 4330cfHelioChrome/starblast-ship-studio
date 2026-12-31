@@ -1136,14 +1136,10 @@
 1386|Phase finale dans {0}
 1387|Dépôt
 1388|Quitter le dépôt
-1389|Crédits : {0}
-1390|Vous pouvez rester {0} s
 1391|Mes tirs réparent les alliés et la station
 1392|Pilote
 1393|Perdus
-1394|En pause
 1395|Souris : viser, bouton gauche pour tirer, bouton droit pour pousser. Flèches et Espace : tourner, pousser, tirer.
-1397|Continuer
 1398|Nouveaux réglages
 1399|Quitter le match
 1400|Vous êtes éliminé
@@ -1189,3 +1185,18 @@
 1440|Attention : bouclier désactivé
 1441|À bord
 1442|Un vaisseau peut porter autant de pods que son palier
+1443|Options
+1444|Reprendre
+1445|Plein écran
+1446|Quitter le plein écran
+1447|Commandes
+1448|Destructions
+1449|Morts
+1450|Gemmes données
+1451|Magasin d'armes
+1452|Mode des lasers
+1453|Offensif
+1454|Sortir
+1455|Carte {0}
+1456|Régén.
+1457|Crédits
