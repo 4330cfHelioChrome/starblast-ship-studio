@@ -959,3 +959,4 @@
 1205|Gemas al máximo
 1206|Las gemas a bordo: reciben el daño cuando no queda escudo
 1207|Gemas
+1208|La IA está construyendo: {0} ({1} de {2})
