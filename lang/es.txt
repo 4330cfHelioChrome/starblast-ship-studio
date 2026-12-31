@@ -1242,3 +1242,21 @@
 1497|Juego y mods
 1498|Todas las naves con su orden y sus mejoras. La serie que copias queda como está.
 1499|Copiada como se guardó por última vez: los cambios sin guardar no están en la copia
+1500|En un mod del juego (Rumble, SDC …)…
+1501|Tus naves en un mod del juego
+1502|Las reglas del mod no cambian, solo sus naves. El script se lee en directo de sus autores; obtienes un script para pegar en starblast.io/modding.html.
+1503|Mod
+1504|Archivos de naves…
+1505|Mantener las estadísticas del mod (velocidad, escudo, energía)
+1506|Copiar el script
+1507|Guardar como .js
+1508|Mod de {0}. Las naves de una serie pertenecen a sus autores.
+1509|La nave del mod
+1510|Dejar vacío
+1511|Cargando el mod…
+1512|No se pudo cargar el mod: {0}
+1513|Creando el script…
+1514|No se pudo crear el script: {0}
+1515|Copiado. Pégalo en starblast.io/modding.html y ejecútalo allí.
+1516|No se pudo copiar: guárdalo como archivo
+1517|Guardado. Abre el archivo, copia todo y pégalo en starblast.io/modding.html.
