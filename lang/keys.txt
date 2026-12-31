@@ -1130,7 +1130,6 @@
 1377|Agility
 1378|Each costs {0} gems
 1380|One more life
-1381|Your station must grow before you can upgrade: bring it gems
 1382|This is your highest tier
 1383|Out
 1385|Ships left: {0}
@@ -1186,3 +1185,5 @@
 1436|Your team attacks the {0} station
 1437|Your team falls back
 1438|1 to 8: stats, 9 and 0: next ship, Alt or E: launch, Shift: next weapon, Ctrl: RCS, Tab: next board, Enter: leave the depot.
+1439|Fill stations to unlock new tiers
+1440|Warning: shield disabled
