@@ -1,0 +1,52 @@
+const test = require('node:test'), assert = require('node:assert/strict');
+const K = require('../match.js'), S = require('../sets.js'), N = require('../match-ui.js'), { build } = require('../model.js');
+// made-up ships: two for every tier but the first
+const ship = (level, model) => ({ name: 'S' + level + model, level, model, size: 1 + level * .15, specs: { shield: { capacity: [60 + 40 * level, 90 + 60 * level], reload: [2 + level, 3 + level] }, generator: { capacity: [40 + 20 * level, 60 + 30 * level], reload: [10 + 5 * level, 15 + 8 * level] }, ship: { mass: 50 + 40 * level, speed: [110, 135], rotation: [70, 100], acceleration: [90, 120] } },
+  bodies: { main: { section_segments: 8, offset: { x: 0, y: 0, z: 0 }, position: { x: [0, 0, 0, 0], y: [-70, -60, 50, 60], z: [0, 0, 0, 0] }, width: [0, 18, 18, 0], height: [0, 10, 10, 0], texture: [4], laser: { damage: [5 * level, 8 * level], rate: 3, type: 1, speed: [140, 170], number: 1, error: 0 } } } });
+const LIST = [1, 2, 3, 4, 5, 6, 7].flatMap(l => (l === 1 ? [1] : [1, 2]).map(m => ({ ship: ship(l, m), name: 'S' + l + m }))), ships = K.series(LIST);
+const dice = seed => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+const make = (mode, o = {}, more = {}) => K.create({ set: K.settings(mode, o), ships, build, rnd: dice(o.pattern || 7), ...more });
+const run = (M, n) => { while (n-- > 0 && !M.over) M.step(); };
+
+test('settings: the standard values of the modes, limits, and only what belongs to the mode', () => {
+  const t = K.settings('team'), s = K.settings('survival', { teams: 1, bots: 999, speed: 'x', stationSize: 3 }); assert.equal(t.teams, 3); assert.equal(t.crystal, 2); assert.equal(t.finalTime, undefined);
+  assert.equal(s.teams, 0); assert.equal(s.bots, 60); assert.equal(s.speed, 1.2); assert.equal(s.stationSize, undefined); assert.equal(K.settings('team', { teams: 0 }).teams, 2); assert.equal(K.settings('team', { map: 73 }).map, 80);
+});
+test('a series upgrades by the rule of the game, or as its list says', () => {
+  assert.deepEqual(ships[0].next, [201, 202]); assert.deepEqual(ships[ships.length - 1].next, []); const own = K.series([{ ship: ship(1, 1), next: [202, 999] }, { ship: ship(2, 1) }, { ship: ship(2, 2) }]); assert.deepEqual(own[0].next, [202]);
+  const T = S.tree({ ships: [{ name: 'A', id: 'a', tier: 1, to: ['c'] }, { name: 'B', id: 'b', tier: 2, cls: ['X'] }, { name: 'C', id: 'c', tier: 2 }, { name: 'D', id: 'd', tier: 3, code: false }] }); assert.deepEqual(T.map(o => [o.code, o.next]), [[101, [202]], [201, []], [202, []]]);
+  assert.equal(S.tree({ ships: [{ name: 'B', id: 'b', tier: 2, cls: ['X'] }, { name: 'C', id: 'c', tier: 2 }] }, 'Y').length, 1);
+});
+test('stations: the right parts, every depot and spawn module at an end, the same number gives the same station', () => {
+  for (const size of [1, 2, 3, 4]) for (let k = 1; k < 12; k++) {
+    const L = K.layout(size, k), n = t => L.filter(m => m.type === t).length; assert.deepEqual([n('deposit'), n('spawning'), n('structure')], K.MODULES[size]); assert.deepEqual(L, K.layout(size, k));
+    const near = m => L.filter(o => Math.abs(Math.hypot(o.x - m.x, o.y - m.y) - 1) < 1e-6).length; for (const m of L) { if (m.type !== 'structure') assert.equal(near(m), 1); assert.equal(near(m), { N: 1, NS: 2, NE: 2, NES: 3, NESW: 4 }[m.shape]); }
+  }
+});
+test('the map has no edge: distances and asteroids go on past it, and the ring of the stations is empty', () => {
+  const M = make('team', { map: 40 }); assert.equal(M.d1(399), -1); const r = M.rocks.find(Boolean), i = Math.floor(r.x / 10), j = Math.floor(r.y / 10), a = M.at(i, j), b = M.at(i + 40, j - 80); assert.equal(a.key, b.key); assert.ok(Math.abs(b.x - a.x - 400) < 1e-6 && Math.abs(b.y - a.y + 800) < 1e-6);
+  for (const h of M.stations) assert.ok(M.at(Math.floor(h.x / 10), Math.floor(h.y / 10)) === null);
+});
+test('upgrades: gems, stats, the next ship, lives and the ship before', () => {
+  const M = make('survival', { bots: 1, lives: 1 }), o = M.me; assert.equal(o.cargo, 20); assert.equal(M.upgrade(o, 0), false); o.gems = 7; const full = o.arm.full; assert.ok(M.upgrade(o, 0)); assert.equal(o.gems, 2); assert.ok(o.arm.full > full); o.gems = 20; assert.equal(M.upgrade(o, 0), false, 'tier 1 has one step');
+  assert.ok(M.evolve(o, 1)); assert.equal(o.code, 202); assert.equal(o.gems, 0); assert.equal(o.lives, 1); assert.equal(o.cargo, 80);
+  const foe = M.ships[1]; foe.s.x = o.s.x + 3; foe.s.y = o.s.y; foe.safe = o.safe = 0; o.shield = 0; M.shots.push({ x: o.s.x, y: o.s.y, vx: 0, vy: 0, a: 0, speed: 100, life: 1, damage: 500, lag: 0, body: .1, age: 0, o: foe, wide: .3 }); M.step(); assert.ok(o.down > 0); assert.equal(foe.kills, 1); assert.equal(o.code, 101); assert.equal(o.ups[0], 1, 'its old stats are kept'); run(M, 300); assert.equal(o.down, 0);
+});
+test('team: the depot takes the gems, the station grows, loses its parts and with the last depot and spawn module the team', () => {
+  const M = make('team', { bots: 2, teams: 2 }), o = M.me, h = M.stations[0], d = h.modules.find(m => m.type === 'deposit'); o.gems = 20; o.s.x = d.px; o.s.y = d.py; M.step(); assert.equal(o.dock, d); assert.equal(h.gems, 20); assert.equal(o.credits, 20); o.credits = 100; assert.ok(M.buy(o, 'rocket')); assert.equal(o.ammo.rocket, 4); assert.ok(M.leave(o));
+  assert.equal(M.reachOf(o), 3); M.give(h, 780); assert.equal(h.level, 2); assert.equal(h.gems, 0); assert.equal(M.reachOf(o), 4);
+  const foe = M.stations[1]; for (const m of foe.modules) if (m.type !== 'structure') { m.shield = 1; M.shots.push({ x: m.px, y: m.py, vx: 0, vy: 0, a: 0, speed: 100, life: 1, damage: 50, lag: 0, body: .1, age: 0, o, wide: .3 }); } M.step(); assert.equal(foe.alive, false); assert.equal(M.over.team, 0);
+});
+test('a destroyed part comes back for a share of the upgrade cost, and friendly shots do nothing', () => {
+  const M = make('team', { bots: 1, teams: 2 }), h = M.stations[0], m = h.modules[0], shot = (o, at) => M.shots.push({ x: at.px, y: at.py, vx: 0, vy: 0, a: 0, speed: 100, life: 1, damage: 50, lag: 0, body: .1, age: 0, o, wide: .3 }); shot(M.me, m); M.step(); assert.equal(m.shield, m.full); m.shield = 1; shot(M.ships[1], m); M.step(); assert.equal(m.alive, false); M.give(h, 199); assert.equal(m.alive, false); M.give(h, 1); assert.equal(m.alive, true); assert.equal(h.gems, 0);
+});
+test('survival: the last phase starts by time, gives one life each and ends with one ship', () => {
+  const M = make('survival', { bots: 6, finalTime: 1, map: 20 }, { player: false }); run(M, 3601); assert.ok(M.final); assert.ok(M.ships.every(o => o.lives === 1)); run(M, 60 * 60 * 9); assert.ok(M.over, 'the bots look for each other'); assert.ok(M.ships.filter(o => !o.out).length <= 1);
+});
+test('bots dig, grow, bring gems home and fight; everything stays a number', () => {
+  const M = make('team', { bots: 9, map: 60 }, { player: false }); for (let k = 0; k < 40; k++) { run(M, 600); for (const o of M.ships) assert.ok(isFinite(o.s.x + o.s.y + o.s.vx + o.shield + o.gems) && o.gems >= 0 && o.gems <= o.cargo + 1e-6); } assert.ok(Math.max(...M.ships.map(o => o.level)) >= 3); assert.ok(M.stations.some(h => h.level > 1 || h.gems > 0)); assert.ok(M.ships.some(o => o.score > 50));
+});
+test('the parts of a station: read from the page of the game as it is written there, and plain ones of our own', () => {
+  const part = (type, hook) => `add({type:"${type}",${hook ? `hook:"${hook}",` : ''}id:"x",generate(t){const e=new Zz9(t).qQ1(4);const n={type:"${type}",size:.5,bodies:[]};n.bodies.main={v:e};return n}})`, page = `a;(STATION_MODULES=new this.StationModules).${[part('deposit'), part('spawning'), ...['N', 'NS', 'NE', 'NES', 'NESW'].map(h => part('structure', h))].join(',STATION_MODULES.')},this.StationModel=class{}`;
+  const o = N.sort(JSON.parse(JSON.stringify(new Function(N.program(page))()))); assert.equal(o.NES.length, 3); assert.ok(o.deposit[0].bodies.main.v < 4); assert.throws(() => N.program('nothing')); for (const k in N.plain) for (const m of N.plain[k]) assert.ok(build({ ...m, name: k, size: .5 }).faces.length > 20);
+});
