@@ -51,4 +51,6 @@ In the ship colour: 63 plain, 10 and 11 panels with lights, 18 dark panels with 
 - Mix greys (1 to 4), panels (10, 11) and a little plain ship colour (63) at wing tips.
 
 ## A good way to work
+Build in steps, not in one go: write_ship with the hull and the specs, then edit_ship for one group of parts at a time (cockpit, engines, cannons, wings, details), two to five parts per call. If the Starblast Ship Studio program is running on this computer, the user sees every part grow there as you add it. Do not open a browser to build.
+
 start_ship or write_ship, view_ship, edit_ship, view_ship ..., then test_flight, fly_ship, fight_aliens and duel (against a ship of the same tier; about half of the rounds won is balanced), then edit the specs and test again, then open_in_studio.
