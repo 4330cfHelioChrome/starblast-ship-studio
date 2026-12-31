@@ -1202,3 +1202,39 @@
 1457|Créditos
 1458|Donar gemas
 1459|Dejar de donar
+1460|Señales
+1461|Despegue
+1462|No obstruir
+1463|Parar
+1464|Cambiar gemas por créditos
+1465|Tú
+1466|Yo
+1467|Sí
+1468|No
+1469|Minar
+1470|Seguir
+1471|Defender
+1472|Esperar
+1473|Destruir
+1474|Estación
+1475|Hmm
+1476|Buena partida
+1477|No hay problema
+1478|Gracias
+1479|Perdón
+1480|Hola
+1481|Adiós
+1482|Equipo
+1483|Ayuda
+1484|Líder
+1485|Sígueme
+1486|Di algo a las naves de alrededor: los bots de tu equipo responden y lo hacen (C)
+1487|Armas y pods por créditos. Mientras tanto la nave sigue volando y no está protegida (W)
+1488|C: señales.
+1489|W: tienda de armas.
+1490|Solo quedan aliados: desde ahora cada uno lucha por su cuenta
+1491|Formas equipo con {0}
+1492|Has dejado tu equipo
+1493|{0} ya no está en tu equipo
+1494|{0} quiere formar equipo: responde Sí con las señales
+1495|Tu estación está llena: el nivel 7 está abierto
