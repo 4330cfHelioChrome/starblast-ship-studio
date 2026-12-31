@@ -1202,3 +1202,39 @@
 1457|Credits
 1458|Donate gems
 1459|Stop donating
+1460|Signals
+1461|Take off
+1462|Keep clear
+1463|Stop
+1464|Turn gems into credits
+1465|You!
+1466|Me
+1467|Yes
+1468|No
+1469|Mine
+1470|Follow
+1471|Defend
+1472|Wait
+1473|Kill
+1474|Base
+1475|Hmm
+1476|Good game
+1477|No problem
+1478|Thanks
+1479|Sorry
+1480|Hello
+1481|Bye
+1482|Team up
+1483|Help me
+1484|Leader
+1485|Follow me
+1486|Say something to the ships around: the bots of your team answer and do it (C)
+1487|Weapons and pods for credits. The ship flies on meanwhile and is not protected (W)
+1488|C: signals.
+1489|W: weapon store.
+1490|Only allies are left: from now on each fights alone
+1491|You are in a team with {0}
+1492|You left your team
+1493|{0} is no longer in your team
+1494|{0} wants to team up: answer Yes with the signals
+1495|Your station is full: tier 7 is open
