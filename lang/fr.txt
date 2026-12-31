@@ -959,3 +959,4 @@
 1205|Gemmes au max
 1206|Les gemmes en soute : elles encaissent les dégâts quand il n'y a plus de bouclier
 1207|Gemmes
+1208|L'IA construit : {0} ({1} sur {2})
