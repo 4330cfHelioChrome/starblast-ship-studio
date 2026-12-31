@@ -1260,3 +1260,87 @@
 1515|Copié. Collez-le sur starblast.io/modding.html et lancez-le.
 1516|La copie n'a pas fonctionné : enregistrez-le comme fichier
 1517|Enregistré. Ouvrez le fichier, copiez tout et collez-le sur starblast.io/modding.html.
+1518|0 = la course commence tout de suite
+1519|0 : les vaisseaux du mod.
+1520|Match nul
+1521|Un vaisseau mère ne doit pas rester dans sa propre base : il y subit des dégâts
+1522|Un vaisseau normal
+1523|Contrôle absolu
+1524|Aigue-marine
+1525|Retour sur la piste
+1526|Meilleur tour
+1527|Soin instantané
+1528|Choisir un autre vaisseau du mod, quand ses règles le permettent (0)
+1529|Détruisez des vaisseaux de l'autre équipe : la première à {0} points gagne
+1530|Détruisez le vaisseau mère de l'autre équipe et protégez le vôtre
+1531|Vaisseaux détruits dans Rumble, drapeaux dans Capture the Flag
+1532|Chacune sur une autre piste
+1533|Prenez le drapeau de l'autre équipe et rapportez-le à votre socle
+1534|Arrivée : place {0}
+1535|Drapeau perdu
+1536|Drapeau pris
+1537|Tir ami
+1538|Partez !
+1539|Objectif : {0}
+1540|Hypervitesse
+1541|Tour {0} sur {1}
+1542|Tours
+1543|Salle d'attente : aucune arène libre pour l'instant
+1544|Carte
+1545|Carte de {0}
+1546|Essaim de missiles
+1547|Personne ne gagne cette manche
+1548|Chiffres : choisir un vaisseau ou utiliser une capacité, Ctrl : RCS, Tab : tableau suivant.
+1549|De la partie ou de chaque manche
+1550|Surcharge
+1551|La surcharge consomme 1500 de votre bouclier chaque seconde
+1552|Points pour gagner
+1553|Préparez-vous pour la course
+1554|Replace votre vaisseau au milieu de la piste (R)
+1555|Qualifications
+1556|Qualifications (s)
+1557|Qualifications : votre tour le plus rapide décide de votre place au départ
+1558|R : retour sur la piste.
+1559|Courses
+1560|Au hasard : le mod le tire au sort
+1561|Recharge des capacités (s)
+1562|Manches pour gagner
+1563|Règles du mod
+1564|Bouclier des vaisseaux mères
+1565|Vaisseaux aux places du mod
+1566|Les tirs touchent aussi les vaisseaux de la même équipe
+1567|Taille des arènes
+1568|Cases de 10 unités du centre au bord
+1569|Stats de vos vaisseaux
+1570|Les zones DRS sont ouvertes : elles remplissent votre énergie
+1571|L'arène rétrécit
+1572|Le drapeau de l'équipe {0} est de retour
+1573|Le vaisseau mère
+1574|Le vaisseau mère de l'équipe {0} est détruit
+1575|Les prochains duels commencent bientôt
+1576|Les règles d'un mod du jeu avec vos vaisseaux, contre des vaisseaux pilotés par l'ordinateur. Les cartes, les pistes et les vaisseaux du mod sont lus en direct chez ses auteurs et leur appartiennent.
+1577|Les vaisseaux du mod
+1578|Les vaisseaux du mod ont un dash et pas de canons ; la plupart des autres n'ont pas de dash
+1579|L'équipe {0} gagne la manche
+1580|Les leurs
+1581|Celles du mod
+1582|Palier des vaisseaux
+1583|Durée (min)
+1584|Temps écoulé : match nul
+1585|Durée d'un duel (min)
+1586|Piste
+1587|Qui pilote le vaisseau mère de votre équipe
+1588|Gagnés - nuls - perdus
+1589|Vous êtes dans la base de l'autre équipe : elle endommage votre vaisseau
+1590|Vous êtes le vaisseau mère : les touches 1 à 5 utilisent ses capacités
+1591|Votre duel contre {0}
+1592|Votre vaisseau
+1593|il faut au moins un vaisseau
+1594|le script de ce mod a changé
+1595|{0} a rapporté le drapeau : un point pour l'équipe {1}
+1596|{0} termine à la place {1}
+1597|{0} a le tour le plus rapide : {1}
+1598|{0} a le drapeau de l'équipe {1}
+1599|{0} a gardé le drapeau trop longtemps : il est de retour sur son socle
+1600|{0} a rapporté le drapeau de l'équipe {1}
+1601|{0} gagne le duel contre {1}
