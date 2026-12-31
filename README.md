@@ -133,6 +133,7 @@ every ship) and the [Starblast Sector Index](https://github.com/4330cfHelioChrom
 
 `mcp/` is an [MCP](https://modelcontextprotocol.io) server: a program on your own computer that gives an AI such as Claude tools to write a ship, look at it, edit it, test fly it and open it in the Studio. It needs Node.js 20 or newer and no packages.
 
+- **With the desktop program** (1.9.0 or newer): Help → Build ships with an AI (MCP)…, once. The program carries this server and puts it into `.starblast-ship-studio` in the home folder at every start, so updating the program updates the server. `mcp/current.js`: a running server (also the Claude Desktop extension) looks there before a request and every 30 seconds, and hands over to a copy that is not older, without a restart of Claude; it tells Claude when the list of tools has changed.
 - **Claude Desktop**: install `ship-studio.mcpb` ([download](https://4330cfheliochrome.github.io/starblast-ship-studio/ship-studio.mcpb), made by `node build.js`) under Settings → Desktop app → Extensions → Manage → Advanced settings → Install Extension… (Node.js is built in there).
 - **Claude Code**: `claude mcp add --scope user ship-studio -- node /path/to/starblast-ship-studio/mcp/server.js`
 - **Other programs**: command `node`, argument the path of `mcp/server.js`. Settings: `SHIP_STUDIO_DIR` (folder of the ships, default `Starblast Ships` in the home folder), `SHIP_STUDIO_URL` (the Studio to open).
