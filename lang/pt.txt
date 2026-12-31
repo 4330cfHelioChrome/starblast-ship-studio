@@ -1046,3 +1046,135 @@
 1292|Esta série ainda não tem naves.
 1293|Nenhuma nave da série pôde ser lida.
 1294|Já há uma exportação em andamento.
+1295|Partida
+1296|Partida…
+1297|Partida: jogue em equipes ou sobrevivência com uma série de naves contra naves pilotadas pelo computador
+1298|Um jogo como os modos equipes ou sobrevivência do Starblast.io, contra naves pilotadas pelo computador. As naves das séries existentes são lidas ao vivo dos scripts dos seus autores e pertencem a eles.
+1299|Equipes
+1300|Sobrevivência
+1301|Série de naves
+1302|Classe
+1303|Todas as classes
+1304|Primeira nave
+1305|Nível dos bots
+1306|Jogadores e mapa
+1307|Equipes
+1308|Quantas equipes jogam. 0 em sobrevivência: cada um por si
+1309|Bots
+1310|Naves pilotadas pelo computador, repartidas por todas as equipes
+1311|Tamanho do mapa
+1312|Quadrados de 10 unidades por lado. O mapa não tem borda: o que sai por um lado volta pelo outro
+1313|Padrão do mapa
+1314|O número do campo de asteroides: o mesmo número dá o mesmo campo
+1315|Aleatório
+1316|Vidas
+1317|Destruída tantas vezes, uma nave volta à anterior
+1318|Nível máximo
+1319|As naves não podem passar deste nível
+1320|Fase final após (min)
+1321|Então cada um tem uma vida, ninguém volta e a gravidade curva o rumo de todas as naves
+1322|Fase final no nível
+1323|Também começa quando uma nave chega a este nível; 8 = nunca
+1324|Fatores
+1325|Quantas gemas tem um asteroide
+1326|Resistência dos asteroides
+1327|Quanto aguenta um asteroide
+1328|Velocidade das naves
+1329|1,2 nos modos equipes e sobrevivência
+1330|Atrito
+1331|Rapidez com que uma nave perde velocidade; 0 = continua a deslizar
+1332|Dos disparos, das armas e dos choques entre naves
+1333|Regeneração do escudo
+1334|Regeneração de energia
+1335|Custo de uma melhoria
+1336|1 = cinco gemas por cada nível da nave
+1337|Custo da nave seguinte
+1338|É também o tamanho do porão: 1 = 20 × nível × nível gemas
+1339|Estações
+1340|Quantos depósitos, módulos de reaparecimento e peças de estrutura tem uma estação
+1341|Pequena
+1342|Média
+1343|Grande
+1344|Enorme
+1345|Custo de melhoria
+1346|1 = 800 gemas para o nível 2 e o dobro por cada nível seguinte
+1347|Quanto aguenta cada parte de uma estação
+1348|Custo de reparação
+1349|Gemas que recuperam uma parte destruída, como fração do custo de melhoria
+1350|No depósito uma nave pode colocar os canhões em modo reparação: os disparos reparam os amigos e a estação
+1351|Reparação
+1352|Valores padrão
+1353|Começar
+1354|A sua série: {0}
+1355|Só a nave do editor
+1356|Carregando a lista de séries…
+1357|Carregando as naves…
+1358|Carregando as naves… {0} de {1}
+1359|Não foi possível carregar a lista: {0}
+1360|Não foi possível carregar a série: {0}
+1361|Uma partida precisa de WebGL, que este navegador não oferece
+1362|Não foi possível começar a partida: {0}
+1363|Não foi possível ler do jogo os modelos das estações: formas simples são usadas
+1364|Extraia gemas, leve-as ao depósito da sua estação e destrua as estações das outras equipes
+1365|Extraia gemas, melhore a sua nave e seja o último
+1366|As oito estatísticas da nave (teclas 1 a 8)
+1367|Pontos
+1368|Todas as naves da partida (Tab)
+1369|Menu
+1370|Pausa, novas configurações, sair (Esc)
+1371|Radar
+1372|Pontos
+1373|Capacidade do escudo
+1374|Capacidade de energia
+1375|Dano do laser
+1376|Velocidade do laser
+1377|Agilidade
+1378|Cada uma custa {0} gemas
+1379|Vidas: {0}
+1380|Mais uma vida
+1381|A sua estação tem de crescer antes de poder melhorar: leve gemas para ela
+1382|Este é o seu nível máximo
+1383|Fora
+1384|Gemas da estação: {0} de {1}
+1385|Naves restantes: {0}
+1386|Fase final em {0}
+1387|Depósito
+1388|Sair do depósito
+1389|Créditos: {0}
+1390|Pode ficar {0} s
+1391|Os meus disparos reparam os amigos e a estação
+1392|Piloto
+1393|Perdidas
+1394|Em pausa
+1395|Mouse: apontar; botão esquerdo dispara, botão direito impulsiona. Setas e Espaço: virar, impulsionar, disparar.
+1396|1 a 8: estatísticas, 9 e 0: nave seguinte, Alt ou E: lançar, Shift: arma seguinte, Ctrl: RCS, Tab: pontos, Enter: sair do depósito.
+1397|Continuar
+1398|Novas configurações
+1399|Sair da partida
+1400|Está fora
+1401|Assistir
+1402|Ganhou
+1403|Ganha a equipe {0}
+1404|{0} ganha
+1405|Não resta ninguém
+1406|Tempo: {0}
+1407|Começa a sobrevivência: uma vida cada um, ganha o último
+1408|Uma parte da sua estação foi reparada
+1409|A sua estação está agora no nível {0}
+1410|A sua estação está sendo atacada
+1411|A equipe {0} está fora
+1412|Destruiu {0}
+1413|{0} destruiu você
+1414|A sua nave foi destruída
+1415|Sem vidas: volta a {0}
+1416|De um mod existente
+1417|De um mod existente…
+1418|Traz uma série de naves do jogo ou de um mod: Vanilla, Nautic, U-Series, MCST …
+1419|Criar a série
+1420|Cada nave é lida do script do seu autor e guardada na sua biblioteca, para experimentar e alterar. As naves pertencem aos seus autores: peça permissão a eles antes de publicar algo feito a partir delas.
+1421|não há nenhuma nave
+1422|não há nenhuma série aberta
+1423|nenhuma nave tem estatísticas para voar
+1424|A série não tem nenhuma nave que possa voar
+1425|esta série já não está na lista
+1426|não foi possível ler nenhuma nave
