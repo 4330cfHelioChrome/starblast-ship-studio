@@ -76,3 +76,13 @@ test('the packed server holds every file it needs, and its manifest lists the to
 test('the ships of the game are read from the same places as in the Studio', () => {
   const html = fs.readFileSync('index.html', 'utf8'); for (const u of [Ships.INDEX_URL, Ships.PMGL_URL, Ships.ARCHIVE_URL, ...Object.entries(Ships.PMGL_FILE).map(([k, f]) => `${k}: '${f}'`)]) assert.ok(html.includes(u), u);
 });
+test('an update of the Studio program brings its server: a running one hands over, an older or damaged copy is not used', async () => {
+  const at = path.join(dir, 'program'), put = (name, version, text) => { fs.mkdirSync(path.join(at, name, 'mcp'), { recursive: true }); fs.writeFileSync(path.join(at, name, 'mcp', 'server.js'), text); fs.writeFileSync(path.join(at, 'current.json'), JSON.stringify({ dir: name, version, program: '9.9.9' })); };
+  const fake = v => `module.exports = { VERSION: '${v}', listed: [{ name: 'new_tool' }], answer: async m => ({ from: '${v}', method: m.method }) };`, p = spawn(process.execPath, ['mcp/server.js'], { env: { ...process.env, SHIP_STUDIO_HOME: at } }), got = []; let rest = '';
+  p.stdout.on('data', d => { rest += d; const L = rest.split('\n'); rest = L.pop(); got.push(...L.map(l => JSON.parse(l))); });
+  const ask = async (id, method, params) => { p.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n'); for (let t = 0; t < 200 && !got.some(m => m.id === id); t++) await new Promise(ok => setTimeout(ok, 25)); return got.find(m => m.id === id).result; };
+  try {
+    assert.equal((await ask(1, 'initialize', {})).capabilities.tools.listChanged, true); put('old', '0.1.0', fake('0.1.0')); assert.ok((await ask(2, 'tools/list')).tools.length > 10, 'older'); put('bad', '9.0.0', 'nonsense('); assert.ok((await ask(3, 'tools/list')).tools.length > 10, 'damaged'); put('..', '9.0.0', fake('x')); assert.ok((await ask(4, 'tools/list')).tools.length > 10, 'outside');
+    put('new', '9.0.0', fake('9.0.0')); assert.equal((await ask(5, 'tools/list')).from, '9.0.0'); assert.ok(got.some(m => m.method === 'notifications/tools/list_changed')); put('newer', '9.0.1', fake('9.0.1')); assert.equal((await ask(6, 'ping')).from, '9.0.1');
+  } finally { p.kill(); }
+});
