@@ -1187,3 +1187,4 @@
 1438|1 à 8 : caractéristiques, 9 et 0 : vaisseau suivant, Alt ou E : lancer, Maj : arme suivante, Ctrl : RCS, Tab : tableau suivant, Entrée : quitter le dépôt.
 1439|Remplissez les stations pour débloquer de nouveaux paliers
 1440|Attention : bouclier désactivé
+1441|À bord
