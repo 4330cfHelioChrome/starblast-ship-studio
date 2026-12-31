@@ -147,3 +147,6 @@ test('the steering circle turns the ship with a small push, thrusts past the rin
   assert.equal(C.stick(33, 0, S, true).thrust, true); assert.equal(C.stick(33, 0, S, false).thrust, false); assert.equal(C.stick(29, 0, S, true).thrust, false);
   const far = C.stick(300, 400, S); near(far.aim, Math.atan2(4, 3)); assert.ok(far.thrust && Math.hypot(far.x, far.y) < S); near(C.stick(10, 5, S).x, 10);
 });
+test('a ship that has just come back: its highlight goes on and off twice a second, and ends', () => {
+  const on = Array.from({ length: 121 }, (_, t) => C.guard(120 - t)); assert.equal(on[0], 0); assert.equal(on[120], 0); assert.equal(on.filter(Boolean).length, 60); assert.equal(on.filter((v, i) => v && !on[i - 1]).length, 4); assert.equal(C.guard(50, true), .5); assert.equal(C.guard(0, true), 0);
+});
