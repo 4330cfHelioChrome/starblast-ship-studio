@@ -1188,3 +1188,4 @@
 1439|Remplissez les stations pour débloquer de nouveaux paliers
 1440|Attention : bouclier désactivé
 1441|À bord
+1442|Un vaisseau peut porter autant de pods que son palier
