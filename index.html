@@ -1665,7 +1665,7 @@ async function pickFound(i) {
   const x = found[i]; if (!x) return;
   if (comparing) {
     $('shipStatus').textContent = `Loading ${x.name}…`;
-    try { const r = await liveObject({ id: x.set, archive: x.archive }, x); StudioFlight.setCompare({ ...r.ship, name: x.name }); $('findDlg').close(); }
+    try { const r = await liveObject({ id: x.set, archive: x.archive }, x); StudioFlight.setCompare({ ...FlightCore.sized(r.ship, ShipModel.build), name: x.name }); $('findDlg').close(); }
     catch (e) { $('shipStatus').textContent = 'Could not load ' + x.name + ': ' + e.message; }
     return;
   }
@@ -1693,7 +1693,7 @@ async function shipToCode(ship) {                       // the editor's CoffeeSc
 }
 Workspace.init({ markSaved, viewer, getCode: () => $('codeText').value, setCode, toCode: shipToCode, showShip, setCodeText, codeReady, toCodeSync, status: t => { $('codeStatus').textContent = t; } });
 StudioFlight.init({ series: () => (window.StudioSeries ? StudioSeries.tree() : null), viewer, front: () => pane('model'), run: runEditorCode, getShip: Workspace.ship, pick: title => openFind(true, typeof title === 'string' ? title : undefined) });
-StudioSets.init({ index: indexData, live: liveObject });
+StudioSets.init({ index: indexData, live: async (set, ship) => { const r = await liveObject(set, ship); return { ...r, ship: FlightCore.sized(r.ship, ShipModel.build) }; } });
 StudioMatch.init({ viewer, front: () => pane('model'), run: runEditorCode, own: () => (window.StudioSeries ? StudioSeries.tree() : null), ship: Workspace.ship });
 // the desktop program shows here what an AI builds (see mcp/): code that differs from what was last loaded or saved is the user's and is never replaced
 AiBuild.init({ viewer, read: async text => { const s = { ...(await readPasted(text)).ships[0].ship }; delete s.typespec; return s; }, text: () => $('codeText').value, busy: () => Workspace.pending() || $('codeText').value !== clean, done: async (text, fit) => { await setCode(text, !fit); markSaved(); } });
