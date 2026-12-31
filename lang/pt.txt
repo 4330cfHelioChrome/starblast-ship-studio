@@ -959,3 +959,4 @@
 1205|Gemas cheias
 1206|As gemas a bordo: recebem o dano quando o escudo acaba
 1207|Gemas
+1208|A IA está construindo: {0} ({1} de {2})
