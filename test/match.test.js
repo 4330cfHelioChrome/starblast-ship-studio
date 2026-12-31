@@ -47,11 +47,11 @@ test('the own station stops a ship from every side, and its depot opens only at 
     if (off < .35) assert.equal(o.dock, d, 'through the entrance ' + i); if (off > 1.2) { assert.equal(o.dock, null, 'not from the side ' + i); assert.ok(near > .8 * h.k, 'not through the wall ' + i + ' ' + near); } assert.equal(o.deaths, 0);
   }
 });
-test('friends push each other without damage, foes with it', () => {
-  for (const [team, hurt] of [[0, false], [1, true]]) {
+test('ships that touch push and hurt each other, friends too, but friends get no points for it', () => {
+  for (const team of [0, 1]) {
     const M = make('team', { bots: 2, teams: 2 }), a = M.ships[0], b = M.ships.find(o => o !== a && o.team === team) || M.ships.find(o => o !== a); b.team = team; a.team = 0; const x = M.stations[0].x + 200, y = M.stations[0].y; M.rocks.fill(null);
     for (const [o, d, v] of [[a, 0, .3], [b, a.hull.reach + b.hull.reach + 1, -.3]]) { o.bot = false; o.dock = null; o.down = o.safe = o.loose = o.undock = 0; Object.assign(o.u, { thrust: false, back: false, fire: false, launch: false }); Object.assign(o.s, { x: x + d, y, r: 0, vx: v, vy: 0 }); o.u.aim = 0; o.shield = o.arm.full; }
-    let low = 1, near = Infinity; for (let i = 0; i < 90; i++) { M.step(); low = Math.min(low, a.shield / a.arm.full); near = Math.min(near, M.d1(b.s.x - a.s.x)); } assert.ok(near > 0, 'they went through each other'); assert.ok(b.s.vx > -.05 || M.d1(b.s.x - a.s.x) > near); assert.equal(low < 1, hurt);
+    let low = 1, near = Infinity; for (let i = 0; i < 90; i++) { M.step(); low = Math.min(low, a.shield / a.arm.full); near = Math.min(near, M.d1(b.s.x - a.s.x)); } assert.ok(near > 0, 'they went through each other'); assert.ok(b.s.vx > -.05 || M.d1(b.s.x - a.s.x) > near); assert.ok(low < 1); assert.equal(a.hitBy === b, team === 1);
   }
 });
 test('without a spawn module the ships of a team come back somewhere else and without protection', () => {
