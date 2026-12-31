@@ -1260,3 +1260,87 @@
 1515|Copied. Paste it at starblast.io/modding.html and run it there.
 1516|Copying did not work: save it as a file instead
 1517|Saved. Open the file, copy everything and paste it at starblast.io/modding.html.
+1518|0 = the race starts at once
+1519|0: the ships of the mod.
+1520|A draw
+1521|A mothership must not stay in its own base: it is damaged there
+1522|A normal ship
+1523|Absolute control
+1524|Aqua
+1525|Back to the track
+1526|Best lap
+1527|Burst heal
+1528|Choose another ship of the mod, where its rules allow it (0)
+1529|Destroy ships of the other team: the first team with {0} points wins
+1530|Destroy the mothership of the other team and protect your own
+1531|Destroyed ships in Rumble, flags in Capture the Flag
+1532|Each on another track
+1533|Fetch the flag of the other team and bring it to your own stand
+1534|Finished: place {0}
+1535|Flag lost
+1536|Flag taken
+1537|Friendly fire
+1538|Go!
+1539|Goal: {0}
+1540|Hyperspeed
+1541|Lap {0} of {1}
+1542|Laps
+1543|Lobby: waiting for a free arena
+1544|Map
+1545|Map by {0}
+1546|Missile swarm
+1547|Nobody wins this round
+1548|Numbers: choose a ship or use an ability, Ctrl: RCS, Tab: next board.
+1549|Of the game, or of every round
+1550|Overdrive
+1551|Overdrive takes 1500 of your shield every second
+1552|Points to win
+1553|Prepare for the race
+1554|Puts your ship back in the middle of the track (R)
+1555|Qualification
+1556|Qualification (s)
+1557|Qualification: your fastest lap decides your place at the start
+1558|R: back to the track.
+1559|Races
+1560|Random: the mod draws it
+1561|Recharge of the abilities (s)
+1562|Rounds to win
+1563|Rules of the mod
+1564|Shield of the motherships
+1565|Ships at the places of the mod
+1566|Shots also hit the ships of the own team
+1567|Size of the arenas
+1568|Squares of 10 units from the middle to the edge
+1569|Stats of your ships
+1570|The DRS zones are open: they fill your energy
+1571|The arena is shrinking
+1572|The flag of the {0} team is back
+1573|The mothership
+1574|The mothership of the {0} team is destroyed
+1575|The next duels start soon
+1576|The rules of a game mod with your ships, against ships that the computer flies. Maps, tracks and the ships of the mod are read live from its authors and belong to them.
+1577|The ships of the mod
+1578|The ships of the mod have a dash and no guns; most other ships cannot dash
+1579|The {0} team wins the round
+1580|Their own
+1581|Those of the mod
+1582|Tier of the ships
+1583|Time (min)
+1584|Time is up: a draw
+1585|Time of a duel (min)
+1586|Track
+1587|Who flies the mothership of your team
+1588|Won - drawn - lost
+1589|You are in the base of the other team: it damages your ship
+1590|You are the mothership: keys 1 to 5 use its abilities
+1591|Your duel against {0}
+1592|Your ship
+1593|at least one ship is needed
+1594|the script of this mod has changed
+1595|{0} brought the flag home: a point for the {1} team
+1596|{0} finishes in place {1}
+1597|{0} has the fastest lap: {1}
+1598|{0} has the flag of the {1} team
+1599|{0} held the flag for too long: it is back at its stand
+1600|{0} returned the flag of the {1} team
+1601|{0} wins the duel against {1}
