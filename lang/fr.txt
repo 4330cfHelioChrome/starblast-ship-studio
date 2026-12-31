@@ -1130,7 +1130,6 @@
 1377|Agilité
 1378|Chacune coûte {0} gemmes
 1380|Une vie de plus
-1381|Votre station doit grandir avant votre prochaine amélioration : apportez-lui des gemmes
 1382|C'est votre palier maximal
 1383|Éliminée
 1385|Vaisseaux restants : {0}
@@ -1186,3 +1185,5 @@
 1436|Votre équipe attaque la station : {0}
 1437|Votre équipe se replie
 1438|1 à 8 : caractéristiques, 9 et 0 : vaisseau suivant, Alt ou E : lancer, Maj : arme suivante, Ctrl : RCS, Tab : tableau suivant, Entrée : quitter le dépôt.
+1439|Remplissez les stations pour débloquer de nouveaux paliers
+1440|Attention : bouclier désactivé
