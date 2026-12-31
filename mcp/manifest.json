@@ -2,9 +2,9 @@
   "manifest_version": "0.3",
   "name": "starblast-ship-studio",
   "display_name": "Starblast Ship Studio",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Build Starblast.io ships with Claude and test fly them.",
-  "long_description": "Claude writes a ship, looks at pictures of it, edits it, measures it in a test flight, lets it fight aliens and other ships, and opens it in Starblast Ship Studio in your browser. Unofficial tool, not affiliated with Neuronality.",
+  "long_description": "Claude writes a ship, looks at pictures of it, edits it, measures it in a test flight, lets it fight aliens and other ships, and shows it in the Starblast Ship Studio program while that is running, or opens it in your browser. Unofficial tool, not affiliated with Neuronality.",
   "author": {
     "name": "4330cfHelioChrome",
     "url": "https://github.com/4330cfHelioChrome"
