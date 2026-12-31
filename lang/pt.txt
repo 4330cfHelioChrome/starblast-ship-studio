@@ -1260,3 +1260,87 @@
 1515|Copiado. Cole em starblast.io/modding.html e execute lá.
 1516|Não foi possível copiar: salve como arquivo
 1517|Salvo. Abra o arquivo, copie tudo e cole em starblast.io/modding.html.
+1518|0 = a corrida começa na hora
+1519|0: as naves do mod.
+1520|Empate
+1521|Uma nave-mãe não deve ficar na própria base: ali ela sofre dano
+1522|Uma nave normal
+1523|Controle absoluto
+1524|Verde-água
+1525|Voltar à pista
+1526|Melhor volta
+1527|Cura instantânea
+1528|Escolhe outra nave do mod, quando as regras permitem (0)
+1529|Destrua naves da outra equipe: vence a primeira a chegar a {0} pontos
+1530|Destrua a nave-mãe da outra equipe e proteja a sua
+1531|Naves destruídas em Rumble, bandeiras em Capture the Flag
+1532|Cada uma em outra pista
+1533|Pegue a bandeira da outra equipe e leve-a para a sua base
+1534|Você terminou: posição {0}
+1535|Bandeira perdida
+1536|Bandeira tomada
+1537|Fogo amigo
+1538|Já!
+1539|Meta: {0}
+1540|Hipervelocidade
+1541|Volta {0} de {1}
+1542|Voltas
+1543|Sala de espera: aguardando uma arena livre
+1544|Mapa
+1545|Mapa de {0}
+1546|Enxame de mísseis
+1547|Ninguém vence esta rodada
+1548|Números: escolher uma nave ou usar uma habilidade, Ctrl: RCS, Tab: próximo quadro.
+1549|Da partida ou de cada rodada
+1550|Sobrecarga
+1551|A sobrecarga consome 1500 do seu escudo por segundo
+1552|Pontos para vencer
+1553|Prepare-se para a corrida
+1554|Coloca sua nave de volta no meio da pista (R)
+1555|Classificação
+1556|Classificação (s)
+1557|Classificação: sua volta mais rápida define sua posição de largada
+1558|R: voltar à pista.
+1559|Corridas
+1560|Aleatório: o mod sorteia
+1561|Recarga das habilidades (s)
+1562|Rodadas para vencer
+1563|Regras do mod
+1564|Escudo das naves-mãe
+1565|Naves nos lugares do mod
+1566|Os tiros também atingem as naves da própria equipe
+1567|Tamanho das arenas
+1568|Quadrados de 10 unidades do centro à borda
+1569|Atributos das suas naves
+1570|As zonas DRS estão abertas: elas enchem sua energia
+1571|A arena está encolhendo
+1572|A bandeira da equipe {0} voltou
+1573|A nave-mãe
+1574|A nave-mãe da equipe {0} foi destruída
+1575|Os próximos duelos começam em breve
+1576|As regras de um mod do jogo com as suas naves, contra naves pilotadas pelo computador. Os mapas, as pistas e as naves do mod são lidos ao vivo dos seus autores e pertencem a eles.
+1577|As naves do mod
+1578|As naves do mod têm dash e não têm canhões; a maioria das outras não tem dash
+1579|A equipe {0} vence a rodada
+1580|Os delas
+1581|Os do mod
+1582|Nível das naves
+1583|Tempo (min)
+1584|Tempo esgotado: empate
+1585|Tempo de um duelo (min)
+1586|Pista
+1587|Quem pilota a nave-mãe da sua equipe
+1588|Vitórias - empates - derrotas
+1589|Você está na base da outra equipe: ela danifica sua nave
+1590|Você é a nave-mãe: as teclas 1 a 5 usam as habilidades
+1591|Seu duelo contra {0}
+1592|Sua nave
+1593|é preciso ao menos uma nave
+1594|o script deste mod mudou
+1595|{0} trouxe a bandeira: um ponto para a equipe {1}
+1596|{0} termina na posição {1}
+1597|{0} tem a volta mais rápida: {1}
+1598|{0} está com a bandeira da equipe {1}
+1599|{0} ficou tempo demais com a bandeira: ela voltou ao lugar
+1600|{0} devolveu a bandeira da equipe {1}
+1601|{0} vence o duelo contra {1}
