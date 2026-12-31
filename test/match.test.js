@@ -50,3 +50,13 @@ test('the parts of a station: read from the page of the game as it is written th
   const part = (type, hook) => `add({type:"${type}",${hook ? `hook:"${hook}",` : ''}id:"x",generate(t){const e=new Zz9(t).qQ1(4);const n={type:"${type}",size:.5,bodies:[]};n.bodies.main={v:e};return n}})`, page = `a;(STATION_MODULES=new this.StationModules).${[part('deposit'), part('spawning'), ...['N', 'NS', 'NE', 'NES', 'NESW'].map(h => part('structure', h))].join(',STATION_MODULES.')},this.StationModel=class{}`;
   const o = N.sort(JSON.parse(JSON.stringify(new Function(N.program(page))()))); assert.equal(o.NES.length, 3); assert.ok(o.deposit[0].bodies.main.v < 4); assert.throws(() => N.program('nothing')); for (const k in N.plain) for (const m of N.plain[k]) assert.ok(build({ ...m, name: k, size: .5 }).faces.length > 20);
 });
+test('every bot has a name of the game, a job and a ship tree that can be flown', () => {
+  const M = make('team', { bots: 17, teams: 3 }), by = new Map(ships.map(e => [e.code, e])), bots = M.ships.filter(o => o.bot); assert.ok(bots.every(o => K.NAMES.includes(o.call))); assert.equal(new Set(bots.map(o => o.call)).size, bots.length); assert.equal(K.NAMES.length, 44);
+  for (const o of bots) { assert.ok(K.ROLES[o.role]); assert.equal(o.tree[0], o.code); o.tree.slice(1).forEach((c, i) => assert.ok(by.get(o.tree[i]).next.includes(c))); }
+  for (const t of [0, 1, 2]) for (const r of ['miner', 'fighter', 'raider', 'support']) assert.ok(M.ships.some(o => o.team === t && o.role === r), t + r); const many = make('team', { bots: 60, teams: 2 }).ships.map(o => o.call); assert.equal(new Set(many).size, many.length, 'more bots than names');
+});
+test('a team attacks when it is strong enough or a station is weak, and not at the start', () => {
+  const go = (level, hurt, minutes) => { const M = make('team', { bots: 12, teams: 2, map: 60 }, { player: false }); M.tick = minutes * 3600; for (const o of M.ships) { const e = ships.find(q => q.level === (o.team ? 1 : level)); Object.assign(o, { entry: e, level: e.level, code: e.code }); } if (hurt) for (const m of M.stations[1].modules.slice(1)) m.alive = false; run(M, 400); return M.stations[0].raid; };
+  assert.ok(!go(1, false, 3)); assert.ok(go(4, true, 12)); const r = go(4, true, 30); assert.equal(r.target.team, 1); assert.ok(r.with.size >= 2);
+});
+test('the best of a team: destroyed ships, gems, healing', () => { const M = make('team', { bots: 5, teams: 2 }), [a, b] = M.ships.filter(o => o.team === 1); a.kills = 2; b.kills = 1; b.given = 50; assert.deepEqual(M.best(1), { killer: a, giver: b, healer: null }); assert.equal(M.best(0).killer, null); });
