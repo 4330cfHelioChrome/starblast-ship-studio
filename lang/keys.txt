@@ -1046,3 +1046,135 @@
 1292|This series has no ships yet.
 1293|No ship of the series could be read.
 1294|An export is running already.
+1295|Match
+1296|Match…
+1297|Match: play a Team or Survival game with a ship series against ships that the computer flies
+1298|A game like Team or Survival in Starblast.io, against ships that the computer flies. Ships of existing series are read live from the scripts of their authors and belong to them.
+1299|Team
+1300|Survival
+1301|Ship series
+1302|Class
+1303|All classes
+1304|First ship
+1305|Bots play
+1306|Players and map
+1307|Teams
+1308|How many teams play. 0 in Survival: everyone for themselves
+1309|Bots
+1310|Ships that the computer flies, spread over all teams
+1311|Map size
+1312|Squares of 10 units along each side. The map has no edge: what leaves it on one side comes back on the other
+1313|Map pattern
+1314|The number of the asteroid field: the same number gives the same field
+1315|Random
+1316|Lives
+1317|Destroyed as often as this, a ship falls back to the one before it
+1318|Highest tier
+1319|Ships cannot be upgraded beyond this tier
+1320|Last phase after (min)
+1321|Then everyone has one life, nobody comes back, and gravity bends the way of every ship
+1322|Last phase at tier
+1323|It also starts when a ship reaches this tier; 8 = never
+1324|Factors
+1325|How many gems an asteroid holds
+1326|Asteroid strength
+1327|How much an asteroid can take
+1328|Ship speed
+1329|1.2 in Team and Survival games
+1330|Friction
+1331|How quickly a ship loses its speed; 0 = it glides on
+1332|Of shots, weapons and collisions between ships
+1333|Shield regeneration
+1334|Energy regeneration
+1335|Cost of a stat upgrade
+1336|1 = five gems for every tier of the ship
+1337|Cost of the next ship
+1338|It is also the size of the cargo: 1 = 20 × tier × tier gems
+1339|Stations
+1340|How many depots, spawn modules and structure parts a station has
+1341|Small
+1342|Average
+1343|Big
+1344|Huge
+1345|Upgrade cost
+1346|1 = 800 gems for level 2, and twice as many for every further level
+1347|How much every part of a station can take
+1348|Repair cost
+1349|Gems that bring a destroyed part back, as a share of the upgrade cost
+1350|In the depot a ship can switch its guns to healing: its shots then repair friends and the station
+1351|Healing
+1352|Standard values
+1353|Start
+1354|Your series: {0}
+1355|Only the ship in the editor
+1356|Loading the list of series…
+1357|Loading the ships…
+1358|Loading the ships… {0} of {1}
+1359|Could not load the list: {0}
+1360|Could not load the series: {0}
+1361|A match needs WebGL, which this browser does not offer
+1362|The match could not be started: {0}
+1363|The station models could not be read from the game: plain shapes stand in
+1364|Dig for gems, bring them to the depot of your station and destroy the stations of the other teams
+1365|Dig for gems, upgrade your ship and be the last one
+1366|The eight stats of the ship (keys 1 to 8)
+1367|Scores
+1368|All ships of the match (Tab)
+1369|Menu
+1370|Pause, new settings, leave (Esc)
+1371|Radar
+1372|Score
+1373|Shield capacity
+1374|Energy capacity
+1375|Laser damage
+1376|Laser speed
+1377|Agility
+1378|Each costs {0} gems
+1379|Lives: {0}
+1380|One more life
+1381|Your station must grow before you can upgrade: bring it gems
+1382|This is your highest tier
+1383|Out
+1384|Gems of the station: {0} of {1}
+1385|Ships left: {0}
+1386|Last phase in {0}
+1387|Depot
+1388|Leave the depot
+1389|Credits: {0}
+1390|You can stay {0} s
+1391|My shots heal friends and the station
+1392|Pilot
+1393|Lost
+1394|Paused
+1395|Mouse: aim, left button fires, right button thrusts. Arrow keys, Space: turn, thrust, fire.
+1396|1 to 8: stats, 9 and 0: next ship, Alt or E: launch, Shift: next weapon, Ctrl: RCS, Tab: scores, Enter: leave the depot.
+1397|Go on
+1398|New settings
+1399|Leave the match
+1400|You are out
+1401|Watch
+1402|You win
+1403|The {0} team wins
+1404|{0} wins
+1405|Nobody is left
+1406|Time: {0}
+1407|Survival starts: one life each, the last one wins
+1408|A part of your station was repaired
+1409|Your station is now level {0}
+1410|Your station is under attack
+1411|The {0} team is out
+1412|You destroyed {0}
+1413|{0} destroyed you
+1414|Your ship was destroyed
+1415|No lives left: back to {0}
+1416|From an existing mod
+1417|From an existing mod…
+1418|Take over a ship series of the game or a mod: Vanilla, Nautic, U-Series, MCST …
+1419|Make the series
+1420|Every ship is read from the script of its author and saved in your ship library, to try and to change. The ships belong to their authors: ask them before you publish anything made from them.
+1421|there is no ship
+1422|no series is open
+1423|no ship has the stats to fly
+1424|The series has no ship to fly
+1425|this series is not in the list any more
+1426|no ship could be read
