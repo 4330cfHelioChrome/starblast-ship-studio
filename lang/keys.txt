@@ -1188,3 +1188,4 @@
 1439|Fill stations to unlock new tiers
 1440|Warning: shield disabled
 1441|On board
+1442|A ship has room for as many pods as its tier
