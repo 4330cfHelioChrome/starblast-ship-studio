@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Starblast Ship Studio as an MCP server: tools with which an AI writes a ship, looks at it, edits it and test flies it. It speaks JSON-RPC over stdin and stdout (one message per line),
 // needs Node.js 20 or newer and nothing to install. Everything runs on this computer; only the ships and alien models of the game are read from the internet.
-//   node mcp/server.js            settings: SHIP_STUDIO_DIR (the folder of the ships, "Starblast Ships" in the home folder), SHIP_STUDIO_URL (the Studio that open_in_studio opens)
+//   node mcp/server.js            settings: SHIP_STUDIO_DIR (the folder of the ships, "Starblast Ships" in the home folder), SHIP_STUDIO_URL (the Studio that open_in_studio opens when the Studio program is not running)
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), { spawn } = require('child_process');
-const Code = require('./code.js'), Pic = require('./picture.js'), Fly = require('./flight.js'), Ships = require('./ships.js');
+const Code = require('./code.js'), Pic = require('./picture.js'), Fly = require('./flight.js'), Ships = require('./ships.js'), Desktop = require('./desktop.js');
 const Edit = require('../ship-edit.js'), Model = require('../model.js'), A = require('../aliens.js'), C = require('../flight.js'), { TEMPLATES } = require('../templates.js');
 const site = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'site.json'), 'utf8')); } catch (e) { return {}; } })();       // written by build.js into the packed server
 const VERSION = site.version || '1.0.0', STUDIO = process.env.SHIP_STUDIO_URL || site.url || 'https://4330cfheliochrome.github.io/starblast-ship-studio/';
@@ -16,7 +16,9 @@ function check(ship) {
   const m = Model.build(ship), e = C.extent(m), W = Edit.validate(ship);
   return { problems: W.length ? W.map(w => `${w.level === 'error' ? 'ERROR' : 'warning'}: ${w.msg}`) : 'none', parts: Edit.parts(ship).map(p => p.id).join(', '), faces: m.faces.length, cannons: m.guns.length, size_in_game: e ? { length: +e.length.toFixed(2), width: +e.width.toFixed(2) } : null };
 }
-const saved = (name, ship) => ({ saved: shelf.save(name, ship), ...check(ship) });
+// The Studio program, if it runs, shows every change as it is made; without it nothing is opened (open_in_studio does that)
+async function live(name) { const r = await Desktop.show(shelf.file(name), false); return r ? { studio_program: r.shown ? 'The ship is on the screen in the running Studio program: do not open a browser.' : 'Not shown. ' + r.why } : {}; }
+const saved = async (name, ship) => ({ saved: shelf.save(name, ship), ...check(ship), ...await live(name) });
 const VIEW = ['angle', 'top', 'side', 'front'];
 const show = (ship, views = VIEW, hue) => image(Pic.picture(ship, views, hue).data);
 // another ship: one of the user's, "previous" (this ship before its last change) or a ship of the game
@@ -57,15 +59,15 @@ const TOOLS = [
     input: { name: S('Name of the new ship'), template: S(TEMPLATES.map(t => `${t.id}: ${t.desc}`).join(' '), { enum: TEMPLATES.map(t => t.id) }), copy_of: S('Instead of a template: a ship of the Ship Index ("Trident", or "Name (Set)") or one of the saved ships') }, need: ['name'],
     run: async a => {
       if (!a.template === !a.copy_of) throw new Error('Give either template or copy_of.'); if (shelf.has(a.name)) throw new Error(`There is already a ship "${a.name}". Choose another name, or change it with write_ship or edit_ship.`);
-      const { ship, from } = a.template ? { ship: Code.read(TEMPLATES.find(t => t.id === a.template).code), from: 'the template ' + a.template } : await other(a.copy_of, a.name); ship.name = a.name; return [text({ from, ...saved(a.name, ship) }), show(ship)];
+      const { ship, from } = a.template ? { ship: Code.read(TEMPLATES.find(t => t.id === a.template).code), from: 'the template ' + a.template } : await other(a.copy_of, a.name); ship.name = a.name; return [text({ from, ...await saved(a.name, ship) }), show(ship)];
     } },
-  { name: 'write_ship', title: 'Write a whole ship', risky: true, description: 'Saves a whole ship from code: JSON (best), ship editor code (CoffeeScript) or a modding script with a ship in it. The code is read as plain data and never run. Replaces a ship of the same name (undo_ship brings it back). Returns problems and a picture.',
+  { name: 'write_ship', title: 'Write a whole ship', risky: true, description: 'Saves a whole ship from code: JSON (best), ship editor code (CoffeeScript) or a modding script with a ship in it. The code is read as plain data and never run. Replaces a ship of the same name (undo_ship brings it back). Returns problems and a picture. For a new ship send only the hull and the specs, then add the other parts with edit_ship: the user can watch it grow in the Studio program.',
     input: { name: S('Name to save it under'), code: { type: ['string', 'object'], description: 'The ship: a JSON object or a string of code (see how_to_build)' } }, need: ['name', 'code'],
-    run: a => { const ship = Code.read(a.code); if (!ship.name) ship.name = a.name; return [text(saved(a.name, ship)), show(ship)]; } },
+    run: async a => { const ship = Code.read(a.code); if (!ship.name) ship.name = a.name; return [text(await saved(a.name, ship)), show(ship)]; } },
   { name: 'edit_ship', title: 'Edit parts of a ship', risky: true, description: 'Changes a saved ship. Changes are applied in order, all or none. Paths: "specs.ship.speed", "bodies.main", "bodies.main.width", "bodies.main.width.2" (third entry). set also adds whole new parts. Returns problems and a picture.',
     input: { name: NAME, changes: { type: 'array', minItems: 1, maxItems: 200, description: 'set: path, value | remove: path | move: path of a part, by {x,y,z} in code units (y negative = towards the nose) | rotate: path, by degrees | scale: path, by a number or {x,y,z} | duplicate: path, name of the copy | rename: path, name', items: { type: 'object', properties: { do: { type: 'string', enum: Code.DO }, path: { type: 'string' }, value: { description: 'Any JSON value' }, by: { type: ['number', 'object'] }, name: { type: 'string' } }, required: ['do', 'path'] } }, picture: B('false: no picture (default true)') }, need: ['name', 'changes'],
-    run: a => { const ship = Code.edit(shelf.load(a.name), a.changes), out = [text(saved(a.name, ship))]; if (a.picture !== false) out.push(show(ship)); return out; } },
-  { name: 'undo_ship', title: 'Undo the last change', risky: true, description: 'Takes back the last change of a saved ship (up to 50, while the server runs).', input: { name: NAME }, need: ['name'], run: a => { const ship = shelf.undo(a.name); return [text(check(ship)), show(ship)]; } },
+    run: async a => { const ship = Code.edit(shelf.load(a.name), a.changes), out = [text(await saved(a.name, ship))]; if (a.picture !== false) out.push(show(ship)); return out; } },
+  { name: 'undo_ship', title: 'Undo the last change', risky: true, description: 'Takes back the last change of a saved ship (up to 50, while the server runs).', input: { name: NAME }, need: ['name'], run: async a => { const ship = shelf.undo(a.name); return [text({ ...check(ship), ...await live(a.name) }), show(ship)]; } },
   { name: 'read_ship', title: 'Read the code of a ship', read: true, description: 'Gives the code of a saved ship or of one part of it: JSON, ship editor code, or the modding code for a mod.',
     input: { name: NAME, part: S('Only this path, such as "bodies.main" or "specs"'), format: S('Default json', { enum: ['json', 'editor', 'modding'] }) }, need: ['name'],
     run: a => { const ship = shelf.load(a.name); if (a.part) { const v = Edit.getIn(ship, a.part); if (v === undefined) throw new Error(`There is nothing at ${a.part}. Parts: ${Edit.parts(ship).map(p => p.id).join(', ')}`); return [text(v)]; } return [text(a.format === 'editor' ? Code.write(ship) : a.format === 'modding' ? Edit.modCode(ship) : ship)]; } },
@@ -88,8 +90,11 @@ const TOOLS = [
   { name: 'duel', title: 'Duel two ships', read: true, web: true, description: 'Lets the computer fly a saved ship against another one, both equally well, for many rounds without asteroids: what an edit is worth. 50 % of the rounds means balanced. Opponent "previous" is the same ship before its last change.',
     input: { name: NAME, opponent: S('A ship of the game ("Trident", "Name (Set)"), a saved ship, or "previous"'), level: S('How well both are flown. Default normal', { enum: ['easy', 'normal', 'hard'] }), rounds: N('Default 200, at most 400', { minimum: 2, maximum: 400 }), ...FLIGHT }, need: ['name', 'opponent'],
     run: async a => { const ship = shelf.load(a.name), b = await other(a.opponent, a.name), r = Fly.duel(ship, b.ship, { up: up(a), mode: a.mode, level: a.level, rounds: Math.round(a.rounds || 200) }); return { against: b.from, ...(Number(ship.level) !== Number(b.ship.level) ? { note: `The tiers differ: ${ship.level} and ${b.ship.level}.` } : {}), ...r }; } },
-  { name: 'open_in_studio', title: 'Open a ship in the Studio', web: true, description: 'Opens a saved ship in Starblast Ship Studio in the browser of the user, where they can edit it and fly it themselves (Test flight, key V). Do this when the user wants to see or fly the ship. Also writes a page with the link beside the ship, for opening it later.',
-    input: { name: NAME, open: B('false: only write the page (default true)') }, need: ['name'], run: async a => { const f = studioPage(a.name, shelf.load(a.name)), done = a.open !== false && await open(f); return { page: f, opened: done, note: done ? 'The Studio opens in the browser.' : 'Open this page in a browser: it leads to the ship in the Studio.' }; } },
+  { name: 'open_in_studio', title: 'Open a ship in the Studio', web: true, description: 'Brings a saved ship to the front in Starblast Ship Studio, where the user can edit it and fly it themselves (Test flight, key V). It uses the Studio program if that is running, else the website in the browser of the user. Use it when the ship is finished or the user asks to see it, not to start building.',
+    input: { name: NAME, open: B('false: open nothing, only write a page with a link to the ship in the Studio, beside the ship (default true)') }, need: ['name'], run: async a => {
+      const ship = shelf.load(a.name), r = a.open === false ? null : await Desktop.show(shelf.file(a.name), true); if (r) return { opened: r.shown, in: 'the Studio program', ...(r.why ? { note: r.why } : {}) };
+      const f = studioPage(a.name, ship), done = a.open !== false && await open(f); return { page: f, opened: done, note: done ? 'The Studio program is not running, so the Studio opens in the browser.' : 'Open this page in a browser: it leads to the ship in the Studio.' };
+    } },
 ];
 
 /* ----- the protocol ----- */
@@ -110,7 +115,7 @@ async function call(name, args = {}) {
   catch (e) { return { content: [text(e instanceof Error ? e.message : String(e))], isError: true }; }
 }
 const KNOWN = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
-const HELLO = 'Build Starblast.io ships and test fly them. Read how_to_build before writing a first ship. Usual order: start_ship or write_ship, look (view_ship), edit_ship, then test_flight, fly_ship, fight_aliens and duel, edit again, and open_in_studio so that the user can fly it. Look at the picture after each larger change: parts that float or stick out are common. Unofficial tool.';
+const HELLO = 'Build Starblast.io ships and test fly them. Read how_to_build before writing a first ship. Usual order: start_ship or write_ship, look (view_ship), edit_ship, then test_flight, fly_ship, fight_aliens and duel, edit again, and open_in_studio at the end so that the user can fly it. Build with these tools alone: never open or operate the Studio website in a browser to make a ship. If the Studio program is running on this computer, the user watches there how the ship is built, part by part: so do not send the whole ship at the end, but write_ship with the hull alone first, then add cockpit, engines, cannons, wings and details in several edit_ship calls. Look at the picture after each larger change: parts that float or stick out are common. Unofficial tool.';
 async function answer(m) {
   switch (m.method) {
     case 'initialize': { const v = m.params && m.params.protocolVersion; return { protocolVersion: KNOWN.includes(v) ? v : KNOWN[0], capabilities: { tools: {} }, serverInfo: { name: 'starblast-ship-studio', title: 'Starblast Ship Studio', version: VERSION }, instructions: HELLO }; }
