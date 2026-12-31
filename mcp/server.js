@@ -3,7 +3,7 @@
 // needs Node.js 20 or newer and nothing to install. Everything runs on this computer; only the ships and alien models of the game are read from the internet.
 //   node mcp/server.js            settings: SHIP_STUDIO_DIR (the folder of the ships, "Starblast Ships" in the home folder), SHIP_STUDIO_URL (the Studio that open_in_studio opens when the Studio program is not running)
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), { spawn } = require('child_process');
-const Code = require('./code.js'), Pic = require('./picture.js'), Fly = require('./flight.js'), Ships = require('./ships.js'), Desktop = require('./desktop.js');
+const Code = require('./code.js'), Pic = require('./picture.js'), Fly = require('./flight.js'), Ships = require('./ships.js'), Desktop = require('./desktop.js'), Current = require('./current.js');
 const Edit = require('../ship-edit.js'), Model = require('../model.js'), A = require('../aliens.js'), C = require('../flight.js'), { TEMPLATES } = require('../templates.js');
 const site = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'site.json'), 'utf8')); } catch (e) { return {}; } })();       // written by build.js into the packed server
 const VERSION = site.version || '1.0.0', STUDIO = process.env.SHIP_STUDIO_URL || site.url || 'https://4330cfheliochrome.github.io/starblast-ship-studio/';
@@ -118,7 +118,7 @@ const KNOWN = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const HELLO = 'Build Starblast.io ships and test fly them. Read how_to_build before writing a first ship. Usual order: start_ship or write_ship, look (view_ship), edit_ship, then test_flight, fly_ship, fight_aliens and duel, edit again, and open_in_studio at the end so that the user can fly it. Build with these tools alone: never open or operate the Studio website in a browser to make a ship. If the Studio program is running on this computer, the user watches there how the ship is built, part by part: so do not send the whole ship at the end, but write_ship with the hull alone first, then add cockpit, engines, cannons, wings and details in several edit_ship calls. Look at the picture after each larger change: parts that float or stick out are common. Unofficial tool.';
 async function answer(m) {
   switch (m.method) {
-    case 'initialize': { const v = m.params && m.params.protocolVersion; return { protocolVersion: KNOWN.includes(v) ? v : KNOWN[0], capabilities: { tools: {} }, serverInfo: { name: 'starblast-ship-studio', title: 'Starblast Ship Studio', version: VERSION }, instructions: HELLO }; }
+    case 'initialize': { const v = m.params && m.params.protocolVersion; return { protocolVersion: KNOWN.includes(v) ? v : KNOWN[0], capabilities: { tools: { listChanged: true } }, serverInfo: { name: 'starblast-ship-studio', title: 'Starblast Ship Studio', version: VERSION }, instructions: HELLO }; }
     case 'ping': return {};
     case 'tools/list': return { tools: listed };
     case 'tools/call': return call(m.params && m.params.name, (m.params && m.params.arguments) || {});
@@ -126,15 +126,17 @@ async function answer(m) {
   }
 }
 function serve(input = process.stdin, output = process.stdout) {
-  const send = m => output.write(JSON.stringify({ jsonrpc: '2.0', ...m }) + '\n'); let rest = '', queue = Promise.resolve();
+  const send = m => output.write(JSON.stringify({ jsonrpc: '2.0', ...m }) + '\n'); let rest = '', queue = Promise.resolve(), now = { answer, listed, version: VERSION, shelf, file: __filename };
+  // an update of the Studio program brings a newer server: from the next request on that one answers, without a restart of Claude
+  const fresh = () => { const n = Current.other(now); if (!n) return; const same = JSON.stringify(n.listed) === JSON.stringify(now.listed); if (n.shelf) n.shelf.past = now.shelf.past; now = n; if (met && !same) send({ method: 'notifications/tools/list_changed' }); }; let met = false; fresh(); setInterval(() => { queue = queue.then(fresh); }, 30000).unref();
   const take = line => {
     let m; try { m = JSON.parse(line); } catch (e) { return send({ id: null, error: { code: -32700, message: 'Not JSON' } }); }
     if (!m || typeof m !== 'object' || typeof m.method !== 'string') { if (m && m.id !== undefined && !('result' in m) && !('error' in m)) send({ id: m.id, error: { code: -32600, message: 'Not a request' } }); return; }
     if (m.id === undefined) return;                             // a notification
-    queue = queue.then(() => answer(m)).then(result => send({ id: m.id, result }), e => send({ id: m.id, error: { code: e.code || -32603, message: e.message } }));      // one after the other: two edits of a ship must not cross
+    queue = queue.then(() => { fresh(); if (m.method === 'initialize') met = true; return now.answer(m); }).then(result => send({ id: m.id, result }), e => send({ id: m.id, error: { code: e.code || -32603, message: e.message } }));      // one after the other: two edits of a ship must not cross
   };
   input.setEncoding('utf8'); input.on('data', d => { rest += d; let i; while ((i = rest.indexOf('\n')) >= 0) { const line = rest.slice(0, i).trim(); rest = rest.slice(i + 1); if (line) take(line); } });
   input.on('end', () => queue.then(() => { process.exitCode = 0; }));
 }
 if (require.main === module) serve();
-module.exports = { TOOLS, call, listed, studioPage, shelf };
+module.exports = { TOOLS, call, listed, studioPage, shelf, serve, answer, VERSION };
