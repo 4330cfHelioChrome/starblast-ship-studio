@@ -1119,7 +1119,6 @@
 1365|Dig for gems, upgrade your ship and be the last one
 1366|The eight stats of the ship (keys 1 to 8)
 1367|Scores
-1368|All ships of the match (Tab)
 1369|Menu
 1370|Pause, new settings, leave (Esc)
 1371|Radar
@@ -1130,12 +1129,10 @@
 1376|Laser speed
 1377|Agility
 1378|Each costs {0} gems
-1379|Lives: {0}
 1380|One more life
 1381|Your station must grow before you can upgrade: bring it gems
 1382|This is your highest tier
 1383|Out
-1384|Gems of the station: {0} of {1}
 1385|Ships left: {0}
 1386|Last phase in {0}
 1387|Depot
@@ -1147,7 +1144,6 @@
 1393|Lost
 1394|Paused
 1395|Mouse: aim, left button fires, right button thrusts. Arrow keys, Space: turn, thrust, fire.
-1396|1 to 8: stats, 9 and 0: next ship, Alt or E: launch, Shift: next weapon, Ctrl: RCS, Tab: scores, Enter: leave the depot.
 1397|Go on
 1398|New settings
 1399|Leave the match
@@ -1178,3 +1174,15 @@
 1424|The series has no ship to fly
 1425|this series is not in the list any more
 1426|no ship could be read
+1427|The teams and their players, one after the other (Tab)
+1428|Most destroyed ships of the team
+1429|Most gems for the station
+1430|Best healer of the team
+1431|Scoreboard
+1432|Repair
+1433|A lost part comes back when the station has this many gems
+1434|Station destroyed
+1435|Your team gathers to attack the {0} station
+1436|Your team attacks the {0} station
+1437|Your team falls back
+1438|1 to 8: stats, 9 and 0: next ship, Alt or E: launch, Shift: next weapon, Ctrl: RCS, Tab: next board, Enter: leave the depot.
