@@ -1202,3 +1202,39 @@
 1457|Crédits
 1458|Donner des gemmes
 1459|Arrêter le don
+1460|Signaux
+1461|Décollage
+1462|Zone à dégager
+1463|Arrêter
+1464|Changer les gemmes en crédits
+1465|Vous
+1466|Moi
+1467|Oui
+1468|Non
+1469|Miner
+1470|Suivre
+1471|Défendre
+1472|Attendre
+1473|Détruire
+1474|Station
+1475|Hmm
+1476|Bien joué
+1477|Pas de souci
+1478|Merci
+1479|Désolé
+1480|Bonjour
+1481|Au revoir
+1482|Équipe
+1483|À l'aide
+1484|Chef
+1485|Suivez-moi
+1486|Dites quelque chose aux vaisseaux alentour : les bots de votre équipe répondent et le font (C)
+1487|Des armes et des pods contre des crédits. Pendant ce temps, le vaisseau continue de voler et n'est pas protégé (W)
+1488|C : signaux.
+1489|W : magasin d'armes.
+1490|Il ne reste que des alliés : chacun se bat désormais pour soi
+1491|Vous faites équipe avec {0}
+1492|Vous avez quitté votre équipe
+1493|{0} n'est plus dans votre équipe
+1494|{0} veut faire équipe : répondez Oui avec les signaux
+1495|Votre station est pleine : le palier 7 est ouvert
