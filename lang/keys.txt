@@ -1242,3 +1242,21 @@
 1497|Game and mods
 1498|All ships with their order and upgrades. The series you copy stays as it is.
 1499|Copied as last saved: changes that are not saved are not in the copy
+1500|Into a game mod (Rumble, SDC …)…
+1501|Your ships in a game mod
+1502|The rules of the mod stay as they are, only its ships change. The script is read live from its authors; you get one script to paste at starblast.io/modding.html.
+1503|Mod
+1504|Ship files…
+1505|Keep the stats of the mod (speed, shield, energy)
+1506|Copy the script
+1507|Save as .js
+1508|Mod by {0}. The ships of a series belong to their authors.
+1509|The ship of the mod
+1510|Leave empty
+1511|Loading the mod…
+1512|Could not load the mod: {0}
+1513|Making the script…
+1514|The script could not be made: {0}
+1515|Copied. Paste it at starblast.io/modding.html and run it there.
+1516|Copying did not work: save it as a file instead
+1517|Saved. Open the file, copy everything and paste it at starblast.io/modding.html.
