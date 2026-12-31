@@ -960,3 +960,89 @@
 1206|As gemas a bordo: recebem o dano quando o escudo acaba
 1207|Gemas
 1208|A IA está construindo: {0} ({1} de {2})
+1209|Série
+1210|Série…
+1211|Pilotar qualquer nave da série
+1212|O porão está cheio: evolua para uma nave do próximo nível (teclas 9 e 0). Custa todas as gemas
+1213|Evolução da nave
+1214|Nova série…
+1215|Cria uma pasta para uma série, com uma pasta por nível
+1216|De uma pasta…
+1217|Transforma uma pasta da sua biblioteca numa série
+1218|Uma série é uma pasta da sua biblioteca com uma pasta por nível. As naves abrem daqui com um clique, são exportadas juntas e, no voo de teste, você evolui de uma para a seguinte.
+1219|Adicionar ▾
+1220|Põe naves nesta série
+1221|A nave aberta
+1222|De arquivos…
+1223|Exportar…
+1224|Todas as naves de uma vez: um mod com a série inteira, código, modelos 3D, imagens
+1225|Voo de teste
+1226|Voo de teste a partir da primeira nave; com o porão cheio de gemas você evolui para o próximo nível
+1227|Mais para esta série
+1228|Mais
+1229|Copiar o mod com todas as naves
+1230|Gravar os números nas naves
+1231|Mostrar no gerenciador de arquivos
+1232|Deixar de ser uma série
+1233|Nível {0}
+1234|# O código diz outro número que o lugar na série. A exportação e o voo usam o lugar; “Gravar os números nas naves” (⋯) coloca-o nos arquivos.
+1235|Nova série
+1236|Criar
+1237|Uma pasta na sua biblioteca de naves, com uma pasta por nível dentro.
+1238|Nome da série
+1239|Não há outra pasta na sua biblioteca de naves
+1240|Transformar uma pasta em série
+1241|Transformar em série
+1242|Pasta
+1243|Pôr as naves em pastas por nível (conforme o nível no código)
+1244|Evoluções desta nave
+1245|Como o jogo escolhe (as duas do mesmo lugar no próximo nível)
+1246|O próximo nível ainda não tem naves.
+1247|O jogo mostra só duas evoluções
+1248|Exportar a série
+1249|Um mod com todas as naves (.js)
+1250|Código do editor de cada nave (.txt)
+1251|Código de modding de cada nave (.js)
+1252|Modelos 3D (.obj + .mtl)
+1253|Modelos 3D (.fbx)
+1254|Imagens (.png)
+1255|Naves: {0}
+1256|Pôr tudo num arquivo .zip
+1257|Cada nave recebe o número do seu lugar na série e as evoluções. Seus arquivos ficam como estão.
+1258|Marque pelo menos um formato
+1259|Exportando…
+1260|Exportando… {0} de {1}
+1261|{0} de {1} naves exportadas
+1262|Não foi possível ler: {0}
+1263|Mostrar o arquivo
+1264|Abrir
+1265|Voar a partir desta nave
+1266|Evoluções…
+1267|Antes no nível
+1268|Depois no nível
+1269|Mover para um nível…
+1270|Esta nave está aberta
+1271|Abrir esta nave
+1272|Não dá para ler
+1273|O código desta nave diz outro nível ou número de modelo
+1274|Abrir, voar, evoluções, ordem, nível
+1275|{0} não pode ser lido como nave
+1276|O nível {0} não tem naves: as evoluções acabam antes
+1277|O nível {0} tem mais de 99 naves
+1278|Nenhuma evolução leva a {0}
+1279|{0} tem mais de duas evoluções: o jogo mostra só duas
+1280|Naves adicionadas: {0}
+1281|Naves adicionadas: {0}. Não foi possível ler: {1}
+1282|Naves alteradas: {0}
+1283|Naves alteradas: {0}. Sem alteração: {1}
+1284|A pasta e as naves continuam na sua biblioteca.
+1285|O mod está na área de transferência: cole-o em starblast.io/modding.html
+1286|Esta série não existe mais.
+1287|Esta nave não existe mais.
+1288|A nave não foi salva.
+1289|Use um nome simples (sem / \ : * ? " < > |).
+1290|Essa pasta já existe.
+1291|Esta pasta já pertence a uma série.
+1292|Esta série ainda não tem naves.
+1293|Nenhuma nave da série pôde ser lida.
+1294|Já há uma exportação em andamento.
