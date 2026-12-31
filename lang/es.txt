@@ -1136,14 +1136,10 @@
 1386|Fase final en {0}
 1387|Depósito
 1388|Salir del depósito
-1389|Créditos: {0}
-1390|Puedes quedarte {0} s
 1391|Mis disparos reparan a los amigos y la estación
 1392|Piloto
 1393|Perdidas
-1394|En pausa
 1395|Ratón: apuntar; botón izquierdo dispara, botón derecho impulsa. Flechas y Espacio: girar, impulsar, disparar.
-1397|Continuar
 1398|Nuevos ajustes
 1399|Salir de la partida
 1400|Estás fuera
@@ -1189,3 +1185,18 @@
 1440|Advertencia: escudo desactivado
 1441|A bordo
 1442|Una nave tiene sitio para tantos pods como su nivel
+1443|Opciones
+1444|Continuar
+1445|Pantalla completa
+1446|Salir de pantalla completa
+1447|Controles
+1448|Bajas
+1449|Muertes
+1450|Gemas donadas
+1451|Tienda de armas
+1452|Modo de los láseres
+1453|Ofensivo
+1454|Salir
+1455|Mapa {0}
+1456|Regen.
+1457|Créditos
