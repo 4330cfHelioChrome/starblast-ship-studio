@@ -1158,9 +1158,9 @@
 1413|{0} vous a détruit
 1414|Votre vaisseau a été détruit
 1415|Plus de vies : retour à {0}
-1416|Depuis un mod existant
-1417|Depuis un mod existant…
-1418|Reprendre une série de vaisseaux du jeu ou d'un mod : Vanilla, Nautic, U-Series, MCST …
+1416|Copier une série
+1417|Copier une série…
+1418|Créer une nouvelle série à partir d'une des vôtres, du jeu ou d'un mod : Vanilla, Nautic, U-Series, MCST …
 1419|Créer la série
 1420|Chaque vaisseau est lu dans le script de son auteur et enregistré dans votre bibliothèque, pour l'essayer et le modifier. Les vaisseaux appartiennent à leurs auteurs : demandez-leur avant de publier quoi que ce soit qui en est tiré.
 1421|il n'y a pas de vaisseau
@@ -1238,3 +1238,7 @@
 1493|{0} n'est plus dans votre équipe
 1494|{0} veut faire équipe : répondez Oui avec les signaux
 1495|Votre station est pleine : le palier 7 est ouvert
+1496|Vos séries
+1497|Jeu et mods
+1498|Tous les vaisseaux avec leur ordre et leurs améliorations. La série que vous copiez reste telle quelle.
+1499|Copiée dans son dernier état enregistré : les modifications non enregistrées n'y sont pas
