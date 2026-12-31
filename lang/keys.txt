@@ -960,3 +960,89 @@
 1206|The gems in the cargo: they take the damage when the shield is gone
 1207|Gems
 1208|The AI is building: {0} ({1} of {2})
+1209|Series
+1210|Series…
+1211|Fly any ship of the series
+1212|The cargo is full: upgrade to a ship of the next tier (keys 9 and 0). It costs all gems
+1213|Ship upgrade
+1214|New series…
+1215|Make a folder for a series, with a folder for every tier
+1216|From a folder…
+1217|Make a folder of your ship library a series
+1218|A series is a folder of your ship library with a folder for every tier. Its ships are opened from here with one click, exported together, and in the test flight you upgrade from one to the next.
+1219|Add ▾
+1220|Put ships into this series
+1221|The open ship
+1222|From files…
+1223|Export…
+1224|All ships at once: one mod with the whole series, code, 3D models, pictures
+1225|Test fly
+1226|Test flight from the first ship; with a full cargo of gems you upgrade to the next tier
+1227|More for this series
+1228|More
+1229|Copy the mod with all ships
+1230|Write the numbers into the ships
+1231|Show in the file manager
+1232|No longer a series
+1233|Tier {0}
+1234|# The code says another number than the place in the series. An export and a flight use the place; “Write the numbers into the ships” (⋯) puts it into the files.
+1235|New series
+1236|Create
+1237|A folder in your ship library, with a folder for every tier in it.
+1238|Name of the series
+1239|There is no other folder in your ship library
+1240|Make a folder a series
+1241|Make it a series
+1242|Folder
+1243|Put its ships into tier folders (by the tier in their code)
+1244|Upgrades of this ship
+1245|As the game chooses them (the two at the same place in the next tier)
+1246|The next tier has no ships yet.
+1247|The game shows only two upgrades
+1248|Export the series
+1249|One mod with all ships (.js)
+1250|Ship editor code of every ship (.txt)
+1251|Modding code of every ship (.js)
+1252|3D models (.obj + .mtl)
+1253|3D models (.fbx)
+1254|Pictures (.png)
+1255|Ships: {0}
+1256|Pack everything into one .zip file
+1257|Every ship gets the number of its place in the series and its upgrades. Your files stay as they are.
+1258|Tick at least one format
+1259|Exporting…
+1260|Exporting… {0} of {1}
+1261|{0} of {1} ships exported
+1262|Not readable: {0}
+1263|Show the file
+1264|Open
+1265|Fly from this ship
+1266|Upgrades…
+1267|Earlier in the tier
+1268|Later in the tier
+1269|Move to a tier…
+1270|This ship is open
+1271|Open this ship
+1272|Not readable
+1273|The code of this ship says another tier or model number
+1274|Open, fly, upgrades, order, tier
+1275|{0} cannot be read as a ship
+1276|Tier {0} has no ship: upgrades end below it
+1277|Tier {0} has more than 99 ships
+1278|No upgrade leads to {0}
+1279|{0} has more than two upgrades: the game shows only two
+1280|{0} ships added
+1281|{0} ships added. Not readable: {1}
+1282|{0} ships changed
+1283|{0} ships changed. Not changed: {1}
+1284|The folder and its ships stay in your library.
+1285|The mod is on the clipboard: paste it at starblast.io/modding.html
+1286|This series is not there any more.
+1287|This ship is not there any more.
+1288|The ship was not saved.
+1289|Use a plain name (no / \ : * ? " < > |).
+1290|That folder exists already.
+1291|This folder belongs to a series already.
+1292|This series has no ships yet.
+1293|No ship of the series could be read.
+1294|An export is running already.
