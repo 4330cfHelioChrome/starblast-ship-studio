@@ -12,6 +12,7 @@
 <script src="series.js"></script>
 <script src="sets.js"></script>
 <script src="mods.js"></script>
+<script src="modes.js"></script>
 <script src="match.js"></script>
 <script src="match-ui.js"></script><script src="workspace.js"></script><script src="aibuild.js"></script><script src="ui.js"></script><script src="lang.js"></script><script src="i18n.js"></script></head><body>
 <div class="wrap">
@@ -1705,8 +1706,9 @@ async function shipToCode(ship) {                       // the editor's CoffeeSc
 Workspace.init({ markSaved, viewer, getCode: () => $('codeText').value, setCode, toCode: shipToCode, showShip, setCodeText, codeReady, toCodeSync, status: t => { $('codeStatus').textContent = t; } });
 StudioFlight.init({ series: () => (window.StudioSeries ? StudioSeries.tree() : null), viewer, front: () => pane('model'), run: runEditorCode, getShip: Workspace.ship, pick: title => openFind(true, typeof title === 'string' ? title : undefined) });
 StudioSets.init({ index: indexData, live: async (set, ship) => { const r = await liveObject(set, ship); return { ...r, ship: FlightCore.sized(r.ship, ShipModel.build) }; } });
-StudioMatch.init({ viewer, front: () => pane('model'), run: runEditorCode, own: () => (window.StudioSeries ? StudioSeries.tree() : null), ship: Workspace.ship });
-StudioMods.init({ own: () => (window.StudioSeries ? StudioSeries.tree() : null), ship: Workspace.ship, read: readPasted, compile: ShipEdit.gameShip, script: async f => { const r = await fetch(PMGL_URL + f); if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); } });
+const modScript = async f => { const r = await fetch(PMGL_URL + f); if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); };           // a mod as text: it is never run
+StudioMatch.init({ script: modScript, viewer, front: () => pane('model'), run: runEditorCode, own: () => (window.StudioSeries ? StudioSeries.tree() : null), ship: Workspace.ship });
+StudioMods.init({ own: () => (window.StudioSeries ? StudioSeries.tree() : null), ship: Workspace.ship, read: readPasted, compile: ShipEdit.gameShip, script: modScript });
 // the desktop program shows here what an AI builds (see mcp/): code that differs from what was last loaded or saved is the user's and is never replaced
 AiBuild.init({ viewer, read: async text => { const s = { ...(await readPasted(text)).ships[0].ship }; delete s.typespec; return s; }, text: () => $('codeText').value, busy: () => Workspace.pending() || $('codeText').value !== clean, done: async (text, fit) => { await setCode(text, !fit); markSaved(); } });
 StudioDock.init({ activate: pane, onShow: k => { if (k === 'code') codeShown(); }, changed: () => { viewer.dirtyRect(); viewer.redraw(); } });
