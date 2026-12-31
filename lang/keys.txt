@@ -959,3 +959,4 @@
 1205|Full gems
 1206|The gems in the cargo: they take the damage when the shield is gone
 1207|Gems
+1208|The AI is building: {0} ({1} of {2})
