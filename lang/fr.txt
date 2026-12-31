@@ -872,7 +872,7 @@
 1117|Les modèles des aliens n'ont pas pu être lus depuis le jeu : une forme simple les remplace
 1118|40 aliens au plus à la fois
 1119|Tous les aliens sont détruits
-1120|Ton vaisseau est détruit ; il revient dans 3 secondes
+1120|Votre vaisseau est détruit ; il revient dans 3 secondes
 1121|Pods…
 1122|Pods
 1123|Pod d'attaque
@@ -893,13 +893,13 @@
 1138|Remplir la fenêtre
 1139|Duel…
 1140|Duel
-1141|Affronte un vaisseau piloté par l'ordinateur
-1142|Toi
+1141|Affronter un vaisseau piloté par l'ordinateur
+1142|Vous
 1143|Premier à
 1144|Adversaire
 1145|Choisir un vaisseau…
 1146|Même vaisseau
-1147|L'adversaire pilote le même vaisseau que toi
+1147|L'adversaire pilote le même vaisseau que vous
 1148|Facile
 1149|Normal
 1150|Difficile
@@ -907,24 +907,24 @@
 1152|Lancer le duel
 1153|Recommencer
 1154|Arrêter le duel
-1156|Choisis l'adversaire
+1156|Choisissez l'adversaire
 1157|Les deux vaisseaux doivent avoir une vitesse pour un duel
-1158|Tu gagnes le duel
+1158|Vous gagnez le duel
 1159|L'adversaire gagne le duel
-1160|Tu gagnes la manche
+1160|Vous gagnez la manche
 1161|L'adversaire gagne la manche
 1162|Les deux vaisseaux ont été détruits
 1163|Manche {0}
 1164|Partez
 1165|Test de duel
-1166|Test de duel : l'ordinateur joue aussitôt 200 manches avec ton vaisseau, et recommence après chaque modification
-1167|Ton vaisseau tel qu'il est devient l'adversaire, pour tester contre lui chaque modification suivante
+1166|Test de duel : l'ordinateur joue aussitôt 200 manches avec votre vaisseau, et recommence après chaque modification
+1167|Votre vaisseau tel qu'il est devient l'adversaire, pour tester contre lui chaque modification suivante
 1168|Garder cette version
 1169|Piloter le duel
-1170|Pilote toi-même ton vaisseau contre cet adversaire
+1170|Pilotez vous-même votre vaisseau contre cet adversaire
 1171|Fermer le test de duel
 1172|Avant
-1173|Ton vaisseau avant la dernière modification
+1173|Votre vaisseau avant la dernière modification
 1174|Manches gagnées
 1175|Temps pour gagner (s)
 1176|La durée moyenne des manches gagnées par ce vaisseau
