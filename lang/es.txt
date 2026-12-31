@@ -1119,7 +1119,6 @@
 1365|Extrae gemas, mejora tu nave y sé el último
 1366|Las ocho estadísticas de la nave (teclas 1 a 8)
 1367|Puntos
-1368|Todas las naves de la partida (Tab)
 1369|Menú
 1370|Pausa, nuevos ajustes, salir (Esc)
 1371|Radar
@@ -1130,12 +1129,10 @@
 1376|Velocidad del láser
 1377|Agilidad
 1378|Cada una cuesta {0} gemas
-1379|Vidas: {0}
 1380|Una vida más
 1381|Tu estación debe crecer antes de que puedas mejorar: llévale gemas
 1382|Este es tu nivel máximo
 1383|Fuera
-1384|Gemas de la estación: {0} de {1}
 1385|Naves restantes: {0}
 1386|Fase final en {0}
 1387|Depósito
@@ -1147,7 +1144,6 @@
 1393|Perdidas
 1394|En pausa
 1395|Ratón: apuntar; botón izquierdo dispara, botón derecho impulsa. Flechas y Espacio: girar, impulsar, disparar.
-1396|1 a 8: estadísticas, 9 y 0: nave siguiente, Alt o E: lanzar, Shift: arma siguiente, Ctrl: RCS, Tab: puntos, Enter: salir del depósito.
 1397|Continuar
 1398|Nuevos ajustes
 1399|Salir de la partida
@@ -1178,3 +1174,15 @@
 1424|La serie no tiene ninguna nave que pueda volar
 1425|esta serie ya no está en la lista
 1426|no se pudo leer ninguna nave
+1427|Los equipos y sus jugadores, uno tras otro (Tab)
+1428|Más naves destruidas del equipo
+1429|Más gemas para la estación
+1430|Mejor sanador del equipo
+1431|Clasificación
+1432|Reparar
+1433|Una parte perdida vuelve cuando la estación tiene esta cantidad de gemas
+1434|Estación destruida
+1435|Tu equipo se reúne para atacar la estación: {0}
+1436|Tu equipo ataca la estación: {0}
+1437|Tu equipo se retira
+1438|1 a 8: estadísticas, 9 y 0: nave siguiente, Alt o E: lanzar, Shift: arma siguiente, Ctrl: RCS, Tab: tablero siguiente, Enter: salir del depósito.
