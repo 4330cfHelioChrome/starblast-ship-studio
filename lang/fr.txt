@@ -1119,7 +1119,6 @@
 1365|Extrayez des gemmes, améliorez votre vaisseau et soyez le dernier
 1366|Les huit caractéristiques du vaisseau (touches 1 à 8)
 1367|Scores
-1368|Tous les vaisseaux du match (Tab)
 1369|Menu
 1370|Pause, nouveaux réglages, quitter (Échap)
 1371|Radar
@@ -1130,12 +1129,10 @@
 1376|Vitesse du laser
 1377|Agilité
 1378|Chacune coûte {0} gemmes
-1379|Vies : {0}
 1380|Une vie de plus
 1381|Votre station doit grandir avant votre prochaine amélioration : apportez-lui des gemmes
 1382|C'est votre palier maximal
 1383|Éliminée
-1384|Gemmes de la station : {0} sur {1}
 1385|Vaisseaux restants : {0}
 1386|Phase finale dans {0}
 1387|Dépôt
@@ -1147,7 +1144,6 @@
 1393|Perdus
 1394|En pause
 1395|Souris : viser, bouton gauche pour tirer, bouton droit pour pousser. Flèches et Espace : tourner, pousser, tirer.
-1396|1 à 8 : caractéristiques, 9 et 0 : vaisseau suivant, Alt ou E : lancer, Maj : arme suivante, Ctrl : RCS, Tab : scores, Entrée : quitter le dépôt.
 1397|Continuer
 1398|Nouveaux réglages
 1399|Quitter le match
@@ -1178,3 +1174,15 @@
 1424|La série n'a aucun vaisseau qui puisse voler
 1425|cette série n'est plus dans la liste
 1426|aucun vaisseau n'a pu être lu
+1427|Les équipes et leurs joueurs, l'une après l'autre (Tab)
+1428|Le plus de vaisseaux détruits de l'équipe
+1429|Le plus de gemmes pour la station
+1430|Meilleur soigneur de l'équipe
+1431|Classement
+1432|Réparer
+1433|Une partie perdue revient quand la station a autant de gemmes
+1434|Station détruite
+1435|Votre équipe se rassemble pour attaquer la station : {0}
+1436|Votre équipe attaque la station : {0}
+1437|Votre équipe se replie
+1438|1 à 8 : caractéristiques, 9 et 0 : vaisseau suivant, Alt ou E : lancer, Maj : arme suivante, Ctrl : RCS, Tab : tableau suivant, Entrée : quitter le dépôt.
