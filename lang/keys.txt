@@ -1356,7 +1356,7 @@
 1611|Glow
 1612|Zone
 1613|Exact color: it hides the texture
-1614|Color of the lights (textures 10, 11, 16, 17, 18)
+1614|Color of the lights (textures 10, 11, 16, 17, 18; liveries 10, 11, 16, 21, 36-39, 55)
 1615|What the surface is
 1616|All segments
 1617|Segment {0}
@@ -1366,5 +1366,12 @@
 1621|Number 0 is the first segment (the nose, or the inner end of a wing). Color wins over livery, livery over texture; -1 in Livery keeps the texture.
 1622|{0}: {1} {2} is not a color (write '#ff8800', '#f80' or 0xff8800).
 1623|{0}: zone {1} does not exist (hull, trim, accent, glass, metal, gun, nozzle).
-1624|{0}: livery {1} is not a number of a texture (-1 keeps the texture).
-1625|{0}: glow has no lights to color (textures 10, 11, 16, 17 and 18 have lights).
+1624|{0}: livery {1} does not exist (0 to 23 and 36 to 57; -1 keeps the texture).
+1625|{0}: glow has no lights to color (textures 10, 11, 16, 17, 18 and liveries 10, 11, 16, 21, 36 to 39, 55 have lights).
+1626|The new textures of the game: click one to choose
+1627|Liveries
+1628|Choose a livery
+1629|Red shows what follows the ship color. The top points to the front of a body; on a wing the left edge touches the ship and the bottom is the front.
+1630|No livery: the texture shows
+1631|Livery {0}
+1632|Saved 4 files: the OBJ, its MTL and the PNGs of the textures and the liveries. Keep them in one folder; the UVs point into the 8 × 8 sheets.
