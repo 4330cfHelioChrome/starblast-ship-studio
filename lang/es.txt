@@ -1344,3 +1344,10 @@
 1599|{0} tuvo la bandera demasiado tiempo: ha vuelto a su sitio
 1600|{0} devolvió la bandera del equipo {1}
 1601|{0} gana el duelo contra {1}
+1602|Tono
+1603|Tono en grados
+1604|Hitbox
+1605|Láseres
+1606|Color de la nave, de 0 a 359. Las líneas de los láseres tienen el color opuesto
+1607|Mostrar el hitbox: el contorno en el que impactan los disparos, los asteroides y otras naves, calculado como en el juego
+1608|Mostrar de dónde salen los láseres y hacia dónde vuelan, en el color opuesto al de la nave
