@@ -35,3 +35,7 @@ test('the top of a texture is the front of a body: 17 is dark there and glows at
   const px = T.paint(17), glow = v => px[4 * (Math.floor(v * T.TH) * T.TW + 2) + 3];
   assert.equal(glow(.01), 0); assert.equal(glow(.99), 255);
 });
+test('livery 15 is glass: the shader finds it by its place on the sheet', () => {
+  const t = L.tile(15), h = require('fs').readFileSync('index.html', 'utf8');
+  assert.deepEqual([t.col, t.row, t.tint], [7, 1, 0]); assert.ok(h.includes('step(6.5, vTile.x) * step(abs(vTile.y - 1.0), 0.5)'));
+});
