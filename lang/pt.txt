@@ -38,7 +38,7 @@
 38|Raio X
 39|Alt+Z
 40|Mostrar / ocultar tipos, campo de visão…
-41|Aparência (laser)…
+41|Aparência…
 42|Disparar os canhões
 43|Ctrl+F
 44|Janelas
@@ -539,7 +539,7 @@
 629|Vistas de topo, lado, frente... e direção do arrasto
 630|Trocar a direção do arrasto cima / baixo (esquerda / direita não muda)
 631|Aparência
-632|Estilo de laser da prévia
+632|Cor, material e estilo de laser da prévia
 633|Material da nave
 634|Material como com o Elite Commander Pass (só prévia: não está no código e é aproximado)
 635|Estilo de laser
