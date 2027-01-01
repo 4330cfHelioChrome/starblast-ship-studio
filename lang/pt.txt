@@ -1356,7 +1356,7 @@
 1611|Brilho
 1612|Zona
 1613|Cor exata: ela esconde a textura
-1614|Cor das luzes (texturas 10, 11, 16, 17, 18)
+1614|Cor das luzes (texturas 10, 11, 16, 17, 18; pinturas 10, 11, 16, 21, 36-39, 55)
 1615|O que é a superfície
 1616|Todos os segmentos
 1617|Segmento {0}
@@ -1366,5 +1366,12 @@
 1621|O número 0 é o primeiro segmento (o nariz, ou a ponta interna de uma asa). A cor vence a pintura, e a pintura vence a textura; -1 em Pintura mantém a textura.
 1622|{0}: {1} {2} não é uma cor (escreva '#ff8800', '#f80' ou 0xff8800).
 1623|{0}: a zona {1} não existe (hull, trim, accent, glass, metal, gun, nozzle).
-1624|{0}: a pintura {1} não é um número de textura (-1 mantém a textura).
-1625|{0}: glow não tem luzes para colorir (as texturas 10, 11, 16, 17 e 18 têm luzes).
+1624|{0}: a pintura {1} não existe (0 a 23 e 36 a 57; -1 mantém a textura).
+1625|{0}: glow não tem luzes para colorir (têm luzes as texturas 10, 11, 16, 17, 18 e as pinturas 10, 11, 16, 21, 36 a 39, 55).
+1626|As novas texturas do jogo: clique em uma para escolher
+1627|Pinturas
+1628|Escolher uma pintura
+1629|O vermelho mostra o que segue a cor da nave. O topo aponta para a frente de um corpo; numa asa, a borda esquerda toca a nave e a de baixo é a frente.
+1630|Sem pintura: a textura aparece
+1631|Pintura {0}
+1632|4 arquivos salvos: o OBJ, seu MTL e os PNGs das texturas e das pinturas. Mantenha-os na mesma pasta; as UVs apontam para as folhas 8 × 8.
