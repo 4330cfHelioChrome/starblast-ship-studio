@@ -47,9 +47,13 @@ In the ship colour: 63 plain, 10 and 11 panels with lights, 18 dark panels with 
 
 ## Exact colors, lights and zones (optional, beside texture; one value, or a list with one value per segment; null = nothing)
 - `color`: "#ff8800" paints the segment in that exact color and hides its texture. Not for cockpit glass.
-- `glow`: "#40e0ff" is the color of its lights instead of the ship colour; only textures 10, 11, 16, 17 and 18 have lights.
+- `glow`: "#40e0ff" is the color of its lights instead of the ship colour; only textures 10, 11, 16, 17 and 18 and the liveries with lights have any.
 - `zone`: what the surface is: hull (main surfaces), trim (secondary, wing fronts), accent (parts in the ship colour), glass (cockpit), metal (frames), gun, nozzle (engine exhausts). hull, trim and accent get fine panel lines. Ship skins of the game are painted zone by zone, so give every part a zone.
-- `livery`: numbers of the game's new textures (-1 keeps the texture). The pictures here do not show them, so leave it out unless the user asks for it.
+- `livery`: the new, detailed textures, shown instead of `texture` (-1 keeps the texture; keep the texture list filled in). The top of a picture points to the front of a body; on a wing the left edge touches the ship and the bottom is the front.
+  Hull plates: 0 white with rivets, 1 grey, 2 dark, 13 white and worn, 14 dark and scratched, 17 white for wings. Ship colour: 3 plates, 4 and 18 with arrows, 19 with black stripes, 23 with an emblem.
+  Markings: 5 dark stripe along, 6 hazard stripes at the front, 7 number 47, 22 emblem. Technical: 8 vents, 9 mesh, 20 bolted panel, 12 hot metal for engines, 15 cockpit glass.
+  Lights: 10 row of round lights across, 11 and 21 line of lights along, 16 wing with lights at its front edge, 36 light strip, 37 many windows, 38 three lights, 39 bright window.
+  With a band in the ship colour: on white 40 along, 41 front part, 42 arrow; worn white 43 along, 44 across, 45 front part; grey 46 along, 47 front part, 48 across; dark 49 along, 50 front part, 51 across; wings 52 front edge, 53 tip, 54 both, 55 tip and lights; dark wings 56 tip, 57 front edge.
 - Keep some of the ship colour (63) visible from the top: it tells friends from foes in team games.
 
 ## What looks good
