@@ -885,7 +885,6 @@
 1130|Se place entre le vaisseau et l'alien le plus proche et prend ses tirs : bouclier 150
 1131|Tire devant quand le vaisseau tire : 10 de dégâts par seconde aux astéroïdes, aucun aux aliens
 1132|Retire tous les pods
-1133|Les modèles des pods n'ont pas pu être lus depuis le jeu : des formes simples les remplacent
 1134|Réglages…
 1135|Réglages du vol
 1136|Améliorations, mode de jeu, astéroïdes et un second vaisseau
@@ -951,7 +950,6 @@
 1197|Reste derrière le vaisseau, armée après 4 secondes : 200 dégâts, rayon de souffle 30, une par seconde
 1198|Retire toutes les armes lancées
 1199|L'arme choisie (Maj ou la molette la change) et les secondes avant de pouvoir lancer la suivante
-1200|Les modèles des armes n'ont pas pu être lus dans le jeu : des formes simples les remplacent
 1201|Alt ou E : arme
 1202|Maj : arme suivante
 1203|Cercle de direction : le vaisseau tourne vers l'endroit où vous poussez le bouton ; poussé au-delà de l'anneau intérieur, il accélère aussi
@@ -1375,3 +1373,23 @@
 1630|Aucune livrée : la texture est visible
 1631|Livrée {0}
 1632|4 fichiers enregistrés : l'OBJ, son MTL et les PNG des textures et des livrées. Gardez-les dans le même dossier ; les UV pointent vers les planches 8 × 8.
+1633|Une par une…
+1634|Facteurs…
+1635|Les huit améliorations une par une (touches 1 à 8)
+1636|Vitesse, frottement, dégâts, régénération, astéroïdes et gemmes, comme dans un match
+1637|Dites quelque chose avec les signes du jeu ; en duel, l'adversaire répond (C)
+1638|Pause
+1639|Arrête le temps du vol et le relance (P)
+1640|En pause
+1641|Amour
+1642|Bruh
+1643|WTF
+1644|Pourquoi ?
+1645|Drapeau
+1646|Vaisseau mère
+1647|Dépassez !
+1648|Je suis une torpille !
+1649|Lag
+1650|Comment ?!
+1651|Perdu
+1652|Gagné
