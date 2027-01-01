@@ -32,8 +32,6 @@ test('the pictures of the MCP server show the liveries; a number that does not e
   assert.notDeepEqual(pic(), pic({ livery: 41 })); assert.deepEqual(pic(), pic({ livery: 24 }));
 });
 test('the top of a texture is the front of a body: 17 is dark there and glows at the other end', () => {
-  const fills = [], g = { save() {}, restore() {}, translate(x, y) { this.at = [x, y]; }, beginPath() {}, rect() {}, clip() {}, fill() {}, ellipse() {}, createLinearGradient: (x0, y0, x1, y1) => ({ y0, y1, addColorStop() {} }), fillRect() { fills.push([this.at, this.fillStyle]); } };
-  T.atlas({ getContext: () => g });
-  const t = T.tile(17), f = fills.find(([o, s]) => o[0] === t.col * T.TW && o[1] === t.row * T.TH && typeof s === 'object')[1];
-  assert.equal(f.y0, T.TH); assert.equal(f.y1, 0);
+  const px = T.paint(17), glow = v => px[4 * (Math.floor(v * T.TH) * T.TW + 2) + 3];
+  assert.equal(glow(.01), 0); assert.equal(glow(.99), 255);
 });
