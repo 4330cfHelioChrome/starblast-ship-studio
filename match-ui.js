@@ -29,7 +29,7 @@
 });
 
 if (typeof document !== 'undefined' && typeof module === 'undefined') window.StudioMatch = (() => {
-  const C = window.FlightCore, G = window.GemCore, W = window.ArmsCore, K = window.MatchCore, X = window.ModeCore, S0 = window.ModCore, S1 = window.StudioSigns, { FONT, art, stone, shade, canvas, field, blip, here } = S1, TICK = C.TICK, $ = id => document.getElementById(id), fill = (t, ...v) => t.replace(/\{(\d)\}/g, (m, i) => v[i]);
+  const C = window.FlightCore, G = window.GemCore, W = window.ArmsCore, K = window.MatchCore, X = window.ModeCore, S0 = window.ModCore, S1 = window.StudioSigns, { FONT, art, draw2, stone, shade, canvas, field, blip, here } = S1, TICK = C.TICK, $ = id => document.getElementById(id), fill = (t, ...v) => t.replace(/\{(\d)\}/g, (m, i) => v[i]);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; };
   const raw = (tag, cls, text) => { const e = el(tag, cls, text); e.dataset.noi18n = ''; return e; };                // names are not translated
   const KEY = 'ship-studio:match', mmss = t => { const s = Math.max(0, Math.floor(t)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }, hsl = (h, s = 100, l = 68) => `hsl(${h} ${s}% ${l}%)`;
