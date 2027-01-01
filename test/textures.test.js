@@ -28,16 +28,15 @@ test('the ship-color textures are flagged for tinting, the others are not', () =
   assert.ok(TINTED.has(63));
 });
 
-test('chart groups list one row boundary more than textures and stay inside the image', () => {
-  const T = require('../textures');
-  const seen = new Set();
-  for (const g of T.CHART) {
-    assert.equal(g.ys.length, g.ns.length + 1);
-    assert.ok(g.ys.every((y, i) => i === 0 || y > g.ys[i - 1]));
-    assert.ok(g.x + g.w <= 1920 && g.ys[g.ys.length - 1] <= 1344);
-    for (const n of g.ns) { assert.ok(n >= 0 && n < 64); assert.ok(!seen.has(n)); seen.add(n); }
-  }
-  assert.match(T.CHART_URL, /^https:\/\/static\.wikia\.nocookie\.net\//);
+test('the sheet holds every texture: the surface in the colours, the lights apart from it', () => {
+  const T = require('../textures'), S = T.sheet(), F = T.flatSheet();
+  assert.equal(S.w, T.COLS * T.TW); assert.equal(S.h, T.ROWS * T.TH); assert.equal(S.data.length, 4 * S.w * S.h); assert.equal(F.data.length, S.data.length);
+  const px = (sh, n, u, v) => { const o = 4 * ((Math.floor(n / T.COLS) * T.TH + Math.floor(v * T.TH)) * sh.w + n % T.COLS * T.TW + Math.floor(u * T.TW)); return [...sh.data.subarray(o, o + 4)]; };
+  assert.deepEqual(px(S, 63, .5, .5), [255, 0, 0, 0]);                              // pure red stands for the ship colour
+  assert.deepEqual(px(S, 1, .5, .5).slice(0, 3), [204, 204, 204]); assert.deepEqual(px(S, 4, .5, .5).slice(0, 3), [51, 51, 51]);
+  assert.equal(px(S, 17, .5, .99)[3], 255); assert.equal(px(S, 17, .01, .01)[3], 0);  // all light at the back, dark at the front
+  for (let n = 0; n < 64; n++) { let lit = false; const t = T.paint(n); for (let i = 3; i < t.length; i += 4) if (t[i]) { lit = true; break; } if (T.LIT.has(n)) assert.ok(lit, 'lights of texture ' + n); if (n < 8 || n === 63) assert.ok(!lit, 'no lights on texture ' + n); }
+  for (let i = 3; i < F.data.length; i += 4096) assert.equal(F.data[i], 255);       // the flat picture is opaque
 });
 
 test('a decimal part slides the window over the sheet', () => {
