@@ -1344,3 +1344,10 @@
 1599|{0} held the flag for too long: it is back at its stand
 1600|{0} returned the flag of the {1} team
 1601|{0} wins the duel against {1}
+1602|Hue
+1603|Hue in degrees
+1604|Hitbox
+1605|Lasers
+1606|Ship color, 0 to 359. The lines of the lasers have the opposite color
+1607|Show the hitbox: the outline that shots, asteroids and other ships hit, as the game works it out
+1608|Show where the lasers leave the ship and which way they fly, in the color opposite to that of the ship
