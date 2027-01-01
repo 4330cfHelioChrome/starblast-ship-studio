@@ -52,6 +52,8 @@ test('texture lookup follows the editor: number everywhere, list by section with
   assert.equal(texAt([1, 2], 0), 1);
   assert.equal(texAt([1, 2], 5), 2);
   assert.equal(texAt(undefined, 0), 0);
+  assert.equal(texAt([3, 0, 8], 1), 8);          // a 0 in a list stands for its last entry, as in the game
+  assert.equal(texAt([3, 0], 1), 0);
 });
 
 test('broken data gives an empty model instead of an error', () => {
