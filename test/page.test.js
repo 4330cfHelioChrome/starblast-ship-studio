@@ -47,13 +47,14 @@ test('the download page for the program exists, is linked from the Studio and on
   const hosts = new Set((d.match(/https?:\/\/[^/"'\s)]+/g) || []).map(u => new URL(u).host));
   for (const h of hosts) assert.ok(['github.com', 'api.github.com'].includes(h), 'unexpected address in the page: ' + h);
 });
-test('the ship material preview: a bar under the 3D view with the hue and the five Elite Commander Pass materials, and a shader that uses them', () => {
+test('the ship material preview: the Look menu with the hue and the five Elite Commander Pass materials, and a shader that uses them', () => {
   const h = fs.readFileSync('index.html', 'utf8');
   assert.ok(/id="matSel"/.test(h));
   for (const m of ['zinc', 'alloy', 'carbon', 'titanium', 'gold']) { assert.ok(h.includes(`<option value="${m}"`), m + ' option'); assert.ok(new RegExp(`\\b${m}:`).test(h), m + ' in the table'); }
-  const bar = h.slice(h.indexOf('id="hueBar"')), menu = h.slice(h.indexOf('id="lookMenu"'), h.indexOf('id="hueBar"'));
-  for (const id of ['hue', 'hueNum', 'matSeg', 'matSel']) { assert.ok(bar.includes(`id="${id}"`), id + ' in the bar'); assert.ok(!menu.includes(`id="${id}"`), id + ' only there'); }
-  assert.ok(menu.includes('id="laserSel"') && !h.includes('swatches'));
+  const menu = h.slice(h.indexOf('id="lookMenu"'), h.indexOf('id="paneProps"'));
+  for (const id of ['hue', 'hueNum', 'matSel', 'laserSel']) assert.ok(menu.includes(`id="${id}"`), id + ' in the Look menu');
+  assert.ok(!h.includes('id="hueBar"'));
+  assert.ok(!h.includes('swatches'));
   assert.ok(h.includes('uMatOn') && h.includes('setMaterial'));
 });
 
