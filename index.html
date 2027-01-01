@@ -487,10 +487,10 @@ const viewer = (() => {
         return texture2D(uTex, at);
         #endif
       }
-      float tileH(vec3 t, vec2 loc) {                                           // the drawing as heights, blurred evenly in both directions when it is small on the screen
+      float tileH(vec3 t, vec2 loc) {                                           // the drawing as heights, blurred evenly in both directions, so that an edge is a slope of a few pixels
         loc = clamp(loc, vec2(0.006, 0.02), vec2(0.994, 0.98)); vec3 c;
         #ifdef GRAD
-        if (isLiv() < 0.5) { float w = min(max(length(dFdx(vUv)), length(dFdy(vUv))) / 8.0, 0.0078); c = texture2DGradEXT(uTex, vec2(mod(t.x + t.z + loc.x, 8.0), t.y + loc.y) / 8.0, vec2(w, 0.0), vec2(0.0, w)).rgb; } else c = sheet(t.xy, t.z, loc).rgb;
+        if (isLiv() < 0.5) { float w = min(2.5 * max(length(dFdx(vUv)), length(dFdy(vUv))) / 8.0, 0.0078); loc = clamp(loc, vec2(8.0 * w), vec2(1.0 - 8.0 * w)); c = texture2DGradEXT(uTex, vec2(mod(t.x + t.z + loc.x, 8.0), t.y + loc.y) / 8.0, vec2(w, 0.0), vec2(0.0, w)).rgb; } else c = sheet(t.xy, t.z, loc).rgb;
         #else
         c = sheet(t.xy, t.z, loc).rgb;
         #endif
@@ -564,7 +564,7 @@ const viewer = (() => {
         c += vec3(1.0) * (1.0 - smoothstep(0.3, 0.9, e)) * (0.25 + 0.3 * hot) + mix(uCol, vec3(1.0), 0.3) * pow(1.0 - smoothstep(0.0, 3.6, e), 2.2) * 0.4;
         float a = clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0) * vA; gl_FragColor = vec4(c * vA, a); }`);
   }
-  const BUMP = 1.5; let fineTex = false;
+  const BUMP = 5; let fineTex = false;
   let ghostKey = null, nSolid = 0, atlasTex = null, atlasObj = null; const atlasListeners = [];
   // the texture sheet as a picture address, for the texture chips in Properties (CSS pictures: no canvas is drawn for them)
   function refreshAtlasUrl() {
