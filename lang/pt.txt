@@ -1344,3 +1344,10 @@
 1599|{0} ficou tempo demais com a bandeira: ela voltou ao lugar
 1600|{0} devolveu a bandeira da equipe {1}
 1601|{0} vence o duelo contra {1}
+1602|Matiz
+1603|Matiz em graus
+1604|Hitbox
+1605|Lasers
+1606|Cor da nave, de 0 a 359. As linhas dos lasers têm a cor oposta
+1607|Mostrar a hitbox: o contorno em que batem os tiros, os asteroides e outras naves, calculado como no jogo
+1608|Mostrar de onde saem os lasers e para onde voam, na cor oposta à da nave
