@@ -885,7 +885,6 @@
 1130|Goes between the ship and the nearest alien and takes its shots: shield 150
 1131|Shoots ahead while the ship fires: 10 damage a second to asteroids, none to aliens
 1132|Take all pods away
-1133|The pod models could not be read from the game: plain shapes stand in
 1134|Settings…
 1135|Settings of the flight
 1136|Upgrades, game mode, asteroids and a second ship
@@ -951,7 +950,6 @@
 1197|Stays behind the ship, armed after 4 seconds: 200 damage, blast radius 30, one a second
 1198|Take away all weapons that are out
 1199|The chosen weapon (Shift or the wheel changes it) and the seconds until the next one can be launched
-1200|The weapon models could not be read from the game: plain shapes stand in
 1201|Alt or E weapon
 1202|Shift next weapon
 1203|Steering circle: the ship turns to where you push the knob; pushed past the inner ring it also thrusts
@@ -1375,3 +1373,23 @@
 1630|No livery: the texture shows
 1631|Livery {0}
 1632|Saved 4 files: the OBJ, its MTL and the PNGs of the textures and the liveries. Keep them in one folder; the UVs point into the 8 × 8 sheets.
+1633|One by one…
+1634|Factors…
+1635|The eight upgrades one by one (keys 1 to 8)
+1636|Speed, friction, damage, regeneration, asteroids and gems, as in a match
+1637|Say something with the signs of the game; in a duel the opponent answers (C)
+1638|Pause
+1639|Stop the time of the flight and let it go on (P)
+1640|Paused
+1641|Love
+1642|Bruh
+1643|WTF
+1644|Why?
+1645|Flag
+1646|Mothership
+1647|Overtake!
+1648|I'm a torpedo!
+1649|Lag
+1650|How?!
+1651|Lose
+1652|Win
