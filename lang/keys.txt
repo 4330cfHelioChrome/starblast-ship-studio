@@ -38,7 +38,7 @@
 38|X-ray
 39|Alt+Z
 40|Show / hide kinds, field of view…
-41|Look (material, laser, colour)…
+41|Look (laser)…
 42|Fire the cannons
 43|Ctrl+F
 44|Windows
@@ -538,7 +538,7 @@
 629|Views from the top, side, front ... and the drag direction
 630|Swap the direction of up / down dragging (left / right stays)
 631|Look
-632|Material, laser style and ship colour of the preview
+632|Laser style of the preview
 633|Ship material
 634|Ship material, as with the Elite Commander Pass (a preview only: it is not part of the ship code, and it is approximate)
 635|Laser style
