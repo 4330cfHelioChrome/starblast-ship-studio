@@ -16,7 +16,8 @@ every ship) and the [Starblast Sector Index](https://github.com/4330cfHelioChrom
   rebuilt. The camera angle, the zoom and **Fire** stay as they are, so you can tweak a number and see the result from the same view.
 - **Fire**: the cannons shoot from the positions the code gives, at their own rate, speed and damage (bigger damage, bigger shot), as the real game
   draws them. The motion is illustrative.
-- **Ship color**: eight swatches and a slider; the color-based textures and the flames follow it. Remembered per browser.
+- **Ship color**: a bar under the 3D view with the hue (0 to 359) as a slider and a number, and the materials where there is room, as in the ship editor of the game; eight swatches in the *Look* menu. The color-based textures and the flames follow it. Remembered per browser.
+- **Hitbox and Lasers** (Show group and View menu): the outline that the game uses for collisions (50 points round the ship, `FlightCore.outline`), and a line from each cannon in the direction of each of its shots, in the color opposite to the hue. Both are on at first and remembered.
 - **Real size** (U): every ship on the same scale instead of fitted to the window, with its length and width in units of the game's map; `size` now shows in the view. *Compare with a ship…* puts any
   ship of the Ship Index beside yours. The scale (code number × 0.01 × 2 × `size`) was checked against the hull radius the game uses for all 34 vanilla ships: they agree within 0.4 %.
 - **Test flight** (V): fly the ship with the speed, acceleration, turning, energy, guns and dash of its stats, with the controls and camera height of the game, no or full upgrades, the speed of Team / Survival (the default) or of the other modes, and jagged asteroids and a
