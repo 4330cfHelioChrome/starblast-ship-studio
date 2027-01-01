@@ -150,3 +150,15 @@ test('the steering circle turns the ship with a small push, thrusts past the rin
 test('a ship that has just come back: its highlight goes on and off twice a second, and ends', () => {
   const on = Array.from({ length: 121 }, (_, t) => C.guard(120 - t)); assert.equal(on[0], 0); assert.equal(on[120], 0); assert.equal(on.filter(Boolean).length, 60); assert.equal(on.filter((v, i) => v && !on[i - 1]).length, 4); assert.equal(C.guard(50, true), .5); assert.equal(C.guard(0, true), 0);
 });
+test('the eight upgrades one by one: all at the end equals the full ship, one alone changes only its own figure', () => {
+  const ship = { level: 3, specs: { shield: { capacity: [100, 200], reload: [2, 4] }, generator: { capacity: [50, 90], reload: [10, 20] }, ship: { mass: 100, speed: [80, 120], rotation: [50, 90], acceleration: [60, 110] } } }, one = { shieldRegen: 1, energyRegen: 1, speed: 1.2 };
+  const at = (q, o = one) => C.tuned(ship, [{ damage: [10, 20], speed: [100, 150] }], q, o), none = new Array(8).fill(0), all = new Array(8).fill(1);
+  assert.deepEqual(at(none).p, C.params(ship, 0, 1.2)); assert.deepEqual(at(all).p, C.params(ship, 1, 1.2)); assert.deepEqual(at(all).arm, C.armour(ship, 1));
+  const q = none.slice(); q[4] = 1; const g = at(q); assert.deepEqual(g.guns[0].damage, [20, 20]); assert.deepEqual(g.guns[0].speed, [100, 100]); assert.deepEqual(g.arm, at(none).arm);
+  assert.equal(at(none, { ...one, shieldRegen: 2 }).arm.back, 2 * at(none).arm.back);
+});
+test('the friction factor: less of it lets a ship coast further, 1 changes nothing', () => {
+  const p = C.params({ level: 1, specs: { ship: { mass: 60, speed: 100, rotation: 90, acceleration: 100 } } }, 0, 1.2), go = f => { const s = C.start(p); s.vx = 1; for (let i = 0; i < 30; i++) { const { vx, vy } = s; C.step(p, s, { aim: 0 }); C.rub(p, s, vx, vy, f); } return s.x; };
+  const still = () => { const s = C.start(p); s.vx = 1; for (let i = 0; i < 30; i++) C.step(p, s, { aim: 0 }); return s.x; };
+  assert.equal(go(1), still()); assert.ok(go(.5) > go(1)); assert.ok(go(2) < go(1));
+});
