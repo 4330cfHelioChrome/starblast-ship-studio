@@ -20,7 +20,7 @@ test('a ship without the fields is as before, and none of them changes shape or 
   assert.deepEqual(M.build(a).vertices, M.build(b).vertices); assert.deepEqual(E.typespec(a), E.typespec(b));
 });
 test('panel lines: only hull, trim and accent, and not where a livery is used', () => {
-  const l = looks(ship({ zone: ['hull', 'metal', 'trim'], livery: [-1, -1, 5] }), 'bodies.main'); assert.equal(l[0].lines, true); assert.equal(l[1], undefined); assert.equal(l[2], undefined);
+  const l = looks(ship({ zone: ['hull', 'metal', 'trim'], livery: [-1, -1, 5] }), 'bodies.main'); assert.equal(l[0].lines, true); assert.equal(l[1], undefined); assert.equal(l[2].lines, false); assert.equal(l[2].livery, 5);
 });
 test('setLook keeps one value where all are the same and drops an empty field', () => {
   const p = ship().bodies.main; E.setLook(p, 'color', [1], '#ff0000', 3); assert.deepEqual(p.color, [null, '#ff0000', null]);
@@ -44,7 +44,7 @@ test('every export keeps the fields', () => {
 });
 test('Check tells wrong values and a glow without lights', () => {
   const msgs = more => E.validate(ship(more)).filter(x => x.id === 'bodies.main').map(x => x.msg).join('|');
-  assert.match(msgs({ color: 'red' }), /is not a color/); assert.match(msgs({ zone: 'wood' }), /does not exist/); assert.match(msgs({ livery: -2 }), /livery -2/);
+  assert.match(msgs({ color: 'red' }), /is not a color/); assert.match(msgs({ zone: 'wood' }), /does not exist/); assert.match(msgs({ livery: -2 }), /livery -2/); assert.match(msgs({ livery: [3, 24] }), /livery 24 does not exist/);
   assert.match(msgs({ glow: ['#fff', null] }), /no lights/); assert.equal(msgs({ glow: '#fff', zone: 'hull', color: [null, '#abc', null], livery: -1 }), '');
 });
 test('the code editor offers the fields and the names of the zones; the AI build view does not blend colors', () => {
