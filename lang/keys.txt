@@ -1351,3 +1351,20 @@
 1606|Ship color, 0 to 359. The lines of the lasers have the opposite color
 1607|Show the hitbox: the outline that shots, asteroids and other ships hit, as the game works it out
 1608|Show where the lasers leave the ship and which way they fly, in the color opposite to that of the ship
+1609|Livery
+1610|Color
+1611|Glow
+1612|Zone
+1613|Exact color: it hides the texture
+1614|Color of the lights (textures 10, 11, 16, 17, 18)
+1615|What the surface is
+1616|All segments
+1617|Segment {0}
+1618|All segments: {0}
+1619|Segment {0}: {1}
+1620|No color
+1621|Number 0 is the first segment (the nose, or the inner end of a wing). Color wins over livery, livery over texture; -1 in Livery keeps the texture.
+1622|{0}: {1} {2} is not a color (write '#ff8800', '#f80' or 0xff8800).
+1623|{0}: zone {1} does not exist (hull, trim, accent, glass, metal, gun, nozzle).
+1624|{0}: livery {1} is not a number of a texture (-1 keeps the texture).
+1625|{0}: glow has no lights to color (textures 10, 11, 16, 17 and 18 have lights).
