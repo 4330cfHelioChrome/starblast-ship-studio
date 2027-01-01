@@ -55,7 +55,7 @@ test('the ship material preview: the Look menu with the hue and the five Elite C
   for (const id of ['hue', 'hueNum', 'matSel', 'laserSel']) assert.ok(menu.includes(`id="${id}"`), id + ' in the Look menu');
   assert.ok(!h.includes('id="hueBar"'));
   assert.ok(!h.includes('swatches'));
-  assert.ok(h.includes('uMatOn') && h.includes('setMaterial'));
+  assert.ok(h.includes('useMaterial') && h.includes('uCoat') && h.includes('setMaterial'));
 });
 
 test('there is a Report a bug button that opens a GitHub issue with the version', () => {
