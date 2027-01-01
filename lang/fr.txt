@@ -38,7 +38,7 @@
 38|Rayons X
 39|Alt+Z
 40|Afficher / masquer des types, champ de vision…
-41|Apparence (laser)…
+41|Apparence…
 42|Tirer avec les canons
 43|Ctrl+F
 44|Fenêtres
@@ -539,7 +539,7 @@
 629|Vues dessus, côté, face... et sens du glissement
 630|Inverser le glissement haut / bas (gauche / droite inchangé)
 631|Apparence
-632|Style de laser de l'aperçu
+632|Couleur, matériau et style de laser de l'aperçu
 633|Matériau du vaisseau
 634|Matériau comme avec l'Elite Commander Pass (aperçu seulement : hors du code, approximatif)
 635|Style de laser
