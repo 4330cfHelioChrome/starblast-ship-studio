@@ -50,13 +50,13 @@ function draw(P, m, name, ox, oy, size, scale, ship) {
   for (const f of m.faces) {
     const [A, B, C] = f.i.map(i => V[i]), [p, q, r] = f.i.map(i => W[i]), n = unit(cross(q.map((x, k) => x - p[k]), r.map((x, k) => x - p[k]))), lit = .35 + .65 * Math.abs(dot(n, dir));
     const area = (B[0] - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (B[1] - A[1]); if (!(Math.abs(area) > 1e-6)) continue;
-    const t = Tex.tile(Number(f.tex) || 0), [ua, ub, uc] = f.uv;
+    const t = Tex.tile(Number(f.tex) || 0), lk = f.look || {}, paint = lk.paint, own = lk.glow && t.lit ? lk.glow.map(k => k / 255) : ship, [ua, ub, uc] = f.uv;
     const x0 = Math.max(0, Math.floor(Math.min(A[0], B[0], C[0]))), x1 = Math.min(size - 1, Math.ceil(Math.max(A[0], B[0], C[0]))), y0 = Math.max(0, Math.floor(Math.min(A[1], B[1], C[1]))), y1 = Math.min(size - 1, Math.ceil(Math.max(A[1], B[1], C[1])));
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const X = x + .5, Y = y + .5, w1 = ((X - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (Y - A[1])) / area, w2 = ((B[0] - A[0]) * (Y - A[1]) - (X - A[0]) * (B[1] - A[1])) / area, w0 = 1 - w1 - w2; if (w0 < 0 || w1 < 0 || w2 < 0) continue;
       const z = w0 * A[2] + w1 * B[2] + w2 * C[2], at = y * size + x; if (z <= depth[at]) continue; depth[at] = z;
       const u = w0 * ua[0] + w1 * ub[0] + w2 * uc[0], v = w0 * ua[1] + w1 * ub[1] + w2 * uc[1], su = Math.floor(((t.col + t.frac + Math.min(.996, u - Math.floor(u))) % Tex.COLS) * Tex.TW), sv = Math.floor((t.row + Math.max(.01, Math.min(.98, v))) * Tex.TH), s = 3 * (sv * T.w + su);
-      let c = [T.data[s], T.data[s + 1], T.data[s + 2]]; if (t.tint) { const base = Math.min(c[1], c[2]), glow = Math.max(0, c[0] - base); c = ship.map(k => base + k * glow); }
+      let c = [T.data[s], T.data[s + 1], T.data[s + 2]]; if (t.tint) { const base = Math.min(c[1], c[2]), glow = Math.max(0, c[0] - base); c = own.map(k => base + k * glow); } if (paint) c = paint;
       const o = 3 * ((oy + y) * P.w + ox + x); for (let k = 0; k < 3; k++) P.rgb[o + k] = Math.min(255, c[k] * lit);
     }
   }
