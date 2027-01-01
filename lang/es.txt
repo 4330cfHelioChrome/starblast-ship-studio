@@ -1351,3 +1351,20 @@
 1606|Color de la nave, de 0 a 359. Las líneas de los láseres tienen el color opuesto
 1607|Mostrar el hitbox: el contorno en el que impactan los disparos, los asteroides y otras naves, calculado como en el juego
 1608|Mostrar de dónde salen los láseres y hacia dónde vuelan, en el color opuesto al de la nave
+1609|Librea
+1610|Color
+1611|Brillo
+1612|Zona
+1613|Color exacto: oculta la textura
+1614|Color de las luces (texturas 10, 11, 16, 17, 18)
+1615|Qué es la superficie
+1616|Todos los segmentos
+1617|Segmento {0}
+1618|Todos los segmentos: {0}
+1619|Segmento {0}: {1}
+1620|Sin color
+1621|El número 0 es el primer segmento (la proa, o el extremo interior de un ala). El color gana a la librea y la librea a la textura; -1 en Librea conserva la textura.
+1622|{0}: {1} {2} no es un color (escribe '#ff8800', '#f80' o 0xff8800).
+1623|{0}: la zona {1} no existe (hull, trim, accent, glass, metal, gun, nozzle).
+1624|{0}: la librea {1} no es un número de textura (-1 conserva la textura).
+1625|{0}: glow no tiene luces que colorear (las texturas 10, 11, 16, 17 y 18 tienen luces).
