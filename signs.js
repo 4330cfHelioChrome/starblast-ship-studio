@@ -84,5 +84,5 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
     g.setTransform(1, 0, 0, 1, 0, 0); g.font = `400 ${.1 * n}px ${FONT}`; g.textAlign = 'center'; g.fillText(r.name, n / 2, .83 * n, .98 * n); g.font = `600 ${.12 * n}px ${FONT}`; g.fillText('R.I.P', n / 2, .67 * n); return c;
   }
   const STATS = [['Capacity', 'shield', 'sh'], ['Regen', 'shieldUp', 'sh'], ['Capacity', 'bolt', 'en'], ['Regen', 'boltUp', 'en'], ['Damage', 'burst', 'la'], ['Speed', 'beams', 'la'], ['Speed', 'thrust', 'fl'], ['Agility', 'turn', 'fl']];       // the eight upgrades in the order of their keys: short name, picture, color
-  return { FONT, ART, SIGNS, STATS, art, shade, canvas, words, bubble, plate, field, blip, here, stone };
+  return { FONT, ART, SIGNS, STATS, art, draw2, shade, canvas, words, bubble, plate, field, blip, here, stone };
 })();
