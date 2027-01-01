@@ -45,6 +45,13 @@ A ship without cannons can have a dash: specs.ship.dash = { "rate": 2, "burst_sp
 0 to 5: greys from light to black (1, 2 hull; 3, 4 dark metal). 6: sand. 7: dark blue. 8: windows on grey. 9: cockpit glass. 12: light bars. 13: pale stripes. 14: blue lenses. 15: near black. 62: red.
 In the ship colour: 63 plain, 10 and 11 panels with lights, 18 dark panels with lights, 16 dark with dashes, 17 engine glow (good for the last strip of an engine). 111: rainbow.
 
+## Exact colors, lights and zones (optional, beside texture; one value, or a list with one value per segment; null = nothing)
+- `color`: "#ff8800" paints the segment in that exact color and hides its texture. Not for cockpit glass.
+- `glow`: "#40e0ff" is the color of its lights instead of the ship colour; only textures 10, 11, 16, 17 and 18 have lights.
+- `zone`: what the surface is: hull (main surfaces), trim (secondary, wing fronts), accent (parts in the ship colour), glass (cockpit), metal (frames), gun, nozzle (engine exhausts). hull, trim and accent get fine panel lines. Ship skins of the game are painted zone by zone, so give every part a zone.
+- `livery`: numbers of the game's new textures (-1 keeps the texture). The pictures here do not show them, so leave it out unless the user asks for it.
+- Keep some of the ship colour (63) visible from the top: it tells friends from foes in team games.
+
 ## What looks good
 - Many smaller bodies make a ship: hull, cockpit (texture 9, on top: z above 0), 2 engines (propeller, last texture 17), cannons with slim barrels, then wings and small fins.
 - Let parts overlap a little, so that nothing floats beside the hull. Look at it with view_ship after every larger change.
