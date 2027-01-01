@@ -54,6 +54,12 @@ test('Capture the Flag: a dropped flag goes back by its own team or on with the 
   at(foe, F.flags[me.team]); M.step(); assert.equal(flag(me.team).by, foe); foe.shield = foe.gems = foe.safe = 0; M.wound(foe, 1e6, null); while (me.down) M.step(); away(); const p = flag(me.team); assert.equal(p.by, null);
   at(me, p); M.step(); assert.equal(flag(me.team).x, F.flags[me.team].x);
 });
+test('A mod: gems fall out of a hit ship and can be taken, a destroyed one leaves more than it had, and the points for it stand where it was', () => {
+  const M = make('ctf', { bots: 1 }, { player: true }), me = M.me, foe = M.ships[1], sum = () => M.gems.reduce((a, g) => a + g.value, 0); while (M.tick < 620) M.step();
+  Object.assign(me.s, { x: 0, y: 200, vx: 0, vy: 0 }); Object.assign(foe.s, { x: 0, y: -200, vx: 0, vy: 0 }); foe.safe = 0; M.gems = []; foe.shield = 0; foe.gems = 100; M.wound(foe, 40, me); for (let k = 0; k < 40; k++) { Object.assign(foe.s, { x: 0, y: -200, vx: 0, vy: 0 }); M.step(); } assert.ok(sum() >= 38 && sum() <= 40);
+  me.gems = 0; const g = M.gems[0], score = me.score; Object.assign(me.s, { x: g.x + g.ox, y: g.y + g.oy, vx: 0, vy: 0 }); M.step(); assert.ok(me.gems > 0); assert.equal(me.score, score);
+  Object.assign(me.s, { x: 0, y: 200 }); M.gems = []; foe.shield = 0; const had = foe.gems = 30; foe.safe = 0; M.wound(foe, 1e6, me); assert.ok(foe.down); assert.ok(sum() > had, sum()); assert.deepEqual(M.fx.wins.map(q => q.n), [1]);
+});
 test('SDC: ships fight in pairs, the arena gets smaller, and the best one wins', () => {
   let least = 1e9; const M = make('sdc', { bots: 4, minutes: 2, duel: 1 }); run(M, 8, () => { if (M.tick % 60 === 0) for (const q of M.mod.marks()) least = Math.min(least, q.r); }); assert.ok(least < 150); assert.ok(M.over); const s = M.ships.map(o => o.sdc); assert.equal(s.reduce((a, q) => a + q.win, 0), s.reduce((a, q) => a + q.loss, 0)); assert.ok(s.some(q => q.win + q.draw > 0));
 });
