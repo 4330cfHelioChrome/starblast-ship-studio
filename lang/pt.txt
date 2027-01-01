@@ -1351,3 +1351,20 @@
 1606|Cor da nave, de 0 a 359. As linhas dos lasers têm a cor oposta
 1607|Mostrar a hitbox: o contorno em que batem os tiros, os asteroides e outras naves, calculado como no jogo
 1608|Mostrar de onde saem os lasers e para onde voam, na cor oposta à da nave
+1609|Pintura
+1610|Cor
+1611|Brilho
+1612|Zona
+1613|Cor exata: ela esconde a textura
+1614|Cor das luzes (texturas 10, 11, 16, 17, 18)
+1615|O que é a superfície
+1616|Todos os segmentos
+1617|Segmento {0}
+1618|Todos os segmentos: {0}
+1619|Segmento {0}: {1}
+1620|Sem cor
+1621|O número 0 é o primeiro segmento (o nariz, ou a ponta interna de uma asa). A cor vence a pintura, e a pintura vence a textura; -1 em Pintura mantém a textura.
+1622|{0}: {1} {2} não é uma cor (escreva '#ff8800', '#f80' ou 0xff8800).
+1623|{0}: a zona {1} não existe (hull, trim, accent, glass, metal, gun, nozzle).
+1624|{0}: a pintura {1} não é um número de textura (-1 mantém a textura).
+1625|{0}: glow não tem luzes para colorir (as texturas 10, 11, 16, 17 e 18 têm luzes).
