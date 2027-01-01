@@ -95,7 +95,7 @@ function steer(w, x, y, keep, into) {
 }
 // digs for gems: the nearest gem that lies ready, else the nearest asteroid, by shots or, without guns, by ramming
 function miner(w) {
-  const s = w.s, gun = D.mainGun(w.guns, w.up); let gem = null, near = 60;
+  const s = w.s, gun = D.mainGun(w.guns, w.up, w.p); let gem = null, near = 60;
   if (w.gems < w.cargo) for (const g of w.loose) { if (g.by || g.age < G.WAIT) continue; const [x, y] = G.at(g), d = Math.hypot(x - s.x, y - s.y); if (d < near) { near = d; gem = [x, y]; } }
   if (gem) { const k = 3000 / Math.max(1, w.p.accel) / Math.LN2; return steer(w, gem[0] - k * s.vx, gem[1] - k * s.vy, .4).u; }       // it aims at where it would come to rest, so it does not circle round the gem
   if (w.goal === undefined || !(w.goal && w.at(w.goal.i, w.goal.j)) || w.tick % 300 === 0) {
@@ -110,7 +110,7 @@ function miner(w) {
 // fights the nearest alien with the pilot of the duels
 function fighter(w, level) {
   const s = w.s, a = w.foes.reduce((q, f) => { const d = Math.hypot(f.x - s.x, f.y - s.y); return !q || d < q.d ? { f, d } : q; }, null); if (!a) return still(s.r);
-  if (w.brain === undefined) { w.brain = D.brain(level, w.rnd); w.gun = D.mainGun(w.guns, w.up); }
+  if (w.brain === undefined) { w.brain = D.brain(level, w.rnd); w.gun = D.mainGun(w.guns, w.up, w.p); }
   if (w.foe !== a.f) { w.foe = a.f; w.brain.seen = []; }
   const full = w.arm.full; return D.pilot(w.brain, { s, p: w.p, reach: w.hull.reach, share: (w.shield + w.gems) / (full + w.gems), gun: w.gun }, { s: a.f, reach: A.size(a.f), share: a.f.shield / a.f.s.shield }, w.tick, w.rocks === 'none' ? undefined : w.at, w.rnd);
 }
@@ -131,7 +131,7 @@ function measure(ship, up = 1, mode = 'team') {
     out.fire = { energy_per_second_wanted: round(cost, 1), burst_damage_per_second: round(cost, 1), sustained_damage_per_second: round((w.sum.fired - five) / 25, 1), seconds_until_energy_runs_short: dry === null ? null : round(dry, 1), drift_after_30_seconds: round(Math.hypot(w.s.x, w.s.y), 1) };
   }
   out.asteroids = [1.5, 3, 5].map(r => {
-    const gun = D.mainGun(guns, lv), far = r + kit.hull.reach + (gun ? Math.min(12, .5 * gun.range) : 20), k = Math.ceil(far / 10) * 10 + 5, w = new World(kit, { rocks: { x: 5, y: k, r } }); w.s.x = 5; w.s.y = k - far; if (gun) w.s.r = wrap(Math.PI / 2 - gun.off);
+    const gun = D.mainGun(guns, lv, p), far = r + kit.hull.reach + (gun ? Math.min(12, .5 * gun.range) : 20), k = Math.ceil(far / 10) * 10 + 5, w = new World(kit, { rocks: { x: 5, y: k, r } }); w.s.x = 5; w.s.y = k - far; if (gun) w.s.r = wrap(Math.PI / 2 - gun.off);
     while (!w.sum.rocks && w.tick < 90 * T && !w.dead) { const u = still(gun ? wrap(Math.atan2(k - w.s.y, 5 - w.s.x) - gun.off) : Math.atan2(k - w.s.y, 5 - w.s.x)); u.fire = gun ? true : !!p.dash && (w.s.dash ? true : w.s.energy >= Math.min(p.energy, 1.5 * p.dash.start) && w.tick % 3 > 0); u.thrust = !gun; if (gun && gun.off === 0) { const d = Math.hypot(5 - w.s.x, k - w.s.y); u.thrust = d > far + 2; } w.step(u); }
     return { radius: r, health: round(C.health(r), 0), seconds_to_break: w.sum.rocks ? round(w.tick / T, 1) : null, gems_inside: G.ore(r), ...(w.sum.taken ? { shield_lost: round(w.sum.taken, 0) } : {}), ...(w.dead ? { ship_destroyed: true } : {}) };
   });
