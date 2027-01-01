@@ -37,12 +37,22 @@ test('Rumble: destroyed ships are points, and the first team with enough of them
   const M = run(make('rumble', { points: 5, bots: 9 }), 20); assert.ok(M.over); assert.ok(M.over.draw || M.mod.teams[M.over.team].score >= 5); assert.equal(M.mod.teams.reduce((a, t) => a + t.score, 0) >= 5, true);
 });
 test('Rumble: a player chooses a ship before the start and is hurt in the base of the others', () => {
-  const M = make('rumble', { bots: 1 }, { player: true }), me = M.me; M.step(); const o = M.mod.offer(me); assert.equal(o.codes.length, 3); assert.ok(M.choose(me, 2)); assert.equal(me.code, o.codes[2]); while (M.tick < 1000) M.step(); assert.equal(M.mod.offer(me), null); assert.ok(!M.choose(me, 0));
+  const M = make('rumble', { bots: 1 }, { player: true }), me = M.me; M.step(); const o = M.mod.offer(me); assert.equal(o.codes.length, 3); assert.ok(M.choose(me, 2)); assert.equal(me.code, o.codes[2]); while (M.tick < 1200) M.step(); assert.ok(M.mod.offer(me).quiet); const home = { x: me.s.x, y: me.s.y }; Object.assign(me.s, { x: 0, y: 0 }); assert.equal(M.mod.offer(me), null); assert.ok(!M.choose(me, 0)); Object.assign(me.s, home);
   const b = M.mod.field.bases[1 - me.team]; me.s.x = (b.x + b.x2) / 2; me.s.y = (b.y + b.y2) / 2; const v = me.shield + me.gems; for (let k = 0; k < 70; k++) M.step(); assert.ok(me.down || me.shield + me.gems < v);
 });
 test('Capture the Flag: a flag that is brought home is a point, a lost one comes back, and a round ends with enough points', () => {
   const M = make('ctf', { bots: 1, points: 1, rounds: 1 }, { player: true }), me = M.me, flag = () => M.mod.marks().filter(q => q.type === 'flag'); while (M.tick < 620) M.step(); M.ships[1].s.x = 0; M.ships[1].s.y = -280;
   const [own, other] = M.mod.field.flags; Object.assign(me.s, { x: other.x, y: other.y, vx: 0, vy: 0 }); M.step(); assert.equal(flag()[1].by, me); assert.equal(M.mod.status().sides[1].flag, 'taken'); Object.assign(me.s, { x: own.x, y: own.y }); M.step(); assert.equal(flag()[1].by, null); assert.deepEqual([M.over.team, me.score >= 10], [me.team, true]);
+});
+test('Capture the Flag: a dropped flag goes back by its own team or on with the other, its carrier has its own color, ships change only at the spawn', () => {
+  const M = make('ctf', { bots: 3 }, { player: true }), me = M.me, F = M.mod.field, flag = i => M.mod.marks().filter(q => q.type === 'flag')[i], at = (o, p) => Object.assign(o.s, { x: p.x, y: p.y, vx: 0, vy: 0 }); while (M.tick < 620) M.step();
+  const foe = M.ships.find(o => o.team !== me.team), away = () => M.ships.forEach((o, i) => { if (o !== me && o !== foe) o.out = true; }); away(); at(foe, { x: 0, y: -280 }); at(me, F.spawns[me.team]);
+  const codes = M.mod.offer(me).codes; me.shield = me.arm.full / 2; assert.ok(M.choose(me, codes.findIndex(c => c !== me.code))); assert.equal(me.shield, me.arm.full / 2); at(me, { x: 0, y: 200 }); assert.equal(M.mod.offer(me), null); assert.ok(!M.choose(me, 0));
+  const plain = M.hueOf(me); at(me, F.flags[1 - me.team]); M.step(); assert.equal(flag(1 - me.team).by, me); assert.equal(M.hueOf(me), (plain + 30) % 360);
+  const drop = p => { at(me, p); M.step(); me.shield = me.gems = me.safe = 0; M.wound(me, 1e6, foe); assert.ok(me.down); M.step(); };
+  drop({ x: 100, y: 100 }); assert.equal(flag(1 - me.team).by, null); assert.ok(Math.hypot(flag(1 - me.team).x - 100, flag(1 - me.team).y - 100) < 3); at(foe, flag(1 - me.team)); M.step(); assert.equal(flag(1 - me.team).x, F.flags[1 - me.team].x);
+  at(foe, F.flags[me.team]); M.step(); assert.equal(flag(me.team).by, foe); foe.shield = foe.gems = foe.safe = 0; M.wound(foe, 1e6, null); while (me.down) M.step(); away(); const p = flag(me.team); assert.equal(p.by, null);
+  at(me, p); M.step(); assert.equal(flag(me.team).x, F.flags[me.team].x);
 });
 test('SDC: ships fight in pairs, the arena gets smaller, and the best one wins', () => {
   let least = 1e9; const M = make('sdc', { bots: 4, minutes: 2, duel: 1 }); run(M, 8, () => { if (M.tick % 60 === 0) for (const q of M.mod.marks()) least = Math.min(least, q.r); }); assert.ok(least < 150); assert.ok(M.over); const s = M.ships.map(o => o.sdc); assert.equal(s.reduce((a, q) => a + q.win, 0), s.reduce((a, q) => a + q.loss, 0)); assert.ok(s.some(q => q.win + q.draw > 0));
