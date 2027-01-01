@@ -48,3 +48,7 @@ test('a broken asteroid drops gems: more for a large one, also for the damage it
   }
   const ship = { s: { x: 7, y: -4 }, gems: 0, cargo: 80, touch: () => true }; let L = G.mine({ x: 7, y: -4, r: 5 }, undefined, rnd); for (let t = 0; t < 100; t++) L = G.step(L, [ship]); assert.equal(ship.gems, 63); assert.equal(L.length, 0);
 });
+test('the gem factor changes how much an asteroid drops, not where the gems go', () => {
+  const rnd = seeded(), r = { x: 0, y: 0, r: 5 }, n = rich => sum(G.mine(r, undefined, rnd, rich).map(g => g.value));
+  assert.equal(n(1), G.ore(5)); assert.equal(n(2), 2 * G.ore(5)); assert.equal(n(0), 0);
+});
