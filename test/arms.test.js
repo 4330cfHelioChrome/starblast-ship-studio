@@ -44,6 +44,8 @@ test('the models: found in the text of a page, and plain shapes of our own', () 
   const part = n => `${n}={name:"x",bodies:{main:{a:1}}}`, spikes = (n, v) => `,i=0;i<=1;i++)${n}.bodies["${v}"+i]={angle:i}`;
   const page = `x=1,${part('ROCKET_MODEL')},${part('MISSILE_MODEL')},${part('TORPEDO_MODEL')},${part('MINE_MODEL')}${spikes('MINE_MODEL', 'peak')};for(${part('MINE2_MODEL')}${spikes('MINE2_MODEL', 'vert')};function a(){}`;
   const o = new Function(W.find(page))(); assert.deepEqual(Object.keys(o).sort(), [...W.KINDS].sort()); assert.deepEqual(Object.keys(o.mine.bodies), ['main', 'peak0', 'peak1']); assert.equal(o.heavy.bodies.vert1.angle, 1);
-  assert.throws(() => W.find('nothing')); assert.throws(() => W.find(page.replace('MINE2_MODEL.bodies', 'x')));
-  for (const type of W.KINDS) { const m = M.build(W.plain[type]), e = C.extent(m); assert.ok(m.faces.length > 10 && e.length > 2 && e.length < 7, type + ' ' + e.length); }
+  assert.throws(() => W.find('nothing')); 
+  const part2 = new Function(W.find(page.replace('MINE2_MODEL.bodies', 'x').replace('TORPEDO_MODEL', 'y')))(); assert.deepEqual(Object.keys(part2).sort(), ['missile', 'rocket']);       // what cannot be found leaves the others alone
+  const broken = new Function(W.find(page.replace('ROCKET_MODEL={name:"x"', 'ROCKET_MODEL={name:nobody.there')))(); assert.ok(!broken.rocket && broken.missile && broken.mine);
+  for (const type of W.KINDS) { const m = M.build(W.plain[type]), e = C.extent(m); assert.ok(m.faces.length > 150 && e.length > 2 && e.length < 7, type + ' ' + e.length); }
 });
