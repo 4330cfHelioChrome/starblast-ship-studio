@@ -32,6 +32,11 @@ test('the pilot flies round an asteroid on its way', () => {
   const at = (i, j) => (i === 2 && j === 0 ? { x: 25, y: .5, r: 4 } : null), me = side({ r: 0 }), foe = side({ x: 60, y: 0 }), b = D.brain('normal', rnd); let gap = 99;
   for (let t = 1; t < 240; t++) { C.step(me.p, me.s, D.pilot(b, me, foe, t, at, rnd)); gap = Math.min(gap, Math.hypot(me.s.x - 25, me.s.y - .5) - 4); } assert.ok(gap > 0, String(gap)); assert.ok(me.s.x > 25);
 });
+test('a ship with a dash and guns that point backwards rams too, nose first', () => {
+  const dash = { rate: 4, burst_speed: [200, 200], speed: [150, 150], acceleration: [70, 70], initial_energy: [1, 1], energy: [1, 1] }, rear = gun({ d: [1, 0, 0], recoil: 50 }), G = [{ g: rear }], p = C.params(code({ dash }), 1, 1);
+  assert.ok(Math.abs(D.mainGun(G).off) > 3); assert.ok(D.mainGun(G, 1, C.params(code(), 1, 1))); assert.equal(D.mainGun(G, 1, p), null); assert.ok(D.mainGun([{ g: gun() }, { g: gun() }, { g: rear }], 1, p));
+  const rammer = ship({ dash, mass: 600 }, [rear], 400); let won = 0; for (let k = 0; k < 4; k++) { const r = D.trial(rammer, ship(), k, 1, 'normal'); won += r.won === 0 ? 1 : 0; assert.ok(r.ships[0].dealt > r.ships[0].hit); } assert.ok(won >= 3, String(won));
+});
 test('ships push each other apart; the lighter one is hurt more, and a dash hurts more than it costs', () => {
   const ship = (x, v, mass, dash) => ({ s: { x, y: 0, vx: v, vy: 0, r: 0, dash }, hull: round(), p: { mass, speed: .5 }, u: {}, held: 0, on: 0 });
   assert.equal(D.clash(ship(0, 0, 100), ship(9, 0, 100)), null);
