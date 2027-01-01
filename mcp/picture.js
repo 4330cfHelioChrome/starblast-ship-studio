@@ -12,27 +12,9 @@ function png(w, h, rgb) {
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }
 
-/* ----- the texture sheet: textures.js draws it on this small stand-in for a 2D canvas (rectangles, gradients along one axis and ellipses are all it uses) ----- */
+/* ----- the texture sheet, as textures.js paints it ----- */
 function hue(h, s, l) { const f = n => { const k = (n + h / 30) % 12; return 255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1))); }; return [f(0), f(8), f(4)]; }
-const colour = c => { const n = c.match(/[\d.]+/g).map(Number); return c.startsWith('hsl') ? hue(n[0], n[1] / 100, n[2] / 100) : n; };
-class Sheet {
-  set width(w) { this.w = w; } set height(h) { this.h = h; this.data = new Uint8Array(3 * this.w * h); }
-  getContext() { return this; }
-  save() {} restore() {} rect() {} clip() {} beginPath() {}
-  translate(x, y) { this.ox = x; this.oy = y; }
-  createLinearGradient(x0, y0, x1, y1) { const stops = []; return { x0, y0, x1, y1, stops, addColorStop: (p, c) => stops.push([p, colour(c)]) }; }
-  ellipse(cx, cy, rx, ry) { this.round = { cx, cy, rx, ry }; }
-  fill() { const { cx, cy, rx, ry } = this.round; this.fillRect(cx - rx, cy - ry, 2 * rx, 2 * ry, (x, y) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1); }
-  fillRect(x, y, w, h, inside) {
-    const f = this.fillStyle, flat = typeof f === 'string' && colour(f), clamp = (v, m) => Math.max(0, Math.min(m, Math.round(v)));
-    for (let j = clamp(y, Tex.TH); j < clamp(y + h, Tex.TH); j++) for (let i = clamp(x, Tex.TW); i < clamp(x + w, Tex.TW); i++) {
-      if (inside && !inside(i + .5, j + .5)) continue; let c = flat;
-      if (!c) { const dx = f.x1 - f.x0, dy = f.y1 - f.y0, t = ((i + .5 - f.x0) * dx + (j + .5 - f.y0) * dy) / (dx * dx + dy * dy), S = f.stops; let k = 0; while (k < S.length - 2 && t > S[k + 1][0]) k++; const u = Math.max(0, Math.min(1, (t - S[k][0]) / (S[k + 1][0] - S[k][0]))); c = S[k][1].map((v, q) => v + (S[k + 1][1][q] - v) * u); }
-      this.data.set(c, 3 * ((this.oy + j) * this.w + this.ox + i));
-    }
-  }
-}
-let sheet = null; const atlas = () => sheet || (sheet = Tex.atlas(new Sheet()));
+let sheet = null; const atlas = () => sheet || (sheet = Tex.flatSheet());
 
 /* ----- the ship ----- */
 // The views: where the eye is and which way is up, as [right, ahead, above] of the ship
@@ -55,7 +37,7 @@ function draw(P, m, name, ox, oy, size, scale, ship) {
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const X = x + .5, Y = y + .5, w1 = ((X - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (Y - A[1])) / area, w2 = ((B[0] - A[0]) * (Y - A[1]) - (X - A[0]) * (B[1] - A[1])) / area, w0 = 1 - w1 - w2; if (w0 < 0 || w1 < 0 || w2 < 0) continue;
       const z = w0 * A[2] + w1 * B[2] + w2 * C[2], at = y * size + x; if (z <= depth[at]) continue; depth[at] = z;
-      const u = w0 * ua[0] + w1 * ub[0] + w2 * uc[0], v = w0 * ua[1] + w1 * ub[1] + w2 * uc[1], su = Math.floor(((t.col + t.frac + Math.min(.996, u - Math.floor(u))) % Tex.COLS) * Tex.TW), sv = Math.floor((t.row + Math.max(.01, Math.min(.98, v))) * Tex.TH), s = 3 * (sv * T.w + su);
+      const u = w0 * ua[0] + w1 * ub[0] + w2 * uc[0], v = w0 * ua[1] + w1 * ub[1] + w2 * uc[1], su = Math.floor(((t.col + t.frac + Math.min(.996, u - Math.floor(u))) % Tex.COLS) * Tex.TW), sv = Math.floor((t.row + Math.max(.01, Math.min(.98, v))) * Tex.TH), s = 4 * (sv * T.w + su);
       let c; if (lv) { const i = 4 * (Math.min(LS - 1, Math.floor(Math.max(0, (v - .1) / .8) * LS)) * LS + Math.floor((u - Math.floor(u)) * .9999 * LS)); c = [LP[i], LP[i + 1], LP[i + 2]]; } else c = [T.data[s], T.data[s + 1], T.data[s + 2]]; if (t.tint) { const base = Math.min(c[1], c[2]), glow = Math.max(0, c[0] - base); c = own.map(k => base + k * glow); } if (paint) c = paint;
       const o = 3 * ((oy + y) * P.w + ox + x); for (let k = 0; k < 3; k++) P.rgb[o + k] = Math.min(255, c[k] * lit);
     }
