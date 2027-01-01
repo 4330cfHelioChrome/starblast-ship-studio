@@ -54,3 +54,9 @@ test('Destroy the Mothership: the abilities work, and the team whose mothership 
   const M = make('dtm', { bots: 5, mother: 20000, captain: 2 }, { player: true }), me = M.me; while (M.tick < 601) M.step(); assert.ok(me.entry.mother && me.shield === 20000); assert.equal(M.mod.tools(me).length, 5); assert.ok(M.mod.use(me, 0)); assert.ok(!M.mod.use(me, 0)); const v = me.p.speed; for (let k = 0; k < 70; k++) M.step(); assert.ok(me.p.speed < v && me.shield > 19000); assert.ok(M.mod.tools(me)[0].ready < 1);
   const foe = M.mod.heads[1 - me.team]; Object.assign(foe.s, { x: 1.0 * (foe.team ? -400 : 400), y: 0, vx: 0, vy: 0 }); run(M, 25); assert.ok(M.over); assert.ok(M.mod.heads[1 - M.over.team].down);
 });
+test('Destroy the Mothership: a mothership has its own color, and a bot that is shot at turns on the attacker', () => {
+  const M = make('dtm', { bots: 9 }); while (M.tick < 601) M.step(); const H = M.mod.heads; assert.deepEqual(H.map(o => M.hueOf(o)), [240, 0]); assert.deepEqual(M.mod.marks().filter(q => q.point).map(q => q.hue), [240, 0]);
+  const o = M.ships.find(q => q.team === 0 && q !== H[0]), f = M.ships.find(q => q.team === 1 && q !== H[1]); assert.equal(M.hueOf(o), 180); for (const q of M.ships) if (q !== o && q !== f && !H.includes(q)) q.out = true;
+  Object.assign(H[0].s, { x: -300, y: 300 }); Object.assign(H[1].s, { x: 300, y: -300 }); Object.assign(o.s, { x: 0, y: 0, vx: 0, vy: 0 }); Object.assign(f.s, { x: 0, y: 45, vx: 0, vy: 0 }); o.safe = f.safe = 0; M.wound(o, 20, f); o.mind.next = 0; M.step();
+  assert.equal(o.mind.foe, f); o.hitAt = -1e9; o.mind.next = 0; M.step(); assert.equal(o.mind.foe, H[1]);
+});
