@@ -885,7 +885,6 @@
 1130|Fica entre a nave e o alien mais próximo e recebe os tiros dele: escudo 150
 1131|Atira para a frente enquanto a nave atira: 10 de dano por segundo em asteroides, nenhum em aliens
 1132|Remove todos os pods
-1133|Não foi possível ler os modelos dos pods do jogo: formas simples os substituem
 1134|Ajustes…
 1135|Ajustes do voo
 1136|Melhorias, modo de jogo, asteroides e uma segunda nave
@@ -951,7 +950,6 @@
 1197|Fica atrás da nave, arma após 4 segundos: 200 de dano, raio de explosão 30, uma por segundo
 1198|Remove todas as armas lançadas
 1199|A arma escolhida (Shift ou a roda troca) e os segundos até poder lançar a próxima
-1200|Não foi possível ler do jogo os modelos das armas: formas simples no lugar
 1201|Alt ou E arma
 1202|Shift próxima arma
 1203|Círculo de direção: a nave gira para onde você empurra o botão; empurrado além do anel interno, ela também acelera
@@ -1375,3 +1373,23 @@
 1630|Sem pintura: a textura aparece
 1631|Pintura {0}
 1632|4 arquivos salvos: o OBJ, seu MTL e os PNGs das texturas e das pinturas. Mantenha-os na mesma pasta; as UVs apontam para as folhas 8 × 8.
+1633|Uma a uma…
+1634|Fatores…
+1635|As oito melhorias uma a uma (teclas 1 a 8)
+1636|Velocidade, atrito, dano, regeneração, asteroides e gemas, como numa partida
+1637|Diga algo com os sinais do jogo; num duelo o adversário responde (C)
+1638|Pausa
+1639|Para o tempo do voo e o faz continuar (P)
+1640|Em pausa
+1641|Amor
+1642|Bruh
+1643|WTF
+1644|Por quê?
+1645|Bandeira
+1646|Nave-mãe
+1647|Ultrapasse!
+1648|Sou um torpedo!
+1649|Lag
+1650|Como?!
+1651|Derrota
+1652|Vitória
