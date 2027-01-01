@@ -1344,3 +1344,10 @@
 1599|{0} a gardé le drapeau trop longtemps : il est de retour sur son socle
 1600|{0} a rapporté le drapeau de l'équipe {1}
 1601|{0} gagne le duel contre {1}
+1602|Teinte
+1603|Teinte en degrés
+1604|Hitbox
+1605|Lasers
+1606|Couleur du vaisseau, de 0 à 359. Les lignes des lasers ont la couleur opposée
+1607|Afficher la hitbox : le contour que touchent les tirs, les astéroïdes et les autres vaisseaux, calculé comme dans le jeu
+1608|Afficher d'où partent les lasers et dans quelle direction ils volent, dans la couleur opposée à celle du vaisseau
