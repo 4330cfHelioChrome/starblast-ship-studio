@@ -38,7 +38,7 @@
 38|Rayos X
 39|Alt+Z
 40|Mostrar / ocultar tipos, campo de visión…
-41|Aspecto (material, láser, color)…
+41|Aspecto (láser)…
 42|Disparar los cañones
 43|Ctrl+F
 44|Ventanas
@@ -539,7 +539,7 @@
 629|Vistas superior, lateral, frontal... y dirección de arrastre
 630|Invertir el arrastre arriba / abajo (izquierda / derecha no cambia)
 631|Aspecto
-632|Material, estilo de láser y color de la nave en la vista previa
+632|Estilo de láser de la vista previa
 633|Material de la nave
 634|Material de la nave como con el Elite Commander Pass (solo vista previa: no está en el código y es aproximado)
 635|Estilo de láser
