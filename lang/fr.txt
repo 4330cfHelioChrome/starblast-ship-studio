@@ -1351,3 +1351,20 @@
 1606|Couleur du vaisseau, de 0 à 359. Les lignes des lasers ont la couleur opposée
 1607|Afficher la hitbox : le contour que touchent les tirs, les astéroïdes et les autres vaisseaux, calculé comme dans le jeu
 1608|Afficher d'où partent les lasers et dans quelle direction ils volent, dans la couleur opposée à celle du vaisseau
+1609|Livrée
+1610|Couleur
+1611|Lueur
+1612|Zone
+1613|Couleur exacte : elle cache la texture
+1614|Couleur des lumières (textures 10, 11, 16, 17, 18)
+1615|Nature de la surface
+1616|Tous les segments
+1617|Segment {0}
+1618|Tous les segments : {0}
+1619|Segment {0} : {1}
+1620|Aucune couleur
+1621|Le numéro 0 est le premier segment (le nez, ou l'extrémité intérieure d'une aile). La couleur l'emporte sur la livrée, la livrée sur la texture ; -1 dans Livrée conserve la texture.
+1622|{0} : {1} {2} n'est pas une couleur (écrivez '#ff8800', '#f80' ou 0xff8800).
+1623|{0} : la zone {1} n'existe pas (hull, trim, accent, glass, metal, gun, nozzle).
+1624|{0} : la livrée {1} n'est pas un numéro de texture (-1 conserve la texture).
+1625|{0} : glow n'a aucune lumière à colorer (les textures 10, 11, 16, 17 et 18 ont des lumières).
