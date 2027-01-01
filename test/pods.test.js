@@ -39,5 +39,5 @@ test('an alien shot hits a pod', () => {
 });
 test('the models: found in the text of a page, and plain shapes of our own', () => {
   assert.equal(P.find('a={},ATTACK_POD_MODEL={name:"x",b:{c:(()=>{return 1})()}},z={}', 'ATTACK_POD_MODEL'), '{name:"x",b:{c:(()=>{return 1})()}}'); assert.throws(() => P.find('nothing', 'ATTACK_POD_MODEL')); assert.throws(() => P.find('ATTACK_POD_MODEL={{', 'ATTACK_POD_MODEL'));
-  for (const type in P.TYPES) { const m = M.build({ ...P.plain[type], size: P.SCALE }), e = C.extent(m); assert.ok(m.faces.length > 10 && e.length > .5 && e.length < 2, type + ' ' + e.length); }
+  for (const type in P.TYPES) { const m = M.build({ ...P.plain[type], size: P.SCALE }), e = C.extent(m); assert.ok(m.faces.length > 150 && e.length > .5 && e.length < 2, type + ' ' + e.length); }
 });
