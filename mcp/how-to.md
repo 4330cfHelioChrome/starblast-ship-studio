@@ -86,6 +86,20 @@ Build in steps, not in one go: if the Starblast Ship Studio program is running o
 4. paint_ship (see above), tune_ship with a role, then test_flight, fly_ship, fight_aliens and duel (against a ship of the same tier; about half of the rounds won is balanced). Edit the specs and test again.
 5. view_ship with `beside` shows whether the size fits. open_in_studio at the end.
 
+## From a picture or an idea of the user
+Say in one sentence what makes it recognizable, and name its three largest shapes. Build these three first as one silhouette from above, compare it with the picture, and only then add cannons and details. Leave out what cannot be seen from above in the game.
+
+## Improving a ship that exists
+1. Work on a copy (start_ship with copy_of) unless the user says to change the ship itself. view_ship, review_ship and read_ship first: name what makes the design its own, and keep that.
+2. Solve `fix`, then the two or three weakest points: usually the silhouette, plain tubes, textures without zones. Change parts with edit_ship rather than writing the ship anew.
+3. Show the old and the new one: view_ship with `beside`. Say what you changed, and leave the stats alone unless asked.
+
+## Balancing
+1. tune_ship with a role gives the start. Then duel against two or three ships of the game of the same tier, of different kinds (a light one, a heavy one, an all-rounder), once with min and once with max upgrades.
+2. 40 to 60 % of the rounds won is balanced. Change one stat at a time by 5 to 10 %: loses while it still has energy: damage or rate; runs out of energy: generator reload; dies first: shield; does not hit: speed, rotation or shot speed.
+3. Nothing is free: what gets more speed or damage gets less shield or more mass. Against ships one tier higher it should lose, against one tier lower win.
+4. The computer flies both ships in the same simple way. Say so when you report numbers.
+
 ## Folders and series
 - A ship in a folder is called "Folder/Ship". make_folder makes one (also with a color and an icon), move_ship moves or renames. With the Studio program they are in its ship library, where the user sees them.
 - A series is an upgrade tree: a folder with Tier 1 to Tier 7. make_series makes it and can copy ships into it; build new ones in place with the name "Series/Tier 2/Ship". The number of a ship is its tier and its place there: 101, 201, 202 ... edit_series orders the ships and chooses upgrades (at most two each; without a choice the game takes the two at about the same place in the next tier).
