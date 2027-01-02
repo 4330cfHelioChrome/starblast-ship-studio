@@ -1567,6 +1567,6 @@
 1824|Free camera: drag or W A S D to move, the wheel to zoom
 1825|Look of the bots
 1826|Random materials
-1827|Every bot has a material of its own. Off: all of them are of Zinc
+1827|One bot in 7 to 15 has the ECP: a material of its own, and it plays better. Off: all of them are of Zinc
 1828|Random laser shapes
-1829|Every bot has a laser shape of its own. Off: all of them fire single lasers
+1829|One bot in 7 to 15 has the ECP: a laser shape of its own, and it plays better. Off: all of them fire single lasers
