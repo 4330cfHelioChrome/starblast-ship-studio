@@ -1396,7 +1396,7 @@
 1653|Una mejora lleva a una nave del nivel siguiente: nivel {0}
 1654|{0} ya tiene dos mejoras: corta una primero
 1655|Árbol de mejoras
-1656|Arrastra desde el punto bajo una nave hasta una nave del nivel siguiente. Haz clic en una línea para cortarla. + inserta naves.
+1656|Arrastra desde el punto bajo una nave hasta una nave del nivel siguiente. Arrastra una nave a otro lugar para cambiar su número. Haz clic en una línea para cortarla. + inserta naves.
 1657|Deshace el último cambio del árbol
 1658|Todo automático
 1659|Cada nave lleva a las dos del mismo lugar del nivel siguiente, como las elige el juego
@@ -1508,3 +1508,5 @@
 1765|{0} naves insertadas. Ilegibles: {1}
 1766|Fuera de la serie: la nave está en la carpeta “Taken out” de la serie
 1767|No se pudo insertar ninguna nave.
+1768|{0} pasa a ser {1}
+1769|{0} es ahora {1}
