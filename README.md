@@ -148,12 +148,17 @@ every ship) and the [Starblast Sector Index](https://github.com/4330cfHelioChrom
 | --- | --- |
 | `how_to_build`, `find_ships`, `list_ships` | The ship format with the usual stats of a tier; the ships of the Ship Index; the saved ships |
 | `start_ship`, `write_ship`, `edit_ship`, `undo_ship`, `read_ship`, `check_ship` | Build: from a template, a copy or code; edits by path (`bodies.main.width.2`), all or none |
+| `paint_ship`, `looks_chart` | Zones, liveries, textures, exact colors and glow, by part, place, zone or texture (`mcp/paint.js`), with a guess of the zones; a picture of all liveries or textures with their numbers |
+| `make_folder`, `move_ship` | Folders with a color and an icon; a new name or folder for a ship (`Clan ships/Arrow`). Nothing is ever replaced or deleted |
+| `make_series`, `edit_series`, `read_series`, `export_series` | Upgrade trees (`mcp/series.js`, the same `.shipseries.json` as the Series window): tiers, order, upgrades, a picture of all ships at their true sizes, a comparison of their stats, and the whole series as a mod |
 | `view_ship` | A picture from any side (every change returns one too) |
 | `test_flight`, `fly_ship` | Speed, turning, energy, sustained damage, time to break asteroids; a flight by steps or in search of gems, with a map |
 | `fight_aliens`, `duel` | Fights with any alien; 200 rounds against a ship of the Ship Index, a saved ship or the version before |
 | `open_in_studio` | Brings the ship to the front in the Studio program, or, if that is not running, opens it in the browser: `index.html#ship=` + JSON (deflate, base64url). The part after `#` is not sent to the site; the Studio asks before it replaces other code |
 
 **Watching the AI build**: while the [desktop program](https://github.com/4330cfHelioChrome/starblast-ship-studio-desktop) (1.7.0 or newer) runs, every change goes there at once and no browser opens. `mcp/desktop.js` hands the path of the ship file to the program through a named pipe (Windows) or a socket file in the home folder (Linux), nothing goes over the network; the program gives the code to `aibuild.js`, which lets new parts grow one after another and changed ones move into shape (a click or key shows the finished ship at once). Unsaved changes of the user are never replaced.
+
+**Where things are**: a ship without a folder is in the folder of the AI's ships. Folders and series are made in the ship library of the desktop program (1.13.0 or newer), which writes its place into `library.json` in `.starblast-ship-studio`, so they appear in its library and Series window at once; without it they are beside the AI's ships. Ships of the library can be read and changed too; code written by hand (comments, calculations) is copied into a hidden folder `.before-ai` before the first change.
 
 `mcp/code.js` reads ship code without running it: it is parsed, and only plain data, arithmetic, `Math` and `arrayMult` count. `mcp/picture.js` is a small software renderer that uses `model.js` and `textures.js`; `mcp/flight.js` flies with the same cores as the page (`FlightCore`, `AlienCore`, `GemCore`, `DuelCore`), so the same estimates apply, and chance comes from a seed: the same ship always gives the same figures. Pods and secondary weapons are not part of it. Ships of the game and alien models are read live and not stored, except for a copy of a ship that you ask for.
 
