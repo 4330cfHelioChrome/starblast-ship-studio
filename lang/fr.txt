@@ -1310,7 +1310,7 @@
 1567|Taille des arènes
 1568|Cases de 10 unités du centre au bord
 1569|Stats de vos vaisseaux
-1570|Les zones DRS sont ouvertes : elles remplissent votre énergie
+1570|Les batteries sont sur la piste : elles seules remplissent votre énergie
 1571|L'arène rétrécit
 1572|Le drapeau de l'équipe {0} est de retour
 1573|Le vaisseau mère
