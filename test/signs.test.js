@@ -3,10 +3,10 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const S = require('../signs.js');
-const MODES = ['team', 'survival', 'solo', 'rumble', 'ctf', 'dtm', 'src', 'sdc'];
+const SAME = { invasion: 'solo', battleroyale: 'deathmatch' }, MODES = ['team', 'survival', 'solo', 'rumble', 'ctf', 'dtm', 'src', 'sdc', 'deathmatch'];       // SAME: modes that share the words of another one
 
 test('every mode has its own words, and C stays free because it opens the field', () => {
-  assert.deepEqual(Object.keys(S.TALK).sort(), [...MODES].sort());
+  assert.deepEqual(Object.keys(S.TALK).sort(), [...MODES, ...Object.keys(SAME)].sort()); for (const m in SAME) assert.equal(S.TALK[m], S.TALK[SAME[m]]);
   const all = MODES.map(m => JSON.stringify(Object.entries(S.TALK[m]).sort())); assert.equal(new Set(all).size, MODES.length);
   for (const m of MODES) {
     const keys = Object.keys(S.TALK[m]), words = Object.values(S.TALK[m]);
