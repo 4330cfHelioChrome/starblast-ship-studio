@@ -117,7 +117,7 @@ test('the weapon store of Survival opens anywhere and turns gems into credits, t
   assert.ok(M.buy(o, 'rocket')); assert.equal(o.ammo.rocket, 4); M.market(o, false); assert.ok(!M.buy(o, 'mine')); const T = make('team'); assert.ok(!T.market(T.me));
 });
 test('signals: the bots of the team answer and do it', () => {
-  const M = make('team', { bots: 8, teams: 2 }), me = M.me, L = M.ships.filter(o => o.bot && o.team === 0); run(M, 60); for (const o of L) { o.s.x = me.s.x + 20; o.s.y = me.s.y; o.shield = o.arm.full; } assert.ok(!M.say(me, 'Z')); assert.ok(M.say(me, 'F')); assert.equal(L.filter(o => o.order && o.order.kind === 'follow').length, 3); run(M, 150); assert.ok(L.some(o => o.said === 'Y')); M.say(me, 'T'); assert.ok(L.every(o => !o.order)); assert.equal(me.said, 'FT');
+  const M = make('team', { bots: 8, teams: 2 }), me = M.me, L = M.ships.filter(o => o.bot && o.team === 0); run(M, 300); for (const o of L) { o.s.x = me.s.x + 20; o.s.y = me.s.y; o.shield = o.arm.full; } assert.ok(!M.say(me, 'Z')); assert.ok(M.say(me, 'F')); assert.equal(L.filter(o => o.order && o.order.kind === 'follow').length, 3); run(M, 150); assert.ok(L.some(o => o.said === 'Y')); M.say(me, 'T'); assert.ok(L.every(o => !o.order)); assert.equal(me.said, 'FT');
 });
 test('teams in Survival: at most three, allies let each other be, and in the end only one can win', () => {
   const M = make('survival', { bots: 4, map: 40 }), me = M.me, [a, b, c] = M.ships.filter(o => o.bot); a.mind = { ...a.mind, social: 1 }; a.s.x = me.s.x + 15; a.s.y = me.s.y; assert.ok(M.say(me, 'T')); assert.ok(M.allied(me, a)); M.wound(a, 1, me); assert.ok(M.allied(me, a), 'a stray shot is forgiven');
@@ -125,4 +125,18 @@ test('teams in Survival: at most three, allies let each other be, and in the end
 });
 test('bots keep clear of asteroids and shoot back', () => {
   const M = make('survival', { bots: 12, map: 60 }, { player: false }); let n = 0, back = 0; const hit = new Map(); for (let i = 0; i < 60 * 60 * 8; i++) { M.step(); for (const o of M.ships) { if (o.hitAt === M.tick && !(hit.get(o) > M.tick - 600)) hit.set(o, M.tick); if (hit.get(o) === M.tick - 120 && !o.down) { n++; if (o.mind.goal === 'fight') back++; } } } assert.ok(n > 10 && back / n > .5, back + ' of ' + n); assert.ok(M.ships.reduce((a, o) => a + o.deaths, 0) < 40);
+});
+test('bots of a match can have materials and laser shapes of their own, as standard they have none', () => {
+  const A = make('team', { bots: 12 }), B = make('team', { bots: 12, looks: true, beams: true }), of = (M, k) => new Set(M.ships.filter(o => o.bot).map(o => o[k])); assert.equal(of(A, 'look').size, 1); assert.equal(of(A, 'style').size, 1); assert.ok(of(B, 'look').size > 2); assert.ok(of(B, 'style').size > 2);
+});
+test('ships that stand in one another at the start pass through until they are apart, then they collide', () => {
+  const M = make('survival', { bots: 1, map: 40 }), me = M.me, b = M.ships.find(o => o.bot); const put = (o, x) => Object.assign(o.s, { x, y: 0, vx: 0, vy: 0 }); M.rocks.length = 0; me.safe = b.safe = 0; me.thru = new Set([b]); b.thru = new Set([me]);
+  const hold = () => { b.u = { aim: 0 }; b.mind.next = Infinity; }; put(me, 0); put(b, 1); hold(); M.step(); assert.ok(Math.hypot(b.s.x - me.s.x, b.s.y - me.s.y) < 2, 'not pushed apart'); assert.ok(me.thru.has(b));
+  put(b, 60); hold(); M.step(); assert.ok(!me.thru.has(b) && !b.thru.has(me)); put(me, 0); put(b, 1); for (let i = 0; i < 30; i++) { hold(); M.step(); } assert.ok(Math.hypot(b.s.x - me.s.x, b.s.y - me.s.y) > 2, 'pushed apart now');
+});
+test('one ship after the other leaves the spawn modules, the player first', () => {
+  const M = make('team', { bots: 20, teams: 2 }), out = []; assert.ok(!M.me.down); for (let i = 0; i < 600; i++) { M.step(); out.push(M.ships.filter(o => !o.down).length); } assert.ok(out[0] < M.ships.length); assert.equal(out[599], M.ships.length); assert.ok(out.every((n, i) => !i || n - out[i - 1] <= 2 * 4), 'not all at once');
+});
+test('a shot that hits at once is still seen for a moment', () => {
+  const M = make('survival', { bots: 1, map: 40 }), me = M.me, b = M.ships.find(o => o.bot); M.eye = { x: 0, y: 0, r: 60 }; me.safe = b.safe = 0; me.thru = b.thru = new Set(); Object.assign(me.s, { x: 0, y: 0, vx: 0, vy: 0, r: 0 }); Object.assign(b.s, { x: me.hull.reach + b.hull.reach + .3, y: 0, vx: 0, vy: 0 }); b.mind.next = Infinity; Object.assign(me.u, { aim: 0, fire: true }); let seen = 0; for (let i = 0; i < 40; i++) { b.u = { aim: 0 }; M.step(); if (M.fx.stubs.length) seen++; } assert.ok(seen > 5, 'frames with it: ' + seen); me.u.fire = false; for (let i = 0; i < 60; i++) { b.u = { aim: 0 }; M.step(); } assert.equal(M.fx.stubs.filter(q => q.o === me).length, 0);
 });
