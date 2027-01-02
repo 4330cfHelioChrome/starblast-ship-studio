@@ -1240,8 +1240,8 @@
 1497|Jogo e mods
 1498|Todas as naves com sua ordem e suas melhorias. A série que você copia fica como está.
 1499|Copiada como foi salva pela última vez: as alterações não salvas não estão na cópia
-1500|Em um mod do jogo (Rumble, SDC …)…
-1501|Suas naves em um mod do jogo
+1500|Mod para um modo de jogo (Survival, Team, SDC …)…
+1501|Mod para um modo de jogo
 1502|As regras do mod não mudam, só as naves. O script é lido ao vivo dos autores; você recebe um script para colar em starblast.io/modding.html.
 1503|Mod
 1504|Arquivos de naves…
@@ -1393,3 +1393,118 @@
 1650|Como?!
 1651|Derrota
 1652|Vitória
+1653|Uma evolução leva a uma nave do próximo nível: nível {0}
+1654|{0} já tem duas evoluções: corte uma primeiro
+1655|Árvore de evoluções
+1656|Arraste do ponto abaixo de uma nave até uma nave do próximo nível. Clique em uma linha para cortá-la. + insere naves.
+1657|Desfaz a última mudança da árvore
+1658|Tudo automático
+1659|Cada nave leva às duas do mesmo lugar no próximo nível, como o jogo escolhe
+1660|Inserir naves…
+1661|Coloca na série cópias das suas naves ou de naves do jogo e dos mods
+1662|Menor
+1663|Maior
+1664|Ajustar
+1665|A árvore inteira na janela
+1666|Fechar a árvore
+1667|{0} não leva mais a {1}
+1668|{0} agora leva a {1}
+1669|{0}: escolha as evoluções no nível {1}. Esc encerra.
+1670|{0} leva a {1}
+1671|{0} não leva a nenhuma nave
+1672|Inserir naves aqui
+1673|Inserir naves no nível {0} antes de {1}
+1674|Inserir naves no fim do nível {0}
+1675|Arraste uma linha até uma evolução, ou clique e escolha
+1676|Evoluções de {0}
+1677|Lugar
+1678|De onde vêm as naves
+1679|Inserir
+1680|No fim
+1681|Antes de {0}
+1682|Sua biblioteca de naves
+1683|Buscar uma nave
+1684|Inserir naves
+1685|Inserir {0} naves
+1686|Só naves do nível {0}
+1687|Nenhuma nave corresponde. Mude a busca ou o nível.
+1688|Não há naves aqui.
+1689|Há mais: busque um nome.
+1690|As naves são dos autores: pergunte a eles antes de publicar algo feito com elas.
+1691|São inseridas cópias: as naves escolhidas ficam onde estão.
+1692|Modo do mod: {0}
+1693|Evoluções automáticas
+1694|Sem evoluções
+1695|Inserir naves antes…
+1696|Tirá-la da série
+1697|Árvore
+1698|A árvore de evoluções: ligue naves com linhas, insira naves
+1699|Um mod completo para um modo de jogo, ou os arquivos de todas as naves de uma vez
+1700|Arquivos de todas as naves…
+1701|Modos do jogo
+1702|Mods com regras próprias
+1703|A primeira nave da série
+1704|Os jogadores escolhem: nível {0}
+1705|Os jogadores começam com
+1706|Níveis das rodadas
+1707|Automático
+1708|Mais opções
+1709|Um script com tudo o que uma partida precisa: todas as naves com números e evoluções, e o código do modo com as opções. Cole em starblast.io/modding.html.
+1710|Invasion
+1711|Deathmatch
+1712|Battle Royale
+1713|Sem modo definido
+1714|Nome do mapa
+1715|Máximo de jogadores
+1716|Tamanho da estação
+1717|Gemas que a estação pede ×
+1718|Gemas dos asteroides ×
+1719|Fase survival após (minutos)
+1720|Fase survival no nível (8: nunca)
+1721|Cores das equipes (matizes 0 a 359)
+1722|Regeneração da estação ×
+1723|Reparo de um módulo perdido (0 a 1)
+1724|O jogo escolhe a equipe
+1725|Todos os níveis podem atracar
+1726|Todos os níveis renascem na estação
+1727|Vidas no nível mais alto
+1728|A primeira nave começa no máximo
+1729|Velocidade das naves ×
+1730|Atrito ×
+1731|Movimento lateral (0 a 1)
+1732|O RCS pode ser ligado
+1733|Regeneração do escudo ×
+1734|Regeneração de energia ×
+1735|As naves são indestrutíveis
+1736|Lasers de cura
+1737|Cura ×
+1738|Ricochete dos lasers (0 a 1)
+1739|Resistência dos asteroides ×
+1740|Número do mapa (0 a 9999)
+1741|Densidade do mapa (0 a 2)
+1742|Armas dos asteroides (0 a 10)
+1743|Gemas que as naves soltam (0 a 1)
+1744|É possível soltar gemas (V)
+1745|As minas somem após um tempo
+1746|Duração das minas (segundos)
+1747|Velocidade dos foguetes ×
+1748|As pílulas agem na hora
+1749|Zoom do radar
+1750|Música
+1751|Só estas naves
+1752|Cada um por si: junte gemas, melhore e seja o último quando a fase survival começar.
+1753|Equipes com estações: as gemas enchem a estação, e o nível dela abre os próximos níveis.
+1754|Alguns jogadores juntos contra ondas de alienígenas.
+1755|Rodadas curtas: cada um escolhe entre poucas naves no máximo. Não há evoluções na partida.
+1756|Uma vida, sem regeneração: a última nave vence. Não há evoluções na partida.
+1757|Só naves, asteroides e gemas. Para regras próprias, escritas em this.tick e this.event.
+1758|A música do modo
+1759|Sem música
+1760|A primeira nave {0} não está entre as naves
+1761|O nível {0} não tem naves para escolher
+1762|Cores: é preciso um matiz para cada uma das {0} equipes
+1763|Só nível 1: a fase survival começa apenas por tempo
+1764|{0} naves inseridas
+1765|{0} naves inseridas. Ilegíveis: {1}
+1766|Retirada: a nave está na pasta “Taken out” da série
+1767|Nenhuma nave pôde ser inserida.
