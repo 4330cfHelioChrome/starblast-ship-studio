@@ -20,9 +20,9 @@ test('the pilot aims ahead of a moving ship so that the shot meets it, also from
   }
 });
 test('the pilot turns to the other ship, closes in and fires; it holds its fire while it looks away', () => {
-  const me = side({ x: 0, y: 0, r: Math.PI }), foe = side({ x: 45, y: 0 }), b = D.brain('hard', rnd); let first = null; assert.equal(D.pilot(b, me, foe, 1, undefined, rnd).fire, false);
-  for (let t = 2; t < 400; t++) { const u = D.pilot(b, me, foe, t, undefined, rnd); if (u.fire && first === null) { first = t; assert.ok(Math.abs(C.wrap(me.s.r - Math.atan2(-me.s.y, 45 - me.s.x))) < .3); } C.step(me.p, me.s, u); }
-  assert.ok(first !== null && first < 200, String(first)); assert.ok(Math.hypot(me.s.x - 45, me.s.y) < 40);
+  const me = side({ x: 0, y: 0, r: Math.PI }), foe = side({ x: 45, y: 0 }), b = D.brain('hard', rnd); let first = null, near = 99; assert.equal(D.pilot(b, me, foe, 1, undefined, rnd).fire, false);
+  for (let t = 2; t < 400; t++) { const u = D.pilot(b, me, foe, t, undefined, rnd); if (u.fire && first === null) { first = t; assert.ok(Math.abs(C.wrap(me.s.r - Math.atan2(-me.s.y, 45 - me.s.x))) < .3); } C.step(me.p, me.s, u); near = Math.min(near, Math.hypot(me.s.x - 45, me.s.y)); }
+  assert.ok(first !== null && first < 200, String(first)); assert.ok(near < 30, String(near));
 });
 test('a ship that only rams dashes at the other one', () => {
   const me = side({ r: 0 }, { dash: { rate: 2, burst_speed: [200, 200], speed: [150, 150], acceleration: [70, 70], initial_energy: [30, 30], energy: [10, 10] } }, []), foe = side({ x: 25, y: 4 }), b = D.brain('hard', rnd); let near = 99, dashed = false;
