@@ -1310,7 +1310,7 @@
 1567|Tamaño de las arenas
 1568|Casillas de 10 unidades del centro al borde
 1569|Estadísticas de tus naves
-1570|Las zonas DRS están abiertas: llenan tu energía
+1570|Las baterías están en la pista: solo ellas llenan tu energía
 1571|La arena se encoge
 1572|La bandera del equipo {0} ha vuelto
 1573|La nave nodriza
