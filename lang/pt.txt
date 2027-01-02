@@ -1396,7 +1396,7 @@
 1653|Uma evolução leva a uma nave do próximo nível: nível {0}
 1654|{0} já tem duas evoluções: corte uma primeiro
 1655|Árvore de evoluções
-1656|Arraste do ponto abaixo de uma nave até uma nave do próximo nível. Clique em uma linha para cortá-la. + insere naves.
+1656|Arraste do ponto abaixo de uma nave até uma nave do próximo nível. Arraste uma nave para outro lugar para mudar o número dela. Clique em uma linha para cortá-la. + insere naves.
 1657|Desfaz a última mudança da árvore
 1658|Tudo automático
 1659|Cada nave leva às duas do mesmo lugar no próximo nível, como o jogo escolhe
@@ -1508,3 +1508,5 @@
 1765|{0} naves inseridas. Ilegíveis: {1}
 1766|Retirada: a nave está na pasta “Taken out” da série
 1767|Nenhuma nave pôde ser inserida.
+1768|{0} passa a ser {1}
+1769|{0} agora é {1}
