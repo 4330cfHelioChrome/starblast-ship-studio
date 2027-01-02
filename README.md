@@ -150,7 +150,7 @@ every ship) and the [Starblast Sector Index](https://github.com/4330cfHelioChrom
 | `start_ship`, `write_ship`, `edit_ship`, `undo_ship`, `read_ship`, `check_ship` | Build: from a template, a copy or code; edits by path (`bodies.main.width.2`), all or none |
 | `add_parts` | Ready, well-made parts (hull in five shapes, cockpit, engine, cannon, pod, intake, spine, antenna, wing, fin, winglet), put exactly onto the surface of the part they stand on (`mcp/build-parts.js`) |
 | `review_ship` | A critic (`mcp/review.js`): floating, hidden and blocked parts (also told after every change), size, number of parts, sections, textures and share of the ship color beside the vanilla ships of the tier |
-| `tune_ship` | Stats and cannon damage for a tier and a role, from the vanilla ships there |
+| `tune_ship` | Stats for a tier and a role, from the vanilla ships there, and the cannon damage with which the ship wins about half of its duels against them |
 | `paint_ship`, `looks_chart` | Zones, liveries, textures, exact colors and glow, by part, place, zone or texture (`mcp/paint.js`), with a guess of the zones; a picture of all liveries or textures with their numbers |
 | `make_folder`, `move_ship` | Folders with a color and an icon; a new name or folder for a ship (`Clan ships/Arrow`). Nothing is ever replaced or deleted |
 | `make_series`, `edit_series`, `read_series`, `export_series` | Upgrade trees (`mcp/series.js`, the same `.shipseries.json` as the Series window): tiers, order, upgrades, a picture of all ships at their true sizes, a comparison of their stats, and the whole series as a mod |
@@ -160,6 +160,8 @@ every ship) and the [Starblast Sector Index](https://github.com/4330cfHelioChrom
 | `open_in_studio` | Brings the ship to the front in the Studio program, or, if that is not running, opens it in the browser: `index.html#ship=` + JSON (deflate, base64url). The part after `#` is not sent to the site; the Studio asks before it replaces other code |
 
 **Watching the AI build**: while the [desktop program](https://github.com/4330cfHelioChrome/starblast-ship-studio-desktop) (1.7.0 or newer) runs, every change goes there at once and no browser opens. `mcp/desktop.js` hands the path of the ship file to the program through a named pipe (Windows) or a socket file in the home folder (Linux), nothing goes over the network; the program gives the code to `aibuild.js`, which lets new parts grow one after another and changed ones move into shape (a click or key shows the finished ship at once). Unsaved changes of the user are never replaced.
+
+**Skills for special jobs** (counters to one ship, ram ships, unusual weapons, ships for game mods, tournaments, blueprints, fleets) are in a repository of their own: [starblast-ship-skills](https://github.com/4330cfHelioChrome/starblast-ship-skills).
 
 **Where things are**: a ship without a folder is in the folder of the AI's ships. Folders and series are made in the ship library of the desktop program (1.13.0 or newer), which writes its place into `library.json` in `.starblast-ship-studio`, so they appear in its library and Series window at once; without it they are beside the AI's ships. Ships of the library can be read and changed too; code written by hand (comments, calculations) is copied into a hidden folder `.before-ai` before the first change.
 
