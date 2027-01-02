@@ -47,8 +47,9 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
     if (win) return; const { el, raw, fill } = X, d = el('dialog', 'codedlg stdlg'), head = el('div', 'sthead'), h = el('h3', '', 'Upgrade tree'), bar = el('div', 'wsbar'), area = el('div', 'starea'), size = el('div', 'stsize'), canvas = el('div', 'stcanvas'), foot = el('p', 'stmsg');
     let from = null, sel = null, zoom = 1, back = [], drag = null, slid = false, busy = false; const B = X.bridge, all = () => X.all(), ship = id => all().find(s => s.id === id), HELP = 'Pull from the dot below a ship to a ship of the next tier. Drag a ship to another place to change its number. Click a line to cut it. + inserts ships.';
     const btn = (t, title, run) => { const b = el('button', '', t); b.title = title; b.onclick = run; bar.append(b); return b; }, tell = (t, ...v) => { foot.textContent = fill(t || HELP, ...v); };
+    const asNow = s => (s.auto ? 'game' : s.next);               // the upgrades as the tree shows them, to take a change back: what the code says may have changed with the numbers
     const undo = btn('Undo', 'Take back the last change of the tree', async () => { const f = back.pop(); if (f) { await run(f()); tell(); } });
-    const auto = btn('All automatic', 'Every ship leads to the two at the same place in the next tier, as the game chooses them', () => { const was = { ...X.plan().next }; change(B.links(X.rel(), Object.fromEntries(all().map(s => [s.id, 'game']))), () => B.links(X.rel(), was)); });
+    const auto = btn('All automatic', 'Every ship leads to the two at the same place in the next tier, as the game chooses them', () => { const was = Object.fromEntries(all().map(s => [s.id, asNow(s)])); change(B.links(X.rel(), Object.fromEntries(all().map(s => [s.id, 'game']))), () => B.links(X.rel(), was)); });
     btn('Insert ships…', 'Put copies of your ships, or of ships of the game and its mods, into the series', () => insert(1, null));
     const out = btn('−', 'Smaller', () => scale(zoom / 1.25)), into = btn('+', 'Larger', () => scale(zoom * 1.25)); btn('Fit', 'The whole tree in the window', () => fit()); out.setAttribute('aria-label', 'Smaller'); into.setAttribute('aria-label', 'Larger');
     const close = btn('Close', 'Close the tree', () => d.close()); close.classList.add('stclose'); h.append(' ', raw('dim', '')); foot.setAttribute('role', 'status'); head.append(h, bar); size.append(canvas); area.append(size); d.append(head, area, foot); document.body.append(d);
@@ -58,8 +59,8 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
     const numbered = (p, tiers) => Promise.resolve(p).then(async r => { if (r && r.error) return r; const q = await B.numbers(X.rel(), tiers); return { ...r, ...(q.error ? { error: q.error } : q.left ? { say: q.say, values: q.values } : {}) }; });
     async function change(p, undoIt, tiers) { if (tiers) { const u = undoIt; p = numbered(p, tiers); undoIt = r => numbered(u(r), tiers); } const r = await run(p); if (r && !r.error) { back.push(() => undoIt(r)); undo.disabled = false; } return r; }
     function link(a, b) {
-      const r = T.toggle(all(), a, b); if (r.error) { tell(r.error, r.v); return; } const s = ship(a), had = X.plan().next[a], cut = r.next.length < s.next.length, t = ship(b);
-      change(B.next(X.rel(), a, r.next), () => B.next(X.rel(), a, had === undefined ? null : had)).then(q => { if (q && !q.error) tell(cut ? '{0} no longer leads to {1}' : '{0} leads to {1} now', s.name, t.name); });
+      const r = T.toggle(all(), a, b); if (r.error) { tell(r.error, r.v); return; } const s = ship(a), had = asNow(s), cut = r.next.length < s.next.length, t = ship(b);
+      change(B.next(X.rel(), a, r.next), () => B.next(X.rel(), a, had)).then(q => { if (q && !q.error) tell(cut ? '{0} no longer leads to {1}' : '{0} leads to {1} now', s.name, t.name); });
     }
     function connect(id) { from = id; if (id) { const s = ship(id); tell('{0}: choose its upgrades in tier {1}. Esc ends it.', s.name, s.level + 1); } else tell(); mark(); }
     function pickShip(id) { if (from && from !== id) { link(from, id); return; } if (from) { connect(null); return; } sel = sel === id ? null : id; mark(); const s = sel && ship(sel); if (!s) { tell(); return; } const to = s.next.map(ship).filter(Boolean); tell(to.length ? '{0} leads to {1}' : '{0} leads to no other ship', `${s.code} ${s.name}`, to.map(x => `${x.code} ${x.name}`).join(', ')); }
@@ -111,7 +112,7 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
     }
     function move(e) {
       if (!drag || e.pointerId !== drag.id) return; drag.last = e; if (!drag.on && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
-      if (!drag.on) { drag.on = true; if (drag.kind === 'line') { drag.ink = svg('path', { class: 'pull' }); canvas.querySelector('.stlines').append(drag.ink); from = drag.s.id; mark(); } edge(); } else lift(); }
+      if (!drag.on) { drag.on = true; if (drag.kind === 'line') { drag.ink = svg('path', { class: 'pull' }); canvas.querySelector('.stlines').append(drag.ink); from = drag.s.id; mark(); edge(); } else lift(); }
       const q = spot(e), a = P.at.get(drag.s.id);
       if (drag.kind === 'line') { const t = under(q), b = t && t !== drag.s.id && ship(t).level === drag.s.level + 1 ? P.at.get(t) : null; drag.to = t; drag.ink.setAttribute('d', T.line(a, b || { x: q.x - T.W / 2, y: q.y })); for (const [id, c] of cards) c.classList.toggle('aim', !!b && id === t); }
       else { aim(e); cards.get(drag.s.id).style.transform = `translate(${(e.clientX - drag.x) / zoom}px, ${(e.clientY - drag.y) / zoom}px)`; }
