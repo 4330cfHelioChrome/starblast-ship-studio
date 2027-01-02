@@ -28,7 +28,7 @@ function langScript() {
 const SITE = 'https://4330cfheliochrome.github.io/starblast-ship-studio/' + (path.basename(process.cwd()) === 'preview-src' ? 'preview/' : '');
 function bundle() {
   const manifest = JSON.parse(fs.readFileSync('mcp/manifest.json', 'utf8')), files = { 'manifest.json': JSON.stringify(manifest, null, 2), 'mcp/site.json': JSON.stringify({ url: SITE, version: manifest.version }) };
-  for (const f of [...fs.readdirSync('mcp').filter(f => /\.(js|md)$/.test(f)).map(f => 'mcp/' + f), 'model.js', 'parse.js', 'textures.js', 'livery.js', 'ship-edit.js', 'templates.js', 'flight.js', 'aliens.js', 'gems.js', 'duel.js', 'series.js',
+  for (const f of [...fs.readdirSync('mcp').filter(f => /\.(js|md)$/.test(f)).map(f => 'mcp/' + f), 'model.js', 'parse.js', 'textures.js', 'livery.js', 'ship-edit.js', 'templates.js', 'flight.js', 'aliens.js', 'gems.js', 'duel.js', 'series.js', 'gamemode.js',
     'vendor/coffeescript.js', 'vendor/js2coffee.js', 'vendor/json5.min.js', 'vendor/LICENSE-coffeescript.txt', 'vendor/LICENSE-js2coffee.txt', 'vendor/LICENSE-json5.md', 'LICENSE']) files[f] = fs.readFileSync(f);
   return zip(files);
 }
@@ -50,7 +50,7 @@ function main() {
   fs.mkdirSync('dist', { recursive: true });
   const version = Date.now().toString(36);
   let html = fs.readFileSync('index.html', 'utf8');
-  for (const f of ['style.css', 'model.js', 'parse.js', 'textures.js', 'livery.js', 'editor.js', 'ship-edit.js', 'templates.js', 'gif.js', 'dock.js', 'flight.js', 'aliens.js', 'pods.js', 'duel.js', 'arms.js', 'gems.js', 'signs.js', 'series.js', 'sets.js', 'mods.js', 'modes.js', 'match.js', 'match-ui.js', 'flight-hud.js', 'workspace.js', 'aibuild.js', 'ui.js', 'i18n.js']) {
+  for (const f of ['style.css', 'model.js', 'parse.js', 'textures.js', 'livery.js', 'editor.js', 'ship-edit.js', 'templates.js', 'gif.js', 'dock.js', 'flight.js', 'aliens.js', 'pods.js', 'duel.js', 'arms.js', 'gems.js', 'signs.js', 'series.js', 'series-tree.js', 'sets.js', 'gamemode.js', 'mods.js', 'modes.js', 'match.js', 'match-ui.js', 'flight-hud.js', 'workspace.js', 'aibuild.js', 'ui.js', 'i18n.js']) {
     const link = new RegExp(`(href|src)="${f.replace('.', '\\.')}"`);
     if (!link.test(html)) throw new Error(`index.html does not link ${f}`);
     html = html.replace(link, `$1="${f}?v=${version}"`);
