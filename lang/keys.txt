@@ -1310,7 +1310,7 @@
 1567|Size of the arenas
 1568|Squares of 10 units from the middle to the edge
 1569|Stats of your ships
-1570|The DRS zones are open: they fill your energy
+1570|The batteries are on the track: only they fill your energy
 1571|The arena is shrinking
 1572|The flag of the {0} team is back
 1573|The mothership
