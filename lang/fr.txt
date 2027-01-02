@@ -1396,7 +1396,7 @@
 1653|Une amélioration mène à un vaisseau du palier suivant : palier {0}
 1654|{0} a déjà deux améliorations : coupez-en une d'abord
 1655|Arbre d'améliorations
-1656|Tirez du point sous un vaisseau jusqu'à un vaisseau du palier suivant. Cliquez sur une ligne pour la couper. + insère des vaisseaux.
+1656|Tirez du point sous un vaisseau jusqu'à un vaisseau du palier suivant. Faites glisser un vaisseau vers une autre place pour changer son numéro. Cliquez sur une ligne pour la couper. + insère des vaisseaux.
 1657|Annule le dernier changement de l'arbre
 1658|Tout automatique
 1659|Chaque vaisseau mène aux deux du même endroit du palier suivant, comme le jeu les choisit
@@ -1508,3 +1508,5 @@
 1765|{0} vaisseaux insérés. Illisibles : {1}
 1766|Retiré : le vaisseau est dans le dossier “Taken out” de la série
 1767|Aucun vaisseau n'a pu être inséré.
+1768|{0} devient {1}
+1769|{0} est maintenant {1}
