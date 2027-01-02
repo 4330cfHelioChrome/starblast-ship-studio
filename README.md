@@ -148,10 +148,13 @@ every ship) and the [Starblast Sector Index](https://github.com/4330cfHelioChrom
 | --- | --- |
 | `how_to_build`, `find_ships`, `list_ships` | The ship format with the usual stats of a tier; the ships of the Ship Index; the saved ships |
 | `start_ship`, `write_ship`, `edit_ship`, `undo_ship`, `read_ship`, `check_ship` | Build: from a template, a copy or code; edits by path (`bodies.main.width.2`), all or none |
+| `add_parts` | Ready, well-made parts (hull in five shapes, cockpit, engine, cannon, pod, intake, spine, antenna, wing, fin, winglet), put exactly onto the surface of the part they stand on (`mcp/build-parts.js`) |
+| `review_ship` | A critic (`mcp/review.js`): floating, hidden and blocked parts (also told after every change), size, number of parts, sections, textures and share of the ship color beside the vanilla ships of the tier |
+| `tune_ship` | Stats and cannon damage for a tier and a role, from the vanilla ships there |
 | `paint_ship`, `looks_chart` | Zones, liveries, textures, exact colors and glow, by part, place, zone or texture (`mcp/paint.js`), with a guess of the zones; a picture of all liveries or textures with their numbers |
 | `make_folder`, `move_ship` | Folders with a color and an icon; a new name or folder for a ship (`Clan ships/Arrow`). Nothing is ever replaced or deleted |
 | `make_series`, `edit_series`, `read_series`, `export_series` | Upgrade trees (`mcp/series.js`, the same `.shipseries.json` as the Series window): tiers, order, upgrades, a picture of all ships at their true sizes, a comparison of their stats, and the whole series as a mod |
-| `view_ship` | A picture from any side (every change returns one too) |
+| `view_ship` | A picture from any side, also of a ship of the game, or beside another ship at true sizes (every change returns one too) |
 | `test_flight`, `fly_ship` | Speed, turning, energy, sustained damage, time to break asteroids; a flight by steps or in search of gems, with a map |
 | `fight_aliens`, `duel` | Fights with any alien; 200 rounds against a ship of the Ship Index, a saved ship or the version before |
 | `open_in_studio` | Brings the ship to the front in the Studio program, or, if that is not running, opens it in the browser: `index.html#ship=` + JSON (deflate, base64url). The part after `#` is not sent to the site; the Studio asks before it replaces other code |
