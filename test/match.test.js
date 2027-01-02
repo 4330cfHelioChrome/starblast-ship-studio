@@ -17,6 +17,16 @@ test('a series upgrades by the rule of the game, or as its list says', () => {
   const T = S.tree({ ships: [{ name: 'A', id: 'a', tier: 1, to: ['c'] }, { name: 'B', id: 'b', tier: 2, cls: ['X'] }, { name: 'C', id: 'c', tier: 2 }, { name: 'D', id: 'd', tier: 3, code: false }] }); assert.deepEqual(T.map(o => [o.code, o.next]), [[101, [202]], [201, []], [202, []]]);
   assert.equal(S.tree({ ships: [{ name: 'B', id: 'b', tier: 2, cls: ['X'] }, { name: 'C', id: 'c', tier: 2 }] }, 'Y').length, 1);
 });
+test('a station is a tree of parts and shuts in no place around it', () => {
+  for (const size of [1, 2, 3, 4]) for (let k = 0; k < 40; k++) {
+    const L = K.layout(size, k), x0 = Math.min(...L.map(m => m.x)), y0 = Math.min(...L.map(m => m.y)), at = new Set(L.map(m => Math.round(m.x - x0) + ',' + Math.round(m.y - y0))), D = [[1, 0], [0, 1], [-1, 0], [0, -1]]; assert.equal(at.size, L.length);
+    let joints = 0; for (const c of at) { const [x, y] = c.split(',').map(Number); if (at.has(x + 1 + ',' + y)) joints++; if (at.has(x + ',' + (y + 1))) joints++; } assert.equal(joints, L.length - 1, 'no ring');
+    for (let x = 0; x < 30; x++) for (let y = 0; y < 30; y++) { if (at.has(x + ',' + y)) continue; assert.ok(D.filter(([a, b]) => at.has(x + a + ',' + (y + b))).length < 3); assert.ok(!D.every(([a, b]) => { for (let d = 1; d < 30; d++) if (at.has(x + a * d + ',' + (y + b * d))) return true; return false; }), 'a closed yard'); }
+  }
+});
+test('in Survival nobody is protected after the spawn', () => {
+  const M = make('survival', { bots: 3 }); for (const o of M.ships) { assert.equal(o.safe, 0); assert.equal(o.shield, o.arm.full); } const o = M.ships[1]; M.wound(o, 1e6, M.ships[0]); o.down = 1; M.step(); assert.equal(o.down, 0); assert.equal(o.safe, 0);
+});
 test('stations: the right parts, every depot and spawn module at an end, the same number gives the same station', () => {
   for (const size of [1, 2, 3, 4]) for (let k = 1; k < 12; k++) {
     const L = K.layout(size, k), n = t => L.filter(m => m.type === t).length; assert.deepEqual([n('deposit'), n('spawning'), n('structure')], K.MODULES[size]); assert.deepEqual(L, K.layout(size, k));
