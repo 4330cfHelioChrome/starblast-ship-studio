@@ -1,15 +1,16 @@
 // Ship series for the MCP server: a folder with a folder for every tier, as the Series window of the Studio program has them. The order and the upgrades are kept in the folder itself
-// (.shipseries.json: { "order": ["Tier 1/Fly.txt"], "next": { "Tier 1/Fly.txt": ["Tier 2/Delta.txt"] } }). The program does the same in its own series.js: change both together.
+// (.shipseries.json: { "order": ["Tier 1/Fly.txt"], "next": { "Tier 1/Fly.txt": ["Tier 2/Delta.txt"] or "game" (as the game chooses) }, "game": { "mode", "set" } (the mode of its mod) }). The program does the same in its own series.js: change both together.
 // The rules (numbers, upgrades, problems) are SeriesCore of the Studio.
 const fs = require('fs'), path = require('path');
-const C = require('../series.js'), Code = require('./code.js'), { OPENABLE, clean, isDir, isFile } = require('./ships.js');
+const C = require('../series.js'), G = require('../gamemode.js'), Code = require('./code.js'), { OPENABLE, clean, isDir, isFile } = require('./ships.js');
 const FILE = '.shipseries.json', slash = p => p.split(path.sep).join('/'), stem = f => path.basename(f, path.extname(f)), low = s => String(s).toLowerCase();
 const isSeries = d => isFile(path.join(d, FILE));
 const entries = d => { try { return fs.readdirSync(d, { withFileTypes: true }).filter(x => !x.name.startsWith('.')); } catch (e) { return []; } };
 
 function plan(dir) {
   let o = {}; try { o = JSON.parse(fs.readFileSync(path.join(dir, FILE), 'utf8')) || {}; } catch (e) {}
-  const ids = a => (Array.isArray(a) ? a.filter(x => typeof x === 'string') : []), next = {}; if (o.next && typeof o.next === 'object') for (const k of Object.keys(o.next)) if (Array.isArray(o.next[k])) next[k] = ids(o.next[k]); return { order: ids(o.order), next };
+  const ids = a => (Array.isArray(a) ? a.filter(x => typeof x === 'string') : []), next = {}; if (o.next && typeof o.next === 'object') for (const k of Object.keys(o.next)) { if (Array.isArray(o.next[k])) next[k] = ids(o.next[k]); else if (o.next[k] === 'game') next[k] = 'game'; }
+  const g = o.game; return { order: ids(o.order), next, ...(g && typeof g === 'object' && typeof g.mode === 'string' ? { game: G.game(g) } : {}) };
 }
 const write = (dir, p) => { const f = path.join(dir, FILE); fs.writeFileSync(f + '.new', JSON.stringify(p, null, 1)); fs.renameSync(f + '.new', f); };
 // the series in which a file is, or null
@@ -41,7 +42,7 @@ function make(shelf, name) {
 }
 // a file of a series was moved or renamed: its order and upgrades follow. `to` may be outside (then it is taken out)
 function moved(dir, from, to) {
-  const p = plan(dir), a = slash(path.relative(dir, from)), b = to && around(to) === dir ? slash(path.relative(dir, to)) : null, m = L => L.map(x => (x === a ? b : x)).filter(Boolean), next = {}; for (const k of Object.keys(p.next)) { const n = k === a ? b : k; if (n) next[n] = m(p.next[k]); } write(dir, { order: m(p.order), next });
+  const p = plan(dir), a = slash(path.relative(dir, from)), b = to && around(to) === dir ? slash(path.relative(dir, to)) : null, m = L => L.map(x => (x === a ? b : x)).filter(Boolean), next = {}; for (const k of Object.keys(p.next)) { const n = k === a ? b : k; if (n) next[n] = p.next[k] === 'game' ? 'game' : m(p.next[k]); } write(dir, { ...p, order: m(p.order), next });
 }
 const free = (d, name) => { let f = path.join(d, name + '.txt'); for (let n = 2; fs.existsSync(f); n++) f = path.join(d, `${name} (${n}).txt`); return f; };
 // a copy of a ship goes into the folder of its tier
@@ -58,12 +59,17 @@ const DO = {
     row.splice(Math.round(c.position) - 1, 0, s); const p = plan(dir); write(dir, { ...p, order: [...all.filter(x => x.level !== s.level), ...row].map(x => x.id) }); return null;
   },
   upgrades: (shelf, dir, c) => {
-    const all = read(dir), s = pick(all, c.ship), p = plan(dir); if (c.to === undefined) { delete p.next[s.id]; write(dir, p); return null; }
+    const all = read(dir), s = pick(all, c.ship), p = plan(dir); if (c.to === undefined) { p.next[s.id] = 'game'; write(dir, p); return null; }
     if (c.to.length > 2) throw new Error('A ship has at most two upgrades.'); p.next[s.id] = c.to.map(n => pick(all, n).id).filter(id => id !== s.id); write(dir, p); return null;
   },
   take_out: (shelf, dir, c) => { const s = pick(read(dir), c.ship), to = free(path.dirname(dir), s.name); shelf.move(s.file, to); moved(dir, s.file, null); return [s.file, to]; },
 };
 // writes tier, number and upgrades into the code of the ships whose code says something else
 function numbers(shelf, dir) { const all = read(dir), out = []; for (const s of all) if (!s.error && /\.txt$/i.test(s.file)) { const o = C.finish(s.ship, s, all); if (s.wrong || JSON.stringify(o.next) !== JSON.stringify(s.ship.next)) { shelf.save(shelf.nameOf(s.file), o); out.push(s.name); } } return out; }
+// the mode of the mod and its options: those given here, else those kept with the series (which the Series window shows too). -> { mode, set, ignored: [names that are no options of the mode] }
+function gameMode(dir, mode, options) {
+  const p = plan(dir), had = p.game || { mode: 'survival', set: {} }, m = mode || had.mode, given = options || {}, know = new Set([...G.fields(m).map(f => f.key), 'start', 'tiers']), g = G.game({ mode: m, set: { ...(m === had.mode ? had.set : {}), ...given } });
+  if (mode || options) write(dir, { ...p, game: g }); return { ...g, ignored: Object.keys(given).filter(k => !know.has(k)) };
+}
 const game = all => all.filter(s => !s.error).map(s => C.finish(s.ship, s, all));
-module.exports = { FILE, TIERS: C.TIERS, tierOf: C.tierOf, isSeries, around, folder, list, read, pick, problems, make, add, order, moved, numbers, game, DO };
+module.exports = { FILE, TIERS: C.TIERS, tierOf: C.tierOf, isSeries, around, folder, list, read, pick, problems, make, add, order, moved, numbers, game, gameMode, DO };
