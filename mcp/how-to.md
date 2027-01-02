@@ -56,6 +56,13 @@ In the ship colour: 63 plain, 10 and 11 panels with lights, 18 dark panels with 
   With a band in the ship colour: on white 40 along, 41 front part, 42 arrow; worn white 43 along, 44 across, 45 front part; grey 46 along, 47 front part, 48 across; dark 49 along, 50 front part, 51 across; wings 52 front edge, 53 tip, 54 both, 55 tip and lights; dark wings 56 tip, 57 front edge.
 - Keep some of the ship colour (63) visible from the top: it tells friends from foes in team games.
 
+### Painting a ship (paint_ship)
+Shape first, paint afterwards: a ship with plain textures alone looks unfinished. looks_chart shows every livery with its number.
+1. `guess_zones: true` gives every segment a zone. Correct it where it is wrong: { "parts": ["fin"], "zone": "accent" }.
+2. One stroke per zone: { "on_zone": "hull", "livery": 0 }, { "on_zone": "trim", "livery": 2 }, { "on_zone": "accent", "livery": 3 }, { "on_zone": "glass", "livery": 15 }, { "on_zone": "nozzle", "livery": 12 }. Keep to one family of plates (white 0, 13, 17, 40 to 45, 52 to 55; grey 1, 46 to 48; dark 2, 14, 49 to 51, 56, 57) and one contrast.
+3. A few details: one or two markings (5, 6, 7, 22, 42), vents or mesh (8, 9) near the engines, lights (10, 11, 21, 36 to 38) with a `glow`, the edges of the wings (52 to 57). Not on every part.
+4. `color` only for what must have one exact color in every team; it hides the plates, so use little of it.
+
 ## What looks good
 - Many smaller bodies make a ship: hull, cockpit (texture 9, on top: z above 0), 2 engines (propeller, last texture 17), cannons with slim barrels, then wings and small fins.
 - Let parts overlap a little, so that nothing floats beside the hull. Look at it with view_ship after every larger change.
@@ -64,4 +71,10 @@ In the ship colour: 63 plain, 10 and 11 panels with lights, 18 dark panels with 
 ## A good way to work
 Build in steps, not in one go: write_ship with the hull and the specs, then edit_ship for one group of parts at a time (cockpit, engines, cannons, wings, details), two to five parts per call. If the Starblast Ship Studio program is running on this computer, the user sees every part grow there as you add it. Do not open a browser to build.
 
-start_ship or write_ship, view_ship, edit_ship, view_ship ..., then test_flight, fly_ship, fight_aliens and duel (against a ship of the same tier; about half of the rounds won is balanced), then edit the specs and test again, then open_in_studio.
+start_ship or write_ship, view_ship, edit_ship, view_ship ..., then paint_ship, then test_flight, fly_ship, fight_aliens and duel (against a ship of the same tier; about half of the rounds won is balanced), then edit the specs and test again, then open_in_studio.
+
+## Folders and series
+- A ship in a folder is called "Folder/Ship". make_folder makes one (also with a color and an icon), move_ship moves or renames. With the Studio program they are in its ship library, where the user sees them.
+- A series is an upgrade tree: a folder with Tier 1 to Tier 7. make_series makes it and can copy ships into it; build new ones in place with the name "Series/Tier 2/Ship". The number of a ship is its tier and its place there: 101, 201, 202 ... edit_series orders the ships and chooses upgrades (at most two each; without a choice the game takes the two at about the same place in the next tier).
+- Every ship but the first needs an upgrade that leads to it. Usual are 1 ship in tier 1, 2 in tier 2, 3 to 5 in tiers 3 to 6, a few in tier 7.
+- Give the ships of a series something in common (shape of the cockpit, livery family, glow) and let size, mass, shield and damage grow from tier to tier: read_series with figures compares them. At the end export_series writes the mod.
