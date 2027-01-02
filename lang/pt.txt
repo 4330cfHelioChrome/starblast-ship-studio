@@ -1570,3 +1570,4 @@
 1827|Um em cada 7 a 15 bots tem o ECP: um material próprio, e joga melhor. Desativado: todos são de Zinco
 1828|Formas de laser aleatórias
 1829|Um em cada 7 a 15 bots tem o ECP: uma forma de laser própria, e joga melhor. Desativado: todos disparam lasers simples
+1830|Sua estação perdeu muitas gemas: o nível 7 foi fechado
