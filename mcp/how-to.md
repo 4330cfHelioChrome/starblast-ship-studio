@@ -63,15 +63,28 @@ Shape first, paint afterwards: a ship with plain textures alone looks unfinished
 3. A few details: one or two markings (5, 6, 7, 22, 42), vents or mesh (8, 9) near the engines, lights (10, 11, 21, 36 to 38) with a `glow`, the edges of the wings (52 to 57). Not on every part.
 4. `color` only for what must have one exact color in every team; it hides the plates, so use little of it.
 
-## What looks good
-- Many smaller bodies make a ship: hull, cockpit (texture 9, on top: z above 0), 2 engines (propeller, last texture 17), cannons with slim barrels, then wings and small fins.
-- Let parts overlap a little, so that nothing floats beside the hull. Look at it with view_ship after every larger change.
-- Mix greys (1 to 4), panels (10, 11) and a little plain ship colour (63) at wing tips.
+## How ships of the game are made (counted in the 34 vanilla ships)
+- 3 to 6 bodies and 1 to 4 wings, 8 to 10 parts in tier 7: few parts, but each well made. 5 to 10 sections per body, 7 to 10 in the hull; 3 to 5 different textures per body.
+- The hull is wider than high (1.2 to 1.5 times), its length is 4 to 7 times its half width, and it is seldom a plain tube: the nose droops or the back rises (`position.z`), the width swells, narrows and swells again.
+- Steps: two sections close together (y 20 and 22, width 14 and 18) make an edge that catches the light; a narrow strip of another texture there looks like a joint.
+- Hollow ends: more than a third of the bodies go back inside at the end: y [..., 60, 52, 52], width [..., 14, 11, 0], last textures 17, 17. Barrels and intakes do the same at the front: y [-50, -50, -55, ...], width [0, 4, 5, ...].
+- Wings: 1 to 3 parts, the tip about half as wide as the root, swept back by 20 to 50 units, bump size 10 to 20, often bent once (angle [0, 20] or [-10, 15]).
+- Most used textures: 4, 63, 12, 2, 10, 3, 9, 11 on bodies; 63, 11, 4 on wings.
+- Length in the game: 3 in tier 1, 4 to 5 in tier 2, 4 to 7 in tier 3 and 4, 6 to 8 in tier 5, 6 to 11 in tier 6, 12 to 15 in tier 7.
+
+## A design with character
+- Decide one idea before the first part and say it in a sentence: a scorpion with a raised tail cannon, a twin hull, a forward-swept interceptor, a heavy block with side pods. Every part should serve it.
+- The silhouette from above decides, because the game shows ships from above and small. It must be recognizable as a black shape: give it gaps, points and one dominant direction, not a cross of hull and wings.
+- Three sizes: one large mass, two or three middle ones (engines, pods, wings), a few small details (antennas, spine, intakes, barrels). Details stand in groups, not everywhere.
+- Cannons are part of the design: under the wings, at their tips, on pods or in the nose, never on top as an afterthought. Large engines at the rear show speed, thick hulls and plates show a tank.
 
 ## A good way to work
-Build in steps, not in one go: write_ship with the hull and the specs, then edit_ship for one group of parts at a time (cockpit, engines, cannons, wings, details), two to five parts per call. If the Starblast Ship Studio program is running on this computer, the user sees every part grow there as you add it. Do not open a browser to build.
-
-start_ship or write_ship, view_ship, edit_ship, view_ship ..., then paint_ship, then test_flight, fly_ship, fight_aliens and duel (against a ship of the same tier; about half of the rounds won is balanced), then edit the specs and test again, then open_in_studio.
+Build in steps, not in one go: if the Starblast Ship Studio program is running on this computer, the user sees every part grow there as you add it. Do not open a browser to build.
+1. Look at two or three ships of the tier: find_ships, view_ship, perhaps read_ship of a part you like. Learn from them, do not copy them.
+2. add_parts: the hull, then two to five parts per call. It gives good raw parts in the right place. A ship of untouched ready parts looks like a kit: change sections, angles and proportions with edit_ship, and add one or two parts of your own.
+3. review_ship, and solve everything under `fix`; weigh what stands under `improve`. Then look at the picture yourself: what is the weakest point? Improve it, and look again. Two or three rounds are normal.
+4. paint_ship (see above), tune_ship with a role, then test_flight, fly_ship, fight_aliens and duel (against a ship of the same tier; about half of the rounds won is balanced). Edit the specs and test again.
+5. view_ship with `beside` shows whether the size fits. open_in_studio at the end.
 
 ## Folders and series
 - A ship in a folder is called "Folder/Ship". make_folder makes one (also with a color and an icon), move_ship moves or renames. With the Studio program they are in its ship library, where the user sees them.
