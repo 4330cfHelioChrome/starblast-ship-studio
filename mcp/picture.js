@@ -108,4 +108,17 @@ function family(ships, shipHue = 190, size = 150, COLS = 6) {
   const Q = blank(cols * size, rows.length * size); for (let y = 0; y < Q.h; y++) for (let x = 0; x < Q.w; x++) for (let k = 0; k < 3; k++) { const a = 3 * (2 * y * P.w + 2 * x) + k, d = 3 * P.w; Q.rgb[3 * (y * Q.w + x) + k] = (P.rgb[a] + P.rgb[a + 3] + P.rgb[a + d] + P.rgb[a + d + 3]) / 4; }
   rows.forEach((r, j) => r.forEach((s, i) => number(Q, s.code, i * size + 4, j * size + 4, 3))); return png(Q.w, Q.h, Q.rgb);
 }
-module.exports = { picture, chart, family, map, png, VIEWS: Object.keys(VIEWS), atlas };
+/* ----- what can be seen ----- */
+// which part is in front at every pixel of a view, and how many pixels every part would fill alone -> { seen: Map(part -> pixels), alone: Map(part -> pixels), all }
+function sight(m, name, size = 150) {
+  const eye = unit(VIEWS[name][0]), right = unit(cross(VIEWS[name][1], eye)), up = cross(eye, right), b = m.bounds, mid = world([0, 1, 2].map(k => (b.lo[k] + b.hi[k]) / 2)), scale = .6 * size / Math.max(...[0, 1, 2].map(k => b.hi[k] - b.lo[k]), 1e-6);
+  const V = m.vertices.map(v => { const d = world(v).map((x, k) => x - mid[k]); return [size / 2 + dot(d, right) * scale, size / 2 - dot(d, up) * scale, dot(d, eye)]; }), depth = new Float32Array(size * size).fill(-Infinity), who = new Array(size * size), cover = new Map();
+  for (const f of m.faces) {
+    const [A, B, C] = f.i.map(i => V[i]), area = (B[0] - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (B[1] - A[1]); if (!(Math.abs(area) > 1e-6)) continue; let own = cover.get(f.key); if (!own) cover.set(f.key, own = new Set());
+    for (let y = Math.max(0, Math.floor(Math.min(A[1], B[1], C[1]))); y <= Math.min(size - 1, Math.ceil(Math.max(A[1], B[1], C[1]))); y++) for (let x = Math.max(0, Math.floor(Math.min(A[0], B[0], C[0]))); x <= Math.min(size - 1, Math.ceil(Math.max(A[0], B[0], C[0]))); x++) {
+      const X = x + .5, Y = y + .5, w1 = ((X - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (Y - A[1])) / area, w2 = ((B[0] - A[0]) * (Y - A[1]) - (X - A[0]) * (B[1] - A[1])) / area, w0 = 1 - w1 - w2; if (w0 < 0 || w1 < 0 || w2 < 0) continue; const at = y * size + x, z = w0 * A[2] + w1 * B[2] + w2 * C[2]; own.add(at); if (z > depth[at]) { depth[at] = z; who[at] = f; }
+    }
+  }
+  const seen = new Map(), faces = []; let all = 0; for (const f of who) if (f) { all++; seen.set(f.key, (seen.get(f.key) || 0) + 1); faces.push(f); } return { seen, alone: new Map([...cover].map(([k, s]) => [k, s.size])), all, faces };
+}
+module.exports = { picture, sight, chart, family, map, png, VIEWS: Object.keys(VIEWS), atlas };
