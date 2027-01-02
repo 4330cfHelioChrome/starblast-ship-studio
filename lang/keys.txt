@@ -1570,3 +1570,4 @@
 1827|One bot in 7 to 15 has the ECP: a material of its own, and it plays better. Off: all of them are of Zinc
 1828|Random laser shapes
 1829|One bot in 7 to 15 has the ECP: a laser shape of its own, and it plays better. Off: all of them fire single lasers
+1830|Your station lost many gems: tier 7 is closed
