@@ -35,7 +35,7 @@ function paint(ship, strokes, guessZones) {
         for (let i = 0; i < n; i++) if ((!c.segments || c.segments.some(s => (s < 0 ? n + s : s) === i)) && (!c.on_zone || seg(p, 'zone', i) === c.on_zone) && (!c.on_texture || c.on_texture.includes(seg(p, 'texture', i)))) L.push(i);
         if (L.length) { hits += L.length; for (const k of looks) set(p, k, L, c[k], n); }
       }
-      if (!hits) throw new Error(`No segment fits${c.on_zone ? ` (on_zone "${c.on_zone}": give the parts a zone first, or use guess_zones)` : ''}.`); painted.push(hits);
+      if (!hits && !(c.on_zone && !c.parts && Edit.parts(out).some(q => Edit.partOf(out, q.id).zone !== undefined))) throw new Error(`No segment fits${c.on_zone ? ` (on_zone "${c.on_zone}": give the parts a zone first, or use guess_zones)` : ''}.`); painted.push(hits);
     } catch (e) { throw new Error(`Stroke ${j + 1}: ${e.message} Nothing was changed.`); }
   });
   return { ship: out, painted, zones: zoned };
