@@ -1561,3 +1561,7 @@
 1818|El ordenador pilota ambas naves, y tú miras
 1819|Ver dos bots
 1820|Ver otra vez
+1821|Cámara libre
+1822|Mueve tú la cámara (F)
+1823|Cámara libre: arrastra para moverla, pellizca para el zoom
+1824|Cámara libre: arrastra o usa W A S D para moverla, la rueda para el zoom
