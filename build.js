@@ -45,6 +45,17 @@ function zip(files) {
   return Buffer.concat([...out, dir, end]);
 }
 
+// For search engines: a list of the pages (sitemap.xml), and in every guide its address, its other languages and a short description (the first lines of its lead)
+function indexing(dir) {
+  const guides = fs.readdirSync(dir).filter(f => /^guide(-[a-z]{2})?\.html$/.test(f)).sort(), lang = f => f.slice(6, 8).replace(/[^a-z]/g, '') || 'en';
+  const others = guides.map(g => `<link rel="alternate" hreflang="${lang(g)}" href="${SITE}${g}">`).join('');
+  for (const g of guides) {
+    const p = path.join(dir, g), html = fs.readFileSync(p, 'utf8'), lead = /<p class="lead">([\s\S]*?)<\/p>/.exec(html), text = (lead ? lead[1] : '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().replace(/"/g, '&quot;');
+    fs.writeFileSync(p, html.replace('</title>', `</title>\n<meta name="description" content="${text.length > 160 ? text.slice(0, text.lastIndexOf(' ', 157)) + '…' : text}"><link rel="canonical" href="${SITE}${g}">${others}`));
+  }
+  fs.writeFileSync(path.join(dir, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ['', 'download.html', ...guides].map(f => `<url><loc>${SITE}${f}</loc></url>`).join('\n') + '\n</urlset>\n');
+}
+
 function main() {
   fs.rmSync('dist', { recursive: true, force: true });
   fs.mkdirSync('dist', { recursive: true });
@@ -72,6 +83,7 @@ function main() {
     const p = path.join('dist', f);
     fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace(icon, icon + "<script>if (location.pathname.includes('/preview/')) document.querySelector('link[rel=icon]').href = 'images/favicon-preview.svg';</script>"));
   }
+  indexing('dist');
   console.log('Wrote dist/ (version ' + version + ')');
 }
 
