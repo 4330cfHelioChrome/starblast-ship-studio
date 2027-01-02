@@ -1565,3 +1565,8 @@
 1822|Mueve tú la cámara (F)
 1823|Cámara libre: arrastra para moverla, pellizca para el zoom
 1824|Cámara libre: arrastra o usa W A S D para moverla, la rueda para el zoom
+1825|Aspecto de los bots
+1826|Materiales al azar
+1827|Cada bot tiene su propio material. Desactivado: todos son de Zinc
+1828|Formas de láser al azar
+1829|Cada bot tiene su propia forma de láser. Desactivado: todos disparan láseres simples
