@@ -1561,3 +1561,7 @@
 1818|O computador pilota as duas naves, e você assiste
 1819|Assistir dois bots
 1820|Assistir de novo
+1821|Câmera livre
+1822|Mova a câmera você mesmo (F)
+1823|Câmera livre: arraste para mover, use dois dedos para o zoom
+1824|Câmera livre: arraste ou use W A S D para mover, a roda para o zoom
