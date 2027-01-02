@@ -1567,6 +1567,6 @@
 1824|Caméra libre : glissez ou utilisez W A S D pour la déplacer, la molette pour zoomer
 1825|Apparence des bots
 1826|Matériaux aléatoires
-1827|Chaque bot a son propre matériau. Désactivé : ils sont tous en Zinc
+1827|Un bot sur 7 à 15 a l'ECP : son propre matériau, et il joue mieux. Désactivé : ils sont tous en Zinc
 1828|Formes de laser aléatoires
-1829|Chaque bot a sa propre forme de laser. Désactivé : ils tirent tous des lasers simples
+1829|Un bot sur 7 à 15 a l'ECP : sa propre forme de laser, et il joue mieux. Désactivé : ils tirent tous des lasers simples
