@@ -1396,7 +1396,7 @@
 1653|An upgrade leads to a ship of the next tier: tier {0}
 1654|{0} has two upgrades already: cut one first
 1655|Upgrade tree
-1656|Pull from the dot below a ship to a ship of the next tier. Click a line to cut it. + inserts ships.
+1656|Pull from the dot below a ship to a ship of the next tier. Drag a ship to another place to change its number. Click a line to cut it. + inserts ships.
 1657|Take back the last change of the tree
 1658|All automatic
 1659|Every ship leads to the two at the same place in the next tier, as the game chooses them
@@ -1508,3 +1508,5 @@
 1765|{0} ships inserted. Not readable: {1}
 1766|Taken out: the ship is in the folder “Taken out” of the series
 1767|No ship could be inserted.
+1768|{0} becomes {1}
+1769|{0} is {1} now
