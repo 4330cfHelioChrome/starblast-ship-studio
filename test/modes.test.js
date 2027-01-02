@@ -5,11 +5,13 @@ const ship = (name, level, model, { shield = 200, dash = false } = {}) => gameSh
   bodies: { main: { section_segments: 8, offset: { x: 0, y: 0, z: 0 }, position: { x: [0, 0, 0], y: [-60, 0, 50], z: [0, 0, 0] }, width: [0, 14, 0], height: [0, 10, 0], texture: [4], ...(dash ? {} : { laser: { damage: [30, 40], rate: 4, type: 1, speed: [160, 180], number: 1, error: 0 } }) } } });
 const lit = o => `'${JSON.stringify(o)}'`, vars = L => L.map((s, i) => `var S_${i} = ${lit(s)};\n`).join(''), map = (n, wall = () => ' ') => Array.from({ length: n }, (_, j) => '"' + Array.from({ length: n }, (_, i) => wall(i, j)).join('') + '\\n"').join('+\n');
 const two = 'shipspawn: [{x: -200, y: 0}, {x: 200, y: 0}], basedmg: [{x: -240, y: 40, x2: -160, y2: -40}, {x: 160, y: 40, x2: 240, y2: -40}]', box = (i, j) => (i === 30 && Math.abs(j - 30) < 6 ? '9' : ' ');
+// a track of two long straights side by side, one narrow and one wide: every gate reaches into the other straight
+const loop = `var twin = {sname: "Twin", map: ${map(100, (i, j) => (i >= 20 && i < 80 && j >= 40 && j < 51 && !(i >= 25 && i < 75 && j >= 43 && j < 45) ? ' ' : '9'))},\ncheckpoints: [{x: 0, y: 25, direction: 0, width: 100}, {x: 0, y: 85, direction: Math.PI, width: 100}],\nstarting_grid: {x1: -20, y1: 15, x2: -20, y2: 35, next_x: x => Math.max(-120, x - 10)}, drs: [{x: 100, y: 30}]};`;
 const TEXT = {
   rumble: vars([5, 6].flatMap(l => [1, 2, 3].map(m => ship(`R${l}${m}`, l, m)))) + 'var ships_list = [["A"],["B"],["R51","R52","R53"],["R61","R62","R63"],["E"]];\n' + `var maps = [{name: "Test", author: "Me", map: ${map(60, box)}, ${two}}, {name: "Broken", author: "Me", map: "12", ${two}}];`,
   ctf: vars([1, 2, 3, 4, 5].map(m => ship('C' + m, 5, m))) + `var maps = [{name: "Test", author: "Me", map: ${map(60, box)}, flags: [{x: -240, y: 0}, {x: 240, y: 0}], shipSpawn: [{x: -200, y: 20}, {x: 200, y: 20}]}];`,
   sdc: vars([1, 2, 3, 4, 5, 6].map(m => ship('D' + m, 6, m))),
-  src: vars([1, 2, 3, 4, 5].map(m => ship('F' + m, 1, m, { dash: true }))) + `var ring = {sname: "Ring", map: ${map(100, (i, j) => { const x = i - 49.5, y = j - 49.5, r = Math.hypot(x, y); return r < 20 || r > 32 ? '9' : ' '; })},\ncheckpoints: [{x: 260, y: 0, direction: Math.PI/2, width: 60}, {x: 0, y: 260, direction: Math.PI, width: 60}, {x: -260, y: 0, direction: Math.PI*1.5, width: 60}, {x: 0, y: -260, direction: 0, width: 60}],\nstarting_grid: {x1: 250, y1: -20, x2: 270, y2: -20, next_y: y => Math.max(-90, y - 10)}};`,
+  src: vars([1, 2, 3, 4, 5].map(m => ship('F' + m, 1, m, { dash: true }))) + `var ring = {sname: "Ring", map: ${map(100, (i, j) => { const x = i - 49.5, y = j - 49.5, r = Math.hypot(x, y); return r < 20 || r > 32 ? '9' : ' '; })},\ncheckpoints: [{x: 260, y: 0, direction: Math.PI/2, width: 60}, {x: 0, y: 260, direction: Math.PI, width: 60}, {x: -260, y: 0, direction: Math.PI*1.5, width: 60}, {x: 0, y: -260, direction: 0, width: 60}],\nstarting_grid: {x1: 250, y1: -20, x2: 270, y2: -20, next_y: y => Math.max(-90, y - 10)}, drs: [{x: 0, y: 265}, {x: 20, y: 265}]};\n${loop}`,
   dtm: vars([...[1, 2, 3, 8, 9, 10].map(m => ship('M' + m, 7, m, { shield: 400 })), ship('Mother', 7, 91, { shield: 20000 }), ship('Mother', 7, 94, { shield: 20000 })]) + `var map = ${map(150)};`,
 };
 const mine = [ship('Bee', 6, 1), ship('Wasp', 6, 2)].map(s => ({ name: s.name, level: s.level, ship: s }));
@@ -66,6 +68,15 @@ test('SDC: ships fight in pairs, the arena gets smaller, and the best one wins',
 });
 test('SRC: bots qualify, race round the track and are placed', () => {
   const M = run(make('src', { bots: 4, laps: 1, qualify: 60 }), 10); assert.ok(M.over && M.over.ship); assert.deepEqual(M.ships.map(o => o.race.done).sort(), [1, 2, 3, 4]); assert.ok(M.ships.every(o => !o.kills));
+});
+test('SRC: gates that reach into the track beside them do not lead the bots through the walls', () => {
+  const M = make('src', { field: 2, bots: 5, laps: 3, qualify: 60 }); assert.equal(M.mod.field.name, 'Twin'); const L = M.mod.line(); for (const p of L) assert.ok(M.rocks.every(q => !q || Math.hypot(q.x - p[0], q.y - p[1]) > q.r + 5), p.join()); assert.ok(L.length * 5 > 1000);
+  let all = 0, hit = 0; run(M, 10, () => { for (const o of M.ships) { all++; if ([...o.contacts.values()].some(t => t.last === M.tick)) hit++; } }); assert.ok(M.over); assert.ok(hit < .02 * all, hit + ' of ' + all); assert.ok(M.ships.every(o => o.race.best));
+});
+test('SRC: only batteries fill the energy, in the qualification and from the second lap on', () => {
+  assert.ok(!K.has('energyRegen', 'src') && K.has('energyRegen', 'sdc')); const M = make('src', { field: 1, bots: 1, laps: 3, qualify: 60 }, { player: true }), me = M.me, there = () => M.mod.marks().filter(q => q.type === 'battery'), put = (x, y) => { Object.assign(me.s, { x, y, vx: 0, vy: 0 }); M.step(); };
+  M.step(); assert.equal(there().length, 2); assert.equal(me.s.energy, me.p.energy); me.s.energy = 5; for (let k = 0; k < 300; k++) M.step(); assert.equal(me.s.energy, 5); M.mod.reset(me); assert.equal(me.s.energy, 5); put(0, 265); assert.equal(me.s.energy, me.p.energy); assert.equal(there().length, 1); put(260, 0); for (let k = 0; k < 40; k++) M.step(); assert.equal(there().length, 2);
+  while (M.tick < 60 * 60 + 11 * 60 + 60) M.step(); assert.equal(me.s.energy, 0); assert.equal(there().length, 0); put(0, 265); assert.equal(me.s.energy, 0); const bot = M.ships[1]; while (bot.race.lap < 2) { assert.ok(M.tick < 20000); M.step(); } assert.equal(there().length, 2); put(0, 265); assert.equal(me.s.energy, me.p.energy);
 });
 test('Destroy the Mothership: the abilities work, and the team whose mothership falls loses', () => {
   const M = make('dtm', { bots: 5, mother: 20000, captain: 2 }, { player: true }), me = M.me; while (M.tick < 601) M.step(); assert.ok(me.entry.mother && me.shield === 20000); assert.equal(M.mod.tools(me).length, 5); assert.ok(M.mod.use(me, 0)); assert.ok(!M.mod.use(me, 0)); const v = me.p.speed; for (let k = 0; k < 70; k++) M.step(); assert.ok(me.p.speed < v && me.shield > 19000); assert.ok(M.mod.tools(me)[0].ready < 1);
