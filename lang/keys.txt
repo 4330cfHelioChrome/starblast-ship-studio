@@ -1066,7 +1066,7 @@
 1314|The number of the asteroid field: the same number gives the same field
 1315|Random
 1316|Lives
-1317|Destroyed as often as this, a ship falls back to the one before it
+1317|Destroyed as often as this, a ship falls back to the one before it; in an invasion it is out
 1318|Highest tier
 1319|Ships cannot be upgraded beyond this tier
 1320|Last phase after (min)
@@ -1271,7 +1271,7 @@
 1528|Choose another ship of the mod, where its rules allow it (0)
 1529|Destroy ships of the other team: the first team with {0} points wins
 1530|Destroy the mothership of the other team and protect your own
-1531|Destroyed ships in Rumble, flags in Capture the Flag
+1531|Destroyed ships in Rumble, flags in Capture the Flag; in a Deathmatch your target counts twice
 1532|Each on another track
 1533|Fetch the flag of the other team and bring it to your own stand
 1534|Finished: place {0}
@@ -1300,10 +1300,10 @@
 1557|Qualification: your fastest lap decides your place at the start
 1558|R: back to the track.
 1559|Races
-1560|Random: the mod draws it
+1560|Random: it is drawn for every game
 1561|Recharge of the abilities (s)
 1562|Rounds to win
-1563|Rules of the mod
+1563|Rules of the mode
 1564|Shield of the motherships
 1565|Ships at the places of the mod
 1566|Shots also hit the ships of the own team
@@ -1510,3 +1510,54 @@
 1767|No ship could be inserted.
 1768|{0} becomes {1}
 1769|{0} is {1} now
+1770|You have a new target: destroying it counts twice
+1771|Destroy ships: the first one with {0} points wins the round
+1772|{0} wins the round
+1773|{0} wins the duel
+1774|The battle begins: one life, and only supplies fill your shield and energy
+1775|The field of the sun grows: it pushes everything away from the middle
+1776|Supplies appear in the yellow zones on the radar
+1777|{0} of {1} ships are left
+1778|Warm-up: choose your ship
+1779|{0} is out
+1780|Wave {0} of {1}
+1781|Wave {0} is over
+1782|The first wave is coming
+1783|Wave {0}: {1} aliens left
+1784|The aliens destroyed you
+1785|Players
+1786|Waves
+1787|How many waves of aliens come
+1788|Strength of the aliens
+1789|Their shield and their damage
+1790|Warm-up (s)
+1791|The time to choose a ship, before the one life begins
+1792|Field of the sun after (min)
+1793|Then it grows from the middle and pushes the ships together
+1794|Supplies
+1795|How many zones with shields, energy and weapons there are
+1796|Short rounds without upgrades: everyone flies one of a few ships, fully upgraded, and hunts a target of their own. Names and colors are hidden.
+1797|One life, and nothing fills up by itself: shields, energy and weapons lie in the yellow zones on the radar. The last ship wins.
+1798|All ships together against waves of aliens. Gems are finite, and every wave is stronger than the one before.
+1799|Watch bots
+1800|Only ships of the computer play, and you watch
+1801|Export as a mod…
+1802|The code of this mode with these ships and settings, for starblast.io
+1803|The game has no option for: {0}
+1804|The mod keeps its own rules: the settings of the match are not in the script.
+1805|Loading the aliens…
+1806|You watch: touch a ship to follow it
+1807|You watch: click a ship or use the arrow keys to follow another one
+1808|Dig for gems, upgrade your ship and hold out against the aliens together
+1809|You watch: the arrow keys, the list of players or a click on a ship choose whom the camera follows.
+1810|The ship before (left arrow key)
+1811|The next ship (right arrow key)
+1812|Speed of the match
+1813|Destroyed ships
+1814|All waves are beaten
+1815|The aliens won in wave {0}
+1816|Speed of the duel
+1817|Fly it yourself
+1818|The computer flies both ships, and you watch
+1819|Watch two bots
+1820|Watch again
