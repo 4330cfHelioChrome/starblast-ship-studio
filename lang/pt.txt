@@ -1310,7 +1310,7 @@
 1567|Tamanho das arenas
 1568|Quadrados de 10 unidades do centro à borda
 1569|Atributos das suas naves
-1570|As zonas DRS estão abertas: elas enchem sua energia
+1570|As baterias estão na pista: só elas enchem sua energia
 1571|A arena está encolhendo
 1572|A bandeira da equipe {0} voltou
 1573|A nave-mãe
