@@ -95,7 +95,7 @@ Say in one sentence what makes it recognizable, and name its three largest shape
 3. Show the old and the new one: view_ship with `beside`. Say what you changed, and leave the stats alone unless asked.
 
 ## Balancing
-1. tune_ship with a role gives the start. Then duel against two or three ships of the game of the same tier, of different kinds (a light one, a heavy one, an all-rounder), with `upgrades` "none" and "full".
+1. tune_ship with a role gives the start: usual figures, and the damage with which the ship wins about half of its duels in its tier. Heavy, slow shots get less damage per second than quick, light ones, because they are worth more. After other changes duel against two or three ships of the game of the same tier, of different kinds (a light one, a heavy one, an all-rounder), with `upgrades` "none" and "full".
 2. 40 to 60 % of the rounds won is balanced. Change one stat at a time by 5 to 10 %: loses while it still has energy: damage or rate; runs out of energy: generator reload; dies first: shield; does not hit: speed, rotation or shot speed.
 3. Nothing is free: what gets more speed or damage gets less shield or more mass. Against ships one tier higher it should lose, against one tier lower win.
 4. The computer flies both ships in the same simple way. Say so when you report numbers.
