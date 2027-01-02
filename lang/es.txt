@@ -1240,8 +1240,8 @@
 1497|Juego y mods
 1498|Todas las naves con su orden y sus mejoras. La serie que copias queda como está.
 1499|Copiada como se guardó por última vez: los cambios sin guardar no están en la copia
-1500|En un mod del juego (Rumble, SDC …)…
-1501|Tus naves en un mod del juego
+1500|Mod para un modo de juego (Survival, Team, SDC …)…
+1501|Mod para un modo de juego
 1502|Las reglas del mod no cambian, solo sus naves. El script se lee en directo de sus autores; obtienes un script para pegar en starblast.io/modding.html.
 1503|Mod
 1504|Archivos de naves…
@@ -1393,3 +1393,118 @@
 1650|¡¿Cómo?!
 1651|Derrota
 1652|Victoria
+1653|Una mejora lleva a una nave del nivel siguiente: nivel {0}
+1654|{0} ya tiene dos mejoras: corta una primero
+1655|Árbol de mejoras
+1656|Arrastra desde el punto bajo una nave hasta una nave del nivel siguiente. Haz clic en una línea para cortarla. + inserta naves.
+1657|Deshace el último cambio del árbol
+1658|Todo automático
+1659|Cada nave lleva a las dos del mismo lugar del nivel siguiente, como las elige el juego
+1660|Insertar naves…
+1661|Pone en la serie copias de tus naves o de naves del juego y sus mods
+1662|Más pequeño
+1663|Más grande
+1664|Ajustar
+1665|El árbol completo en la ventana
+1666|Cerrar el árbol
+1667|{0} ya no lleva a {1}
+1668|{0} lleva ahora a {1}
+1669|{0}: elige sus mejoras en el nivel {1}. Esc termina.
+1670|{0} lleva a {1}
+1671|{0} no lleva a ninguna nave
+1672|Insertar naves aquí
+1673|Insertar naves en el nivel {0} antes de {1}
+1674|Insertar naves al final del nivel {0}
+1675|Arrastra una línea hasta una mejora, o haz clic y elígela
+1676|Mejoras de {0}
+1677|Lugar
+1678|De dónde vienen las naves
+1679|Insertar
+1680|Al final
+1681|Antes de {0}
+1682|Tu biblioteca de naves
+1683|Buscar una nave
+1684|Insertar naves
+1685|Insertar {0} naves
+1686|Solo naves del nivel {0}
+1687|Ninguna nave coincide. Cambia la búsqueda o el nivel.
+1688|Aquí no hay naves.
+1689|Hay más: busca un nombre.
+1690|Las naves son de sus autores: pregúntales antes de publicar algo hecho con ellas.
+1691|Se insertan copias: las naves que eliges se quedan donde están.
+1692|Modo del mod: {0}
+1693|Mejoras automáticas
+1694|Sin mejoras
+1695|Insertar naves antes…
+1696|Sacarla de la serie
+1697|Árbol
+1698|El árbol de mejoras: une naves con líneas, inserta naves
+1699|Un mod completo para un modo de juego, o los archivos de todas las naves a la vez
+1700|Archivos de todas las naves…
+1701|Modos del juego
+1702|Mods con reglas propias
+1703|La primera nave de la serie
+1704|Los jugadores eligen: nivel {0}
+1705|Los jugadores empiezan con
+1706|Niveles de las rondas
+1707|Automático
+1708|Más opciones
+1709|Un script con todo lo que necesita una partida: todas las naves con sus números y mejoras, y el código del modo con sus opciones. Pégalo en starblast.io/modding.html.
+1710|Invasion
+1711|Deathmatch
+1712|Battle Royale
+1713|Sin modo fijo
+1714|Nombre del mapa
+1715|Jugadores como máximo
+1716|Tamaño de la estación
+1717|Gemas que pide una estación ×
+1718|Gemas de los asteroides ×
+1719|Fase survival tras (minutos)
+1720|Fase survival en el nivel (8: nunca)
+1721|Colores de los equipos (tonos 0 a 359)
+1722|Regeneración de la estación ×
+1723|Reparar un módulo perdido (0 a 1)
+1724|El juego elige el equipo
+1725|Todos los niveles pueden atracar
+1726|Todos los niveles reaparecen en la estación
+1727|Vidas en el nivel más alto
+1728|La primera nave empieza al máximo
+1729|Velocidad de las naves ×
+1730|Fricción ×
+1731|Movimiento lateral (0 a 1)
+1732|El RCS se puede activar
+1733|Regeneración de escudo ×
+1734|Regeneración de energía ×
+1735|Las naves son indestructibles
+1736|Láseres curativos
+1737|Curación ×
+1738|Rebote de láseres (0 a 1)
+1739|Resistencia de los asteroides ×
+1740|Número del mapa (0 a 9999)
+1741|Densidad del mapa (0 a 2)
+1742|Armas de los asteroides (0 a 10)
+1743|Gemas que sueltan las naves (0 a 1)
+1744|Se pueden soltar gemas (V)
+1745|Las minas desaparecen al rato
+1746|Duración de las minas (segundos)
+1747|Velocidad de los cohetes ×
+1748|Las píldoras actúan al instante
+1749|Zoom del radar
+1750|Música
+1751|Solo estas naves
+1752|Todos contra todos: reúne gemas, mejora y sé el último cuando empiece la fase survival.
+1753|Equipos con estaciones: las gemas llenan la estación y su nivel abre los niveles siguientes.
+1754|Unos pocos jugadores juntos contra oleadas de alienígenas.
+1755|Rondas cortas: cada uno elige entre unas pocas naves al máximo. No hay mejoras en la partida.
+1756|Una vida, sin regeneración: gana la última nave. No hay mejoras en la partida.
+1757|Solo naves, asteroides y gemas. Para reglas propias, escritas en this.tick y this.event.
+1758|La música del modo
+1759|Sin música
+1760|La primera nave {0} no está entre las naves
+1761|El nivel {0} no tiene naves para elegir
+1762|Colores: hace falta un tono para cada uno de los {0} equipos
+1763|Solo nivel 1: la fase survival empieza solo por tiempo
+1764|{0} naves insertadas
+1765|{0} naves insertadas. Ilegibles: {1}
+1766|Fuera de la serie: la nave está en la carpeta “Taken out” de la serie
+1767|No se pudo insertar ninguna nave.
