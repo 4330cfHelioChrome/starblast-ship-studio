@@ -86,4 +86,11 @@ function tune(ship, S, role, tier) {
   if (want && guns.length && now[0] > 0 && now[1] > 0) { const L = [...Object.values(out.bodies || {}).filter(b => b && b.laser).map(b => b.laser), ...(Array.isArray(out.lasers) && !Object.values(out.bodies || {}).some(b => b && b.laser) ? out.lasers : [])]; for (const l of L) { const d = [].concat(l.damage), two = [d[0], d[1] === undefined ? d[0] : d[1]]; l.damage = two.map((v, i) => Math.max(1, Math.round(2 * v * want[i] / now[i]) / 2)); } told.cannons_damage_per_second = want; }
   return { ship: out, stats: told };
 }
-module.exports = { faults, review, tune, ROLES: Object.keys(ROLES), USUAL };
+// The same damage per second is worth more in few heavy shots than in many light ones, and a small ship is hard to hit, so usual figures alone often make a ship much too strong. This looks for the factor
+// of the damage with which it wins half of its duels against ships of its tier. won(ship): the share it wins (0 to 1). -> { ship, factor, won }
+function level(ship, won) {
+  const scaled = k => { const out = JSON.parse(JSON.stringify(ship)), L = [...Object.values(out.bodies || {}), ...Object.values(out.wings || {})].filter(b => b && b.laser).map(b => b.laser).concat(Array.isArray(out.lasers) ? out.lasers : []); for (const l of L) { const fit = v => (v * k >= 8 ? Math.round(v * k) : Math.max(.5, Math.round(5 * v * k) / 5)); l.damage = Array.isArray(l.damage) ? l.damage.map(fit) : fit(l.damage); } return out; };
+  let best = { ship, factor: 1, won: won(ship) }, lo = .2, hi = 2.5; if (Math.abs(best.won - .5) <= .07) return best; if (best.won > .5) hi = 1; else lo = 1;
+  for (let i = 0; i < 6; i++) { const k = Math.sqrt(lo * hi), s = scaled(k), w = won(s); if (Math.abs(w - .5) < Math.abs(best.won - .5)) best = { ship: s, factor: k, won: w }; if (Math.abs(w - .5) <= .05) break; if (w > .5) hi = k; else lo = k; } return best;
+}
+module.exports = { faults, review, tune, level, ROLES: Object.keys(ROLES), USUAL };
