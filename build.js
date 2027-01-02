@@ -28,7 +28,7 @@ function langScript() {
 const SITE = 'https://4330cfheliochrome.github.io/starblast-ship-studio/' + (path.basename(process.cwd()) === 'preview-src' ? 'preview/' : '');
 function bundle() {
   const manifest = JSON.parse(fs.readFileSync('mcp/manifest.json', 'utf8')), files = { 'manifest.json': JSON.stringify(manifest, null, 2), 'mcp/site.json': JSON.stringify({ url: SITE, version: manifest.version }) };
-  for (const f of [...fs.readdirSync('mcp').filter(f => /\.(js|md)$/.test(f)).map(f => 'mcp/' + f), 'model.js', 'parse.js', 'textures.js', 'livery.js', 'ship-edit.js', 'templates.js', 'flight.js', 'aliens.js', 'gems.js', 'duel.js',
+  for (const f of [...fs.readdirSync('mcp').filter(f => /\.(js|md)$/.test(f)).map(f => 'mcp/' + f), 'model.js', 'parse.js', 'textures.js', 'livery.js', 'ship-edit.js', 'templates.js', 'flight.js', 'aliens.js', 'gems.js', 'duel.js', 'series.js',
     'vendor/coffeescript.js', 'vendor/js2coffee.js', 'vendor/json5.min.js', 'vendor/LICENSE-coffeescript.txt', 'vendor/LICENSE-js2coffee.txt', 'vendor/LICENSE-json5.md', 'LICENSE']) files[f] = fs.readFileSync(f);
   return zip(files);
 }
