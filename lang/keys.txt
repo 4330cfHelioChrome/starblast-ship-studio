@@ -1565,3 +1565,8 @@
 1822|Move the camera yourself (F)
 1823|Free camera: drag to move, pinch to zoom
 1824|Free camera: drag or W A S D to move, the wheel to zoom
+1825|Look of the bots
+1826|Random materials
+1827|Every bot has a material of its own. Off: all of them are of Zinc
+1828|Random laser shapes
+1829|Every bot has a laser shape of its own. Off: all of them fire single lasers
