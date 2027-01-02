@@ -1561,3 +1561,7 @@
 1818|The computer flies both ships, and you watch
 1819|Watch two bots
 1820|Watch again
+1821|Free camera
+1822|Move the camera yourself (F)
+1823|Free camera: drag to move, pinch to zoom
+1824|Free camera: drag or W A S D to move, the wheel to zoom
