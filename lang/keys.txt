@@ -1240,8 +1240,8 @@
 1497|Game and mods
 1498|All ships with their order and upgrades. The series you copy stays as it is.
 1499|Copied as last saved: changes that are not saved are not in the copy
-1500|Into a game mod (Rumble, SDC …)…
-1501|Your ships in a game mod
+1500|Mod for a game mode (Survival, Team, SDC …)…
+1501|Mod for a game mode
 1502|The rules of the mod stay as they are, only its ships change. The script is read live from its authors; you get one script to paste at starblast.io/modding.html.
 1503|Mod
 1504|Ship files…
@@ -1393,3 +1393,118 @@
 1650|How?!
 1651|Lose
 1652|Win
+1653|An upgrade leads to a ship of the next tier: tier {0}
+1654|{0} has two upgrades already: cut one first
+1655|Upgrade tree
+1656|Pull from the dot below a ship to a ship of the next tier. Click a line to cut it. + inserts ships.
+1657|Take back the last change of the tree
+1658|All automatic
+1659|Every ship leads to the two at the same place in the next tier, as the game chooses them
+1660|Insert ships…
+1661|Put copies of your ships, or of ships of the game and its mods, into the series
+1662|Smaller
+1663|Larger
+1664|Fit
+1665|The whole tree in the window
+1666|Close the tree
+1667|{0} no longer leads to {1}
+1668|{0} leads to {1} now
+1669|{0}: choose its upgrades in tier {1}. Esc ends it.
+1670|{0} leads to {1}
+1671|{0} leads to no other ship
+1672|Insert ships here
+1673|Insert ships into tier {0} before {1}
+1674|Insert ships at the end of tier {0}
+1675|Pull a line to an upgrade, or click and choose it
+1676|Upgrades of {0}
+1677|Place
+1678|Where the ships come from
+1679|Insert
+1680|At the end
+1681|Before {0}
+1682|Your ship library
+1683|Search a ship
+1684|Insert ships
+1685|Insert {0} ships
+1686|Only ships of tier {0}
+1687|No ship fits. Change the search or the tier.
+1688|There are no ships here.
+1689|There are more: search for a name.
+1690|The ships belong to their authors: ask them before you publish anything made from them.
+1691|Copies are inserted: the ships you choose stay where they are.
+1692|Mode of the mod: {0}
+1693|Automatic upgrades
+1694|No upgrades
+1695|Insert ships before it…
+1696|Take it out of the series
+1697|Tree
+1698|The upgrade tree: pull lines between the ships, insert ships
+1699|A complete mod for a game mode, or the files of all ships at once
+1700|Files of all ships…
+1701|Modes of the game
+1702|Mods with their own rules
+1703|The first ship of the series
+1704|The players choose: tier {0}
+1705|Players start with
+1706|Tiers of the rounds
+1707|Automatic
+1708|More options
+1709|One script with everything a game needs: all ships with their numbers and upgrades, and the code of the mode with its options. Paste it at starblast.io/modding.html.
+1710|Invasion
+1711|Deathmatch
+1712|Battle Royale
+1713|No preset mode
+1714|Map name
+1715|Players at most
+1716|Station size
+1717|Gems a station needs ×
+1718|Gems of asteroids ×
+1719|Survival mode after (minutes)
+1720|Survival mode at tier (8: never)
+1721|Colors of the teams (hues 0 to 359)
+1722|Station regeneration ×
+1723|Repair of a lost module (0 to 1)
+1724|The game chooses the team
+1725|Every tier can dock
+1726|Every tier respawns at the station
+1727|Lives in the highest tier
+1728|The first ship is fully upgraded
+1729|Speed of the ships ×
+1730|Friction ×
+1731|Strafing (0 to 1)
+1732|RCS can be switched
+1733|Shield regeneration ×
+1734|Energy regeneration ×
+1735|Ships cannot be destroyed
+1736|Healing lasers
+1737|Healing ×
+1738|Bouncing lasers (0 to 1)
+1739|Strength of asteroids ×
+1740|Map number (0 to 9999)
+1741|Density of the map (0 to 2)
+1742|Weapons out of asteroids (0 to 10)
+1743|Gems lost by ships (0 to 1)
+1744|Gems can be dropped (V)
+1745|Mines disappear after a while
+1746|Mines stay (seconds)
+1747|Speed of rockets ×
+1748|Energy and shield pills work at once
+1749|Radar zoom
+1750|Music
+1751|Only these ships
+1752|Everyone for themselves: collect gems, upgrade, and be the last one when survival mode begins.
+1753|Teams with stations: gems fill the station, and its level opens the next tiers.
+1754|A few players together against waves of aliens.
+1755|Short rounds: everyone picks one of a few ships, fully upgraded. There are no upgrades in the game.
+1756|One life, no regeneration: the last ship wins. There are no upgrades in the game.
+1757|Only ships, asteroids and gems. For rules of your own, written in this.tick and this.event.
+1758|The music of the mode
+1759|No music
+1760|The first ship {0} is not among the ships
+1761|Tier {0} has no ship to choose from
+1762|Colors: one hue is needed for each of the {0} teams
+1763|Only tier 1: survival mode begins by time only
+1764|{0} ships inserted
+1765|{0} ships inserted. Not readable: {1}
+1766|Taken out: the ship is in the folder “Taken out” of the series
+1767|No ship could be inserted.
