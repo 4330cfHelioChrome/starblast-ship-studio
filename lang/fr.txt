@@ -1561,3 +1561,7 @@
 1818|L'ordinateur pilote les deux vaisseaux, et vous regardez
 1819|Regarder deux bots
 1820|Regarder encore
+1821|Caméra libre
+1822|Déplacez vous-même la caméra (F)
+1823|Caméra libre : faites glisser pour la déplacer, pincez pour zoomer
+1824|Caméra libre : glissez ou utilisez W A S D pour la déplacer, la molette pour zoomer
