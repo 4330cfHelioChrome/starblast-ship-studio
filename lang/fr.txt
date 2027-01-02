@@ -1570,3 +1570,4 @@
 1827|Un bot sur 7 à 15 a l'ECP : son propre matériau, et il joue mieux. Désactivé : ils sont tous en Zinc
 1828|Formes de laser aléatoires
 1829|Un bot sur 7 à 15 a l'ECP : sa propre forme de laser, et il joue mieux. Désactivé : ils tirent tous des lasers simples
+1830|Votre station a perdu beaucoup de gemmes : le palier 7 est fermé
