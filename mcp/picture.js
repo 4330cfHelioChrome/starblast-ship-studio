@@ -80,4 +80,32 @@ function map(track, rocks, marks, size = 640) {
   for (const [x, y, c] of marks) disc(x, y, 5, c);
   return { data: png(size, size, rgb), span };
 }
-module.exports = { picture, map, png, VIEWS: Object.keys(VIEWS), atlas };
+/* ----- charts ----- */
+// small digits, 3 x 5 dots each, for the numbers on a chart
+const FONT = ['111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001', '111100111001111', '111100111101111', '111001010010010', '111101111101111', '111101111001111'];
+function number(P, n, x, y, k, c = [255, 255, 255]) {
+  const T = String(n).split('').map(d => FONT[+d]).filter(Boolean), w = (4 * T.length + 1) * k; for (let j = 0; j < 7 * k; j++) for (let i = 0; i < w; i++) { const X = x + i, Y = y + j; if (X < 0 || Y < 0 || X >= P.w || Y >= P.h) continue; const a = Math.floor(i / k) - 1, b = Math.floor(j / k) - 1, on = a >= 0 && b >= 0 && b < 5 && a % 4 < 3 && T[a >> 2] && T[a >> 2][3 * b + a % 4] === '1'; P.rgb.set(on ? c : [0, 0, 0], 3 * (Y * P.w + X)); }
+}
+const blank = (w, h) => { const P = { w, h, rgb: new Uint8ClampedArray(3 * w * h) }; for (let i = 0; i < P.rgb.length; i += 3) P.rgb.set(BACK, i); return P; };
+// all textures or liveries with their numbers. The top of a tile points to the front of a body; on a wing its left edge touches the ship and its bottom is the front.
+function chart(kind, numbers, shipHue = 190, size = 104) {
+  const COLS = 8, gap = 6, P = blank(COLS * (size + gap) + gap, Math.ceil(numbers.length / COLS) * (size + gap) + gap), own = hue(shipHue, 1, .5).map(v => v / 255), T = atlas();
+  numbers.forEach((n, j) => {
+    const ox = gap + (j % COLS) * (size + gap), oy = gap + Math.floor(j / COLS) * (size + gap), t = kind === 'livery' ? Livery.tile(n) : Tex.tile(n), L = kind === 'livery' && Livery.pixels(n);
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const u = (x + .5) / size, v = (y + .5) / size; let c; if (L) { const i = 4 * (Math.floor(v * Livery.S) * Livery.S + Math.floor(u * Livery.S)); c = [L[i], L[i + 1], L[i + 2]]; } else { const i = 4 * (Math.floor((t.row + Math.max(.01, Math.min(.98, v))) * Tex.TH) * T.w + Math.floor(((t.col + t.frac + Math.min(.996, u)) % Tex.COLS) * Tex.TW)); c = [T.data[i], T.data[i + 1], T.data[i + 2]]; }
+      if (t.tint) { const base = Math.min(c[1], c[2]), glow = Math.max(0, c[0] - base); c = own.map(k => base + k * glow); } P.rgb.set(c, 3 * ((oy + y) * P.w + ox + x));
+    }
+    number(P, n, ox, oy, 3);
+  });
+  return png(P.w, P.h, P.rgb);
+}
+// many ships in one picture, a row (or more) for every tier, each with its number. ships: [{ ship, code, level }]; all at the scale they have beside each other in the game
+function family(ships, shipHue = 190, size = 150, COLS = 6) {
+  const rows = []; for (const s of ships) { let r = rows[rows.length - 1]; if (!r || r[0].level !== s.level || r.length >= COLS) rows.push(r = []); r.push(s); }
+  const M = new Map(ships.map(s => { const m = Model.build(s.ship); return [s, m.bounds ? m : null]; })), far = s => { const m = M.get(s); return m ? Math.max(...[0, 1].map(k => m.bounds.hi[k] - m.bounds.lo[k])) * m.unit : 0; }, most = Math.max(...ships.map(far), 1e-6), S = 2 * size, ink = hue(shipHue, 1, .5).map(v => v / 255), cols = Math.max(...rows.map(r => r.length));
+  const P = blank(cols * S, rows.length * S); rows.forEach((r, j) => r.forEach((s, i) => { const m = M.get(s); if (m) draw(P, m, 'top', i * S, j * S, S, .94 * S * m.unit / most, ink); }));
+  const Q = blank(cols * size, rows.length * size); for (let y = 0; y < Q.h; y++) for (let x = 0; x < Q.w; x++) for (let k = 0; k < 3; k++) { const a = 3 * (2 * y * P.w + 2 * x) + k, d = 3 * P.w; Q.rgb[3 * (y * Q.w + x) + k] = (P.rgb[a] + P.rgb[a + 3] + P.rgb[a + d] + P.rgb[a + d + 3]) / 4; }
+  rows.forEach((r, j) => r.forEach((s, i) => number(Q, s.code, i * size + 4, j * size + 4, 3))); return png(Q.w, Q.h, Q.rgb);
+}
+module.exports = { picture, chart, family, map, png, VIEWS: Object.keys(VIEWS), atlas };
