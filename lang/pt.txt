@@ -1066,7 +1066,7 @@
 1314|O número do campo de asteroides: o mesmo número dá o mesmo campo
 1315|Aleatório
 1316|Vidas
-1317|Destruída tantas vezes, uma nave volta à anterior
+1317|Destruída tantas vezes, uma nave volta à anterior; numa invasão ela está fora
 1318|Nível máximo
 1319|As naves não podem passar deste nível
 1320|Fase final após (min)
@@ -1271,7 +1271,7 @@
 1528|Escolhe outra nave do mod, quando as regras permitem (0)
 1529|Destrua naves da outra equipe: vence a primeira a chegar a {0} pontos
 1530|Destrua a nave-mãe da outra equipe e proteja a sua
-1531|Naves destruídas em Rumble, bandeiras em Capture the Flag
+1531|Naves destruídas em Rumble, bandeiras em Capture the Flag; num Deathmatch o seu alvo conta em dobro
 1532|Cada uma em outra pista
 1533|Pegue a bandeira da outra equipe e leve-a para a sua base
 1534|Você terminou: posição {0}
@@ -1300,10 +1300,10 @@
 1557|Classificação: sua volta mais rápida define sua posição de largada
 1558|R: voltar à pista.
 1559|Corridas
-1560|Aleatório: o mod sorteia
+1560|Aleatório: é sorteado em cada partida
 1561|Recarga das habilidades (s)
 1562|Rodadas para vencer
-1563|Regras do mod
+1563|Regras do modo
 1564|Escudo das naves-mãe
 1565|Naves nos lugares do mod
 1566|Os tiros também atingem as naves da própria equipe
@@ -1510,3 +1510,54 @@
 1767|Nenhuma nave pôde ser inserida.
 1768|{0} passa a ser {1}
 1769|{0} agora é {1}
+1770|Você tem um novo alvo: destruí-lo conta em dobro
+1771|Destrua naves: o primeiro com {0} pontos vence a rodada
+1772|{0} vence a rodada
+1773|{0} vence o duelo
+1774|A batalha começa: uma só vida, e só os suprimentos enchem o escudo e a energia
+1775|O campo do sol cresce: afasta tudo do centro
+1776|Suprimentos aparecem nas zonas amarelas do radar
+1777|Restam {0} de {1} naves
+1778|Aquecimento: escolha a sua nave
+1779|{0} está fora
+1780|Onda {0} de {1}
+1781|A onda {0} terminou
+1782|A primeira onda está chegando
+1783|Onda {0}: restam {1} aliens
+1784|Os aliens destruíram você
+1785|Jogadores
+1786|Ondas
+1787|Quantas ondas de aliens chegam
+1788|Força dos aliens
+1789|O escudo e o dano deles
+1790|Aquecimento (s)
+1791|O tempo para escolher a nave antes de começar a única vida
+1792|Campo do sol após (min)
+1793|Depois ele cresce do centro e junta as naves
+1794|Suprimentos
+1795|Quantas zonas com escudos, energia e armas há
+1796|Rodadas curtas sem evoluções: cada um voa uma de poucas naves, totalmente evoluída, e persegue o próprio alvo. Nomes e cores ficam ocultos.
+1797|Uma só vida, e nada se enche sozinho: escudos, energia e armas ficam nas zonas amarelas do radar. A última nave vence.
+1798|Todas as naves juntas contra ondas de aliens. As gemas são limitadas, e cada onda é mais forte que a anterior.
+1799|Assistir bots
+1800|Só naves do computador jogam, e você assiste
+1801|Exportar como mod…
+1802|O código deste modo com estas naves e ajustes, para starblast.io
+1803|O jogo não tem opção para: {0}
+1804|O mod mantém as próprias regras: os ajustes da partida não estão no script.
+1805|Carregando os aliens…
+1806|Você está assistindo: toque numa nave para segui-la
+1807|Você está assistindo: clique numa nave ou use as setas para seguir outra
+1808|Extraia gemas, melhore a sua nave e resista aos aliens com os outros
+1809|Você está assistindo: as setas, a lista de jogadores ou um clique numa nave escolhem quem a câmera segue.
+1810|A nave anterior (seta esquerda)
+1811|A próxima nave (seta direita)
+1812|Velocidade da partida
+1813|Naves destruídas
+1814|Todas as ondas foram vencidas
+1815|Os aliens venceram na onda {0}
+1816|Velocidade do duelo
+1817|Pilotar você mesmo
+1818|O computador pilota as duas naves, e você assiste
+1819|Assistir dois bots
+1820|Assistir de novo
