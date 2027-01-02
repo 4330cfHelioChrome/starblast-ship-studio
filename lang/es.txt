@@ -1570,3 +1570,4 @@
 1827|Uno de cada 7 a 15 bots tiene el ECP: su propio material, y juega mejor. Desactivado: todos son de Zinc
 1828|Formas de láser al azar
 1829|Uno de cada 7 a 15 bots tiene el ECP: su propia forma de láser, y juega mejor. Desactivado: todos disparan láseres simples
+1830|Tu estación ha perdido muchas gemas: el nivel 7 se ha cerrado
