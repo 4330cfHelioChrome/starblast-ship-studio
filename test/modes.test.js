@@ -88,3 +88,12 @@ test('Destroy the Mothership: a mothership has its own color, and a bot that is 
   Object.assign(H[0].s, { x: -300, y: 300 }); Object.assign(H[1].s, { x: 300, y: -300 }); Object.assign(o.s, { x: 0, y: 0, vx: 0, vy: 0 }); Object.assign(f.s, { x: 0, y: 45, vx: 0, vy: 0 }); o.safe = f.safe = 0; M.wound(o, 20, f); o.mind.next = 0; M.step();
   assert.equal(o.mind.foe, f); o.hitAt = -1e9; o.mind.next = 0; M.step(); assert.equal(o.mind.foe, H[1]);
 });
+test('bots change their ships where a mod lets them, in the race only in the qualification; a mothership never does', () => {
+  for (const id of ['rumble', 'ctf', 'sdc', 'src', 'dtm']) { let n = 0; for (const seed of [5, 6, 7]) { const M = make(id, {}, { seed }), heads = M.mod.heads; run(M, id === 'src' ? 9 : 5); n += M.ships.reduce((a, o) => a + (o.changes || 0), 0); if (heads) for (const h of M.mod.heads) assert.ok(!h || !h.changes || [791, 794].includes(h.code)); if (n) break; } assert.ok(n > 0, id); }
+});
+test('after a fight some bots fly back, some stay, some go on; in its base a bot stands still while its shield comes back', () => {
+  const kinds = new Set(); let still = 0, slow = 0; const M = make('rumble', {}, { seed: 9 }); run(M, 8, () => { for (const o of M.ships) { if (o.down || !o.mind) continue; if (o.mind.mood) kinds.add(o.mind.mood.kind); if (o.mind.goal === 'still' && !o.mind.mood) { still++; if (Math.hypot(o.s.vx, o.s.vy) < .1) slow++; } } }); assert.deepEqual([...kinds].sort(), ['back', 'on', 'stay']); assert.ok(still > 300 && slow / still > .6, slow + ' of ' + still);
+});
+test('Destroy the Mothership: the motherships of the computer use their abilities and meet', () => {
+  const M = make('dtm', {}, { seed: 11 }), used = new Set(), use = M.mod.use; M.mod.use = (o, i) => { const r = use(o, i); if (r) used.add(i); return r; }; let met = 0; run(M, 12, () => { const [a, b] = M.mod.heads; if (a && b && M.far(a.s, b.s) < 80) met++; }); assert.ok(met > 300, 'met ' + met); assert.deepEqual([...used].sort(), [0, 1, 2, 3, 4]);
+});
