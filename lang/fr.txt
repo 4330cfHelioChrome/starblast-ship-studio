@@ -1240,8 +1240,8 @@
 1497|Jeu et mods
 1498|Tous les vaisseaux avec leur ordre et leurs améliorations. La série que vous copiez reste telle quelle.
 1499|Copiée dans son dernier état enregistré : les modifications non enregistrées n'y sont pas
-1500|Dans un mod du jeu (Rumble, SDC …)…
-1501|Vos vaisseaux dans un mod du jeu
+1500|Mod pour un mode de jeu (Survival, Team, SDC …)…
+1501|Mod pour un mode de jeu
 1502|Les règles du mod ne changent pas, seulement ses vaisseaux. Le script est lu en direct chez ses auteurs ; vous obtenez un script à coller sur starblast.io/modding.html.
 1503|Mod
 1504|Fichiers de vaisseaux…
@@ -1393,3 +1393,118 @@
 1650|Comment ?!
 1651|Perdu
 1652|Gagné
+1653|Une amélioration mène à un vaisseau du palier suivant : palier {0}
+1654|{0} a déjà deux améliorations : coupez-en une d'abord
+1655|Arbre d'améliorations
+1656|Tirez du point sous un vaisseau jusqu'à un vaisseau du palier suivant. Cliquez sur une ligne pour la couper. + insère des vaisseaux.
+1657|Annule le dernier changement de l'arbre
+1658|Tout automatique
+1659|Chaque vaisseau mène aux deux du même endroit du palier suivant, comme le jeu les choisit
+1660|Insérer des vaisseaux…
+1661|Place dans la série des copies de vos vaisseaux ou de ceux du jeu et de ses mods
+1662|Plus petit
+1663|Plus grand
+1664|Ajuster
+1665|L'arbre entier dans la fenêtre
+1666|Fermer l'arbre
+1667|{0} ne mène plus à {1}
+1668|{0} mène maintenant à {1}
+1669|{0} : choisissez ses améliorations au palier {1}. Échap pour terminer.
+1670|{0} mène à {1}
+1671|{0} ne mène à aucun vaisseau
+1672|Insérer des vaisseaux ici
+1673|Insérer des vaisseaux au palier {0} avant {1}
+1674|Insérer des vaisseaux à la fin du palier {0}
+1675|Tirez une ligne vers une amélioration, ou cliquez et choisissez-la
+1676|Améliorations de {0}
+1677|Place
+1678|Origine des vaisseaux
+1679|Insérer
+1680|À la fin
+1681|Avant {0}
+1682|Votre bibliothèque de vaisseaux
+1683|Chercher un vaisseau
+1684|Insérer des vaisseaux
+1685|Insérer {0} vaisseaux
+1686|Seulement les vaisseaux du palier {0}
+1687|Aucun vaisseau ne correspond. Changez la recherche ou le palier.
+1688|Il n'y a pas de vaisseaux ici.
+1689|Il y en a d'autres : cherchez un nom.
+1690|Les vaisseaux appartiennent à leurs auteurs : demandez-leur avant de publier quoi que ce soit fait à partir d'eux.
+1691|Des copies sont insérées : les vaisseaux choisis restent où ils sont.
+1692|Mode du mod : {0}
+1693|Améliorations automatiques
+1694|Aucune amélioration
+1695|Insérer des vaisseaux avant…
+1696|Le retirer de la série
+1697|Arbre
+1698|L'arbre d'améliorations : reliez les vaisseaux par des lignes, insérez des vaisseaux
+1699|Un mod complet pour un mode de jeu, ou les fichiers de tous les vaisseaux à la fois
+1700|Fichiers de tous les vaisseaux…
+1701|Modes du jeu
+1702|Mods avec leurs propres règles
+1703|Le premier vaisseau de la série
+1704|Les joueurs choisissent : palier {0}
+1705|Les joueurs commencent avec
+1706|Paliers des manches
+1707|Automatique
+1708|Plus d'options
+1709|Un script avec tout ce qu'il faut à une partie : tous les vaisseaux avec leurs numéros et améliorations, et le code du mode avec ses options. Collez-le sur starblast.io/modding.html.
+1710|Invasion
+1711|Deathmatch
+1712|Battle Royale
+1713|Sans mode prédéfini
+1714|Nom de la carte
+1715|Joueurs au maximum
+1716|Taille de la station
+1717|Gemmes requises par station ×
+1718|Gemmes des astéroïdes ×
+1719|Phase survival après (minutes)
+1720|Phase survival au palier (8 : jamais)
+1721|Couleurs des équipes (teintes 0 à 359)
+1722|Régénération de la station ×
+1723|Réparer un module perdu (0 à 1)
+1724|Le jeu choisit l'équipe
+1725|Tous les paliers peuvent s'amarrer
+1726|Tous les paliers réapparaissent à la station
+1727|Vies au palier le plus haut
+1728|Le premier vaisseau est au maximum
+1729|Vitesse des vaisseaux ×
+1730|Friction ×
+1731|Déplacement latéral (0 à 1)
+1732|Le RCS est commutable
+1733|Régénération du bouclier ×
+1734|Régénération d'énergie ×
+1735|Vaisseaux indestructibles
+1736|Lasers de soin
+1737|Soin ×
+1738|Rebond des lasers (0 à 1)
+1739|Résistance des astéroïdes ×
+1740|Numéro de carte (0 à 9999)
+1741|Densité de la carte (0 à 2)
+1742|Armes des astéroïdes (0 à 10)
+1743|Gemmes perdues par les vaisseaux (0 à 1)
+1744|Les gemmes peuvent être larguées (V)
+1745|Les mines disparaissent après un temps
+1746|Durée des mines (secondes)
+1747|Vitesse des roquettes ×
+1748|Les pilules agissent aussitôt
+1749|Zoom du radar
+1750|Musique
+1751|Seulement ces vaisseaux
+1752|Chacun pour soi : récoltez des gemmes, améliorez-vous et soyez le dernier quand la phase survival commence.
+1753|Équipes avec stations : les gemmes remplissent la station, et son niveau ouvre les paliers suivants.
+1754|Quelques joueurs ensemble contre des vagues d'aliens.
+1755|Manches courtes : chacun choisit parmi quelques vaisseaux au maximum. Pas d'améliorations en jeu.
+1756|Une vie, pas de régénération : le dernier vaisseau gagne. Pas d'améliorations en jeu.
+1757|Seulement des vaisseaux, des astéroïdes et des gemmes. Pour vos propres règles, écrites dans this.tick et this.event.
+1758|La musique du mode
+1759|Sans musique
+1760|Le premier vaisseau {0} n'est pas parmi les vaisseaux
+1761|Le palier {0} n'a aucun vaisseau à choisir
+1762|Couleurs : il faut une teinte pour chacune des {0} équipes
+1763|Seulement le palier 1 : la phase survival ne commence que par le temps
+1764|{0} vaisseaux insérés
+1765|{0} vaisseaux insérés. Illisibles : {1}
+1766|Retiré : le vaisseau est dans le dossier “Taken out” de la série
+1767|Aucun vaisseau n'a pu être inséré.
